@@ -276,6 +276,7 @@ fun PdfViewerScreen(
         ) {
             Surface(
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                contentColor = MaterialTheme.colorScheme.onSurface,
                 tonalElevation = 3.dp,
                 shadowElevation = 2.dp,
                 modifier = Modifier.fillMaxWidth()
@@ -421,6 +422,7 @@ fun PdfViewerScreen(
         ) {
             Surface(
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                contentColor = MaterialTheme.colorScheme.onSurface,
                 tonalElevation = 4.dp,
                 shadowElevation = 6.dp,
                 modifier = Modifier.fillMaxWidth()
