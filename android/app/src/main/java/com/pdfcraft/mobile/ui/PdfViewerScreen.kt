@@ -2,6 +2,13 @@ package com.pdfcraft.mobile.ui
 
 import android.graphics.Bitmap
 import android.util.LruCache
+import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,38 +24,52 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -57,19 +78,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pdfcraft.mobile.model.OpenPdfDocument
 import com.pdfcraft.mobile.nativebridge.PdfCraftBridge
 import com.pdfcraft.mobile.nativebridge.PdfPageSize
+import com.pdfcraft.mobile.nativebridge.SelectedTextSpan
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -79,15 +106,32 @@ import kotlinx.coroutines.withContext
 fun PdfViewerScreen(
     document: OpenPdfDocument,
     onBack: () -> Unit,
+    onSaveCopy: () -> Unit,
     onShare: () -> Unit,
     onOpenOrganize: () -> Unit
 ) {
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+
+    var barsVisible by remember(document.handle) { mutableStateOf(true) }
     var zoom by remember(document.handle) { mutableFloatStateOf(1f) }
     var offsetX by remember(document.handle) { mutableFloatStateOf(0f) }
     var offsetY by remember(document.handle) { mutableFloatStateOf(0f) }
     var showJumpDialog by remember { mutableStateOf(false) }
+
+    // Text selection & copy state
+    var selectedSpan by remember(document.handle) { mutableStateOf<SelectedTextSpan?>(null) }
+    var textSheetPage by remember(document.handle) { mutableStateOf<Int?>(null) }
+    var textSheetContent by remember(document.handle) { mutableStateOf<String?>(null) }
+
+    // Search state
+    var searchOpen by remember(document.handle) { mutableStateOf(false) }
+    var searchQuery by remember(document.handle) { mutableStateOf("") }
+    var searchMatches by remember(document.handle) { mutableStateOf<List<Int>>(emptyList()) }
+    var searchMatchPos by remember(document.handle) { mutableIntStateOf(0) }
+    var isSearching by remember(document.handle) { mutableStateOf(false) }
 
     val currentPage by remember {
         derivedStateOf { (listState.firstVisibleItemIndex + 1).coerceIn(1, document.pageCount.coerceAtLeast(1)) }
@@ -97,123 +141,49 @@ fun PdfViewerScreen(
         object : LruCache<Int, Bitmap>(16) {}
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
-                    }
-                },
-                title = {
-                    Column {
-                        Text(
-                            text = document.displayName,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Text(
-                            text = "Página $currentPage de ${document.pageCount}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = onOpenOrganize) {
-                        Icon(Icons.Default.GridView, contentDescription = "Organizar y extraer")
-                    }
-                    IconButton(onClick = onShare) {
-                        Icon(Icons.Default.Share, contentDescription = "Compartir")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
-            )
-        },
-        bottomBar = {
-            BottomAppBar(
-                containerColor = MaterialTheme.colorScheme.surface,
-                tonalElevation = 3.dp
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.clickable { showJumpDialog = true }
-                    ) {
-                        Text(
-                            text = "$currentPage / ${document.pageCount}",
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                        )
-                    }
-
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = {
-                            zoom = (zoom - 0.25f).coerceAtLeast(1f)
-                            if (zoom == 1f) {
-                                offsetX = 0f
-                                offsetY = 0f
-                            }
-                        }) {
-                            Icon(Icons.Default.ZoomOut, contentDescription = "Alejar")
-                        }
-                        Text(
-                            text = "${(zoom * 100).toInt()}%",
-                            style = MaterialTheme.typography.labelMedium,
-                            modifier = Modifier
-                                .clickable {
-                                    zoom = 1f
-                                    offsetX = 0f
-                                    offsetY = 0f
-                                }
-                                .padding(horizontal = 4.dp)
-                        )
-                        IconButton(onClick = {
-                            zoom = (zoom + 0.25f).coerceAtMost(4f)
-                        }) {
-                            Icon(Icons.Default.ZoomIn, contentDescription = "Acercar")
-                        }
-                    }
-
-                    TextButton(onClick = onOpenOrganize) {
-                        Icon(Icons.Default.GridView, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Organizar")
-                    }
-                }
+    fun runSearch() {
+        val q = searchQuery.trim()
+        if (q.isEmpty()) {
+            searchMatches = emptyList()
+            return
+        }
+        scope.launch {
+            isSearching = true
+            val found = withContext(Dispatchers.IO) {
+                PdfCraftBridge.searchPages(document.handle, q)
+            }
+            isSearching = false
+            searchMatches = found
+            searchMatchPos = 0
+            if (found.isNotEmpty()) {
+                listState.scrollToItem(found[0])
+            } else {
+                Toast.makeText(context, "Sin coincidencias para \"$q\"", Toast.LENGTH_SHORT).show()
             }
         }
-    ) { innerPadding ->
+    }
+
+    fun openPageTextSheet(pageIndex: Int) {
+        textSheetPage = pageIndex
+        textSheetContent = null
+        scope.launch {
+            val txt = withContext(Dispatchers.IO) {
+                PdfCraftBridge.pageText(document.handle, pageIndex)
+            }
+            textSheetContent = txt.ifBlank { "Esta página no contiene texto seleccionable (puede ser una imagen escaneada)." }
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        // FULL-BLEED PDF READING CANVAS
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .background(MaterialTheme.colorScheme.background)
                 .clipToBounds()
-                .pointerInput(document.handle) {
-                    detectTapGestures(
-                        onDoubleTap = {
-                            if (zoom > 1.05f) {
-                                zoom = 1f
-                                offsetX = 0f
-                                offsetY = 0f
-                            } else {
-                                zoom = 2f
-                            }
-                        }
-                    )
-                }
                 .pointerInput(document.handle) {
                     detectTransformGestures { _, pan, gestureZoom, _ ->
                         val newZoom = (zoom * gestureZoom).coerceIn(1f, 4f)
@@ -231,13 +201,18 @@ fun PdfViewerScreen(
                 }
         ) {
             val density = LocalDensity.current
-            val targetWidthPx = with(density) { (maxWidth - 16.dp).toPx() }.coerceAtLeast(360f)
+            val targetWidthPx = with(density) { (maxWidth - 12.dp).toPx() }.coerceAtLeast(360f)
 
             LazyColumn(
                 state = listState,
                 userScrollEnabled = zoom <= 1.05f,
-                contentPadding = PaddingValues(vertical = 10.dp, horizontal = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(
+                    top = if (barsVisible) 68.dp else 12.dp,
+                    bottom = if (barsVisible) 76.dp else 16.dp,
+                    start = 6.dp,
+                    end = 6.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer(
@@ -257,8 +232,275 @@ fun PdfViewerScreen(
                         pageIndex = pageIndex,
                         pageSize = pageSize,
                         targetWidthPx = targetWidthPx,
-                        bitmapCache = bitmapCache
+                        bitmapCache = bitmapCache,
+                        highlight = selectedSpan?.takeIf { it.pageIndex == pageIndex },
+                        onSingleTap = {
+                            if (selectedSpan != null) {
+                                selectedSpan = null
+                            } else {
+                                barsVisible = !barsVisible
+                            }
+                        },
+                        onDoubleTap = {
+                            if (zoom > 1.05f) {
+                                zoom = 1f
+                                offsetX = 0f
+                                offsetY = 0f
+                            } else {
+                                zoom = 2f
+                            }
+                        },
+                        onLongPressPdfPt = { xPt, yPt ->
+                            scope.launch {
+                                val span = withContext(Dispatchers.IO) {
+                                    PdfCraftBridge.selectLineAt(document.handle, pageIndex, xPt, yPt)
+                                }
+                                if (span != null) {
+                                    selectedSpan = span
+                                } else {
+                                    Toast.makeText(context, "Sin texto seleccionable en este punto", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
                     )
+                }
+            }
+        }
+
+        // MINIMAL TOP BAR (← | 🔍 💾 ↗) — NO TITLE CLUTTER, HIDES ON TAP
+        AnimatedVisibility(
+            visible = barsVisible || searchOpen,
+            enter = slideInVertically { -it } + fadeIn(),
+            exit = slideOutVertically { -it } + fadeOut(),
+            modifier = Modifier.align(Alignment.TopCenter)
+        ) {
+            Surface(
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                tonalElevation = 3.dp,
+                shadowElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.statusBarsPadding()) {
+                    if (searchOpen) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton(onClick = {
+                                searchOpen = false
+                                searchQuery = ""
+                                searchMatches = emptyList()
+                            }) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Cerrar búsqueda")
+                            }
+                            OutlinedTextField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                placeholder = { Text("Buscar texto en el PDF…") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                keyboardActions = KeyboardActions(onSearch = { runSearch() }),
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (isSearching) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier
+                                        .padding(horizontal = 10.dp)
+                                        .size(20.dp),
+                                    strokeWidth = 2.dp
+                                )
+                            } else if (searchMatches.isNotEmpty()) {
+                                Text(
+                                    text = "${searchMatchPos + 1}/${searchMatches.size}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    modifier = Modifier.padding(horizontal = 6.dp)
+                                )
+                                IconButton(onClick = {
+                                    searchMatchPos = (searchMatchPos - 1 + searchMatches.size) % searchMatches.size
+                                    scope.launch { listState.scrollToItem(searchMatches[searchMatchPos]) }
+                                }) {
+                                    Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Anterior")
+                                }
+                                IconButton(onClick = {
+                                    searchMatchPos = (searchMatchPos + 1) % searchMatches.size
+                                    scope.launch { listState.scrollToItem(searchMatches[searchMatchPos]) }
+                                }) {
+                                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Siguiente")
+                                }
+                            } else {
+                                IconButton(onClick = { runSearch() }) {
+                                    Icon(Icons.Default.Search, contentDescription = "Buscar")
+                                }
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            IconButton(onClick = onBack) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(onClick = { searchOpen = true }) {
+                                    Icon(Icons.Default.Search, contentDescription = "Buscar")
+                                }
+                                IconButton(onClick = onSaveCopy) {
+                                    Icon(Icons.Default.Save, contentDescription = "Guardar")
+                                }
+                                IconButton(onClick = onShare) {
+                                    Icon(Icons.Default.Share, contentDescription = "Compartir")
+                                }
+                            }
+                        }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                }
+            }
+        }
+
+        // FLOATING COPY BAR WHEN TEXT IS LONG-PRESSED
+        val span = selectedSpan
+        AnimatedVisibility(
+            visible = span != null,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = if (barsVisible) 74.dp else 20.dp)
+        ) {
+            if (span != null) {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = Color(0xFF17181D),
+                    contentColor = Color.White,
+                    shadowElevation = 8.dp
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        TextButton(onClick = {
+                            clipboard.setText(AnnotatedString(span.text))
+                            selectedSpan = null
+                            Toast.makeText(context, "Texto copiado", Toast.LENGTH_SHORT).show()
+                        }) {
+                            Icon(Icons.Default.ContentCopy, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Copiar", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        }
+                        TextButton(onClick = {
+                            val pageIdx = span.pageIndex
+                            selectedSpan = null
+                            openPageTextSheet(pageIdx)
+                        }) {
+                            Icon(Icons.Default.Description, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Texto página", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        }
+                        IconButton(onClick = { selectedSpan = null }, modifier = Modifier.size(32.dp)) {
+                            Icon(Icons.Default.Close, contentDescription = "Cerrar", tint = Color.White, modifier = Modifier.size(16.dp))
+                        }
+                    }
+                }
+            }
+        }
+
+        // ANCHORED BOTTOM BAR (3 / 14 | − 100% + | ⊞ Organizar) — HIDES ON TAP
+        AnimatedVisibility(
+            visible = barsVisible,
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter)
+        ) {
+            Surface(
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                tonalElevation = 4.dp,
+                shadowElevation = 6.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.navigationBarsPadding()) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.clickable { showJumpDialog = true }
+                        ) {
+                            Text(
+                                text = "$currentPage / ${document.pageCount}",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                            )
+                        }
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = {
+                                zoom = (zoom - 0.25f).coerceAtLeast(1f)
+                                if (zoom == 1f) {
+                                    offsetX = 0f
+                                    offsetY = 0f
+                                }
+                            }) {
+                                Icon(Icons.Default.ZoomOut, contentDescription = "Alejar")
+                            }
+                            Text(
+                                text = "${(zoom * 100).toInt()}%",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier
+                                    .clickable {
+                                        zoom = 1f
+                                        offsetX = 0f
+                                        offsetY = 0f
+                                    }
+                                    .padding(horizontal = 4.dp)
+                            )
+                            IconButton(onClick = {
+                                zoom = (zoom + 0.25f).coerceAtMost(4f)
+                            }) {
+                                Icon(Icons.Default.ZoomIn, contentDescription = "Acercar")
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            modifier = Modifier.clickable(onClick = onOpenOrganize)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.GridView,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = "Organizar",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -277,6 +519,67 @@ fun PdfViewerScreen(
             }
         )
     }
+
+    val sheetPage = textSheetPage
+    if (sheetPage != null) {
+        ModalBottomSheet(
+            onDismissRequest = { textSheetPage = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp)
+                    .padding(bottom = 24.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Texto · Página ${sheetPage + 1}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    val content = textSheetContent
+                    if (!content.isNullOrBlank()) {
+                        TextButton(onClick = {
+                            clipboard.setText(AnnotatedString(content))
+                            Toast.makeText(context, "Texto de la página copiado", Toast.LENGTH_SHORT).show()
+                        }) {
+                            Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Copiar todo")
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                val content = textSheetContent
+                if (content == null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(140.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                } else {
+                    SelectionContainer {
+                        Text(
+                            text = content,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .verticalScroll(rememberScrollState())
+                                .padding(bottom = 12.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -285,7 +588,11 @@ private fun PdfPageCard(
     pageIndex: Int,
     pageSize: PdfPageSize,
     targetWidthPx: Float,
-    bitmapCache: LruCache<Int, Bitmap>
+    bitmapCache: LruCache<Int, Bitmap>,
+    highlight: SelectedTextSpan?,
+    onSingleTap: () -> Unit,
+    onDoubleTap: () -> Unit,
+    onLongPressPdfPt: (Float, Float) -> Unit
 ) {
     val ratio = (pageSize.widthPt / pageSize.heightPt.coerceAtLeast(1f)).coerceIn(0.3f, 3.5f)
     var bitmap by remember(handle, pageIndex) { mutableStateOf(bitmapCache.get(pageIndex)) }
@@ -308,7 +615,20 @@ private fun PdfPageCard(
             .fillMaxWidth()
             .aspectRatio(ratio)
             .shadow(2.dp, RoundedCornerShape(4.dp))
-            .background(Color.White),
+            .background(Color.White)
+            .pointerInput(handle, pageIndex, pageSize) {
+                detectTapGestures(
+                    onTap = { onSingleTap() },
+                    onDoubleTap = { onDoubleTap() },
+                    onLongPress = { offset ->
+                        if (size.width > 0 && size.height > 0) {
+                            val xPt = (offset.x / size.width.toFloat()) * pageSize.widthPt
+                            val yPt = (offset.y / size.height.toFloat()) * pageSize.heightPt
+                            onLongPressPdfPt(xPt, yPt)
+                        }
+                    }
+                )
+            },
         contentAlignment = Alignment.Center
     ) {
         val bmp = bitmap
@@ -316,9 +636,20 @@ private fun PdfPageCard(
             Image(
                 bitmap = bmp.asImageBitmap(),
                 contentDescription = "Página ${pageIndex + 1}",
-                contentScale = ContentScale.Fit,
+                contentScale = ContentScale.FillBounds,
                 modifier = Modifier.fillMaxSize()
             )
+            if (highlight != null && highlight.x1 > highlight.x0 && highlight.y1 > highlight.y0) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val sx = size.width / pageSize.widthPt.coerceAtLeast(1f)
+                    val sy = size.height / pageSize.heightPt.coerceAtLeast(1f)
+                    drawRect(
+                        color = Color(0x442563EB),
+                        topLeft = Offset(highlight.x0 * sx, highlight.y0 * sy),
+                        size = Size((highlight.x1 - highlight.x0) * sx, (highlight.y1 - highlight.y0) * sy)
+                    )
+                }
+            }
         } else {
             CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.5.dp)
         }

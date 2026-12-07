@@ -1,0 +1,13 @@
+{
+  "title": "PdfCraft Mobile — Rediseño UI",
+  "brief": "Dirección elegida (A · Adobe Reader Moderno Inmersivo) refinada con barra superior minimalista (Buscar, Guardar, Compartir) y barra inferior anclada.",
+  "artboards": [
+    {
+      "file": "01-adobe-immersive.html",
+      "title": "A · Adobe Reader Moderno (Inmersivo)",
+      "tradeoff": "Máximo espacio de lectura con barras ocultables, barra superior sin texto innecesario y controles anclados abajo.",
+      "width": 390,
+      "height": 844
+    }
+  ]
+}

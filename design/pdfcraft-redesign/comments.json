@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "comments": [
+    {
+      "id": "ct2rqjd1",
+      "file": "01-adobe-immersive.html",
+      "view": "viewer",
+      "selector": "section#viewer > header.viewer-topbar > div.viewer-title",
+      "excerpt": "Contrato_Arrendamiento_2026.pdf Página 3 de 14 · Toca la hoja para pantalla comp",
+      "comment": "No me gusta esto. Quitalo",
+      "createdAt": "2026-12-07T16:56:13.965Z",
+      "status": "resolved",
+      "resolvedAt": "2026-12-07T16:59:00.000Z"
+    },
+    {
+      "id": "wut96t1p",
+      "file": "01-adobe-immersive.html",
+      "view": "viewer",
+      "selector": "section#viewer > div.floating-pill",
+      "excerpt": "⊞ Organizar T Copiar ↗ Compartir",
+      "comment": "Esta barra no me gusta mucho. anclala abajo, quita el boton de copiar. a parte de compartir, también pon un guardar. aunque es eso es meujor ponerlo arriba.",
+      "createdAt": "2026-12-07T16:57:35.948Z",
+      "status": "resolved",
+      "resolvedAt": "2026-12-07T16:59:00.000Z"
+    }
+  ]
+}

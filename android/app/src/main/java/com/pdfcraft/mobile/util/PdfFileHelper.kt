@@ -2,6 +2,7 @@ package com.pdfcraft.mobile.util
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.core.content.FileProvider
@@ -11,8 +12,8 @@ import java.io.FileOutputStream
 
 object PdfFileHelper {
     private const val PREFS_NAME = "pdfcraft_recent_prefs"
-    private const val KEY_RECENTS = "recent_entries"
-    private const val MAX_RECENTS = 15
+    private const val KEY_RECENTS = "recent_entries_v2"
+    private const val MAX_RECENTS = 20
 
     fun getFileName(context: Context, uri: Uri): String {
         if (uri.scheme == "content") {
@@ -55,6 +56,19 @@ object PdfFileHelper {
         return File(dir, "${cleanBase}_${suffix}_${System.currentTimeMillis()}.pdf")
     }
 
+    fun saveCoverThumbnail(context: Context, pdfFile: File, bitmap: Bitmap): String? {
+        return try {
+            val dir = File(context.filesDir, "thumbs").apply { mkdirs() }
+            val thumbFile = File(dir, "${pdfFile.name.hashCode()}.png")
+            FileOutputStream(thumbFile).use { out ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 90, out)
+            }
+            thumbFile.absolutePath
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     fun sharePdf(context: Context, file: File, title: String = "Compartir PDF") {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val intent = Intent(Intent.ACTION_SEND).apply {
@@ -65,11 +79,36 @@ object PdfFileHelper {
         context.startActivity(Intent.createChooser(intent, title))
     }
 
-    fun saveRecent(context: Context, file: File, displayName: String) {
+    fun saveRecent(
+        context: Context,
+        file: File,
+        displayName: String,
+        pageCount: Int,
+        thumbPath: String?
+    ) {
         val existing = loadRecents(context).filterNot { it.filePath == file.absolutePath }.toMutableList()
-        existing.add(0, RecentPdfEntry(file.absolutePath, displayName, System.currentTimeMillis()))
+        existing.add(
+            0,
+            RecentPdfEntry(
+                filePath = file.absolutePath,
+                displayName = displayName,
+                openedAtMillis = System.currentTimeMillis(),
+                pageCount = pageCount,
+                fileSizeBytes = file.length(),
+                thumbPath = thumbPath
+            )
+        )
         val trimmed = existing.take(MAX_RECENTS)
-        val serialized = trimmed.joinToString("\n") { "${it.openedAtMillis}|${it.displayName}|${it.filePath}" }
+        val serialized = trimmed.joinToString("\n") {
+            listOf(
+                it.openedAtMillis.toString(),
+                it.pageCount.toString(),
+                it.fileSizeBytes.toString(),
+                it.displayName.replace("|", " "),
+                it.filePath,
+                it.thumbPath.orEmpty()
+            ).joinToString("|")
+        }
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_RECENTS, serialized)
@@ -82,17 +121,31 @@ object PdfFileHelper {
         return raw.lines()
             .filter { it.isNotBlank() }
             .mapNotNull { line ->
-                val parts = line.split("|", limit = 3)
-                if (parts.size == 3) {
-                    val file = File(parts[2])
+                val parts = line.split("|")
+                if (parts.size >= 5) {
+                    val file = File(parts[4])
                     if (file.exists()) {
+                        val thumb = parts.getOrNull(5)?.takeIf { it.isNotBlank() && File(it).exists() }
                         RecentPdfEntry(
-                            filePath = parts[2],
-                            displayName = parts[1],
-                            openedAtMillis = parts[0].toLongOrNull() ?: 0L
+                            filePath = parts[4],
+                            displayName = parts[3],
+                            openedAtMillis = parts[0].toLongOrNull() ?: 0L,
+                            pageCount = parts[1].toIntOrNull() ?: 0,
+                            fileSizeBytes = parts[2].toLongOrNull() ?: file.length(),
+                            thumbPath = thumb
                         )
                     } else null
                 } else null
             }
+    }
+
+    fun formatFileSize(bytes: Long): String {
+        if (bytes <= 0L) return ""
+        val kb = bytes / 1024.0
+        return if (kb < 1024.0) {
+            "${kb.toInt().coerceAtLeast(1)} KB"
+        } else {
+            String.format("%.1f MB", kb / 1024.0)
+        }
     }
 }

@@ -44,10 +44,7 @@ class MainActivity : ComponentActivity() {
     private var recents by mutableStateOf<List<RecentPdfEntry>>(emptyList())
     private var isBusy by mutableStateOf(false)
 
-    // Pending password prompt
     private var pendingPasswordFile by mutableStateOf<Pair<File, String>?>(null)
-
-    // Pending export file for "Save As" or "Share" dialog
     private var exportedFilePrompt by mutableStateOf<Pair<File, String>?>(null)
     private var pendingSaveAsFile: File? = null
 
@@ -98,6 +95,10 @@ class MainActivity : ComponentActivity() {
                                 onBack = {
                                     closeCurrentDocument()
                                     screen = AppScreen.HOME
+                                },
+                                onSaveCopy = {
+                                    pendingSaveAsFile = doc.file
+                                    saveAsLauncher.launch(doc.displayName)
                                 },
                                 onShare = { PdfFileHelper.sharePdf(this@MainActivity, doc.file) },
                                 onOpenOrganize = { screen = AppScreen.ORGANIZE }
@@ -205,15 +206,21 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             isBusy = true
             try {
-                val newDoc = withContext(Dispatchers.IO) {
+                val (newDoc, thumbPath) = withContext(Dispatchers.IO) {
                     val handle = PdfCraftBridge.open(file.absolutePath, password)
                     if (handle == 0L) error("No se pudo abrir el PDF")
                     val sizes = PdfCraftBridge.pageSizes(handle)
-                    OpenPdfDocument(handle, file, displayName, sizes)
+                    val firstSize = sizes.firstOrNull()
+                    val thumb = if (firstSize != null) {
+                        val scale = (180f / firstSize.widthPt.coerceAtLeast(1f)).coerceIn(0.15f, 0.8f)
+                        PdfCraftBridge.renderPage(handle, 0, scale, preview = true)
+                            ?.let { bmp -> PdfFileHelper.saveCoverThumbnail(this@MainActivity, file, bmp) }
+                    } else null
+                    OpenPdfDocument(handle, file, displayName, sizes) to thumb
                 }
                 closeCurrentDocument()
                 openDoc = newDoc
-                PdfFileHelper.saveRecent(this@MainActivity, file, displayName)
+                PdfFileHelper.saveRecent(this@MainActivity, file, displayName, newDoc.pageCount, thumbPath)
                 recents = PdfFileHelper.loadRecents(this@MainActivity)
                 screen = AppScreen.VIEWER
             } catch (e: Exception) {

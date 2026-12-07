@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>A · Adobe Reader Moderno (Inmersivo)</title>
+<style>
+  :root {
+    --bg: #f3f3f6;
+    --surface: #ffffff;
+    --surface-2: #ececf1;
+    --text: #15161a;
+    --muted: #5d606b;
+    --accent: #b70228;
+    --accent-soft: #fde8ec;
+    --selection: rgba(37, 99, 235, 0.24);
+    --selection-pin: #2563eb;
+    --border: rgba(21, 22, 26, 0.08);
+    --shadow: 0 10px 30px rgba(15, 16, 22, 0.14);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #1a1b1f;
+    color: var(--text);
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    padding: 16px;
+  }
+  .phone {
+    width: 390px;
+    height: 844px;
+    background: var(--bg);
+    border-radius: 38px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.45), 0 0 0 8px #0d0e11;
+    display: flex;
+    flex-direction: column;
+  }
+  .statusbar {
+    height: 36px;
+    padding: 0 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+  .screen { display: none; flex: 1; flex-direction: column; overflow: hidden; position: relative; }
+  .screen.active { display: flex; }
+
+  /* HOME */
+  .home-header {
+    background: var(--surface);
+    padding: 12px 18px 14px;
+  }
+  .brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 18px;
+  }
+  .app-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #c9042d, #8a011e);
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-weight: 800;
+    font-size: 15px;
+    box-shadow: 0 3px 8px rgba(183, 2, 40, 0.35);
+  }
+  .search-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 9px 12px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .home-list {
+    padding: 14px 16px 90px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .section-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 2px 0 4px;
+  }
+  .doc-card {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 10px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    text-align: left;
+  }
+  .cover-thumb {
+    width: 48px;
+    height: 62px;
+    border-radius: 6px;
+    background: #fff;
+    border: 1px solid #d9dbe2;
+    padding: 5px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+  .cover-bar { height: 6px; border-radius: 2px; background: var(--accent); width: 70%; }
+  .cover-line { height: 3px; border-radius: 2px; background: #cfd3dd; width: 100%; }
+  .cover-line.short { width: 65%; }
+  .doc-meta { flex: 1; min-width: 0; }
+  .doc-title {
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .doc-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .fab {
+    position: absolute;
+    right: 18px;
+    bottom: 20px;
+    background: var(--accent);
+    color: #fff;
+    border: 0;
+    border-radius: 16px;
+    padding: 14px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 8px 20px rgba(183, 2, 40, 0.35);
+    cursor: pointer;
+  }
+
+  /* VIEWER */
+  .viewer-topbar {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    z-index: 10;
+    background: rgba(255,255,255,0.94);
+    backdrop-filter: blur(12px);
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .immersive .viewer-topbar { transform: translateY(-100%); opacity: 0; pointer-events: none; }
+  .icon-btn {
+    border: 0;
+    background: transparent;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    color: var(--text);
+  }
+  .icon-btn:hover { background: var(--surface-2); }
+  .viewer-canvas {
+    flex: 1;
+    overflow-y: auto;
+    padding: 54px 8px 66px;
+    background: #e4e6ec;
+    position: relative;
+    transition: padding 0.2s ease;
+  }
+  .immersive .viewer-canvas {
+    padding: 8px 4px 12px;
+  }
+  .pdf-page {
+    background: #fff;
+    border-radius: 4px;
+    padding: 20px 18px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    min-height: 620px;
+    position: relative;
+    line-height: 1.58;
+    font-size: 13px;
+    color: #202227;
+  }
+  .pdf-page h2 { margin: 0 0 10px; font-size: 17px; color: #111; }
+  .pdf-page p { margin: 0 0 12px; }
+  .selected-text {
+    background: var(--selection);
+    border-bottom: 2px solid var(--selection-pin);
+    padding: 1px 2px;
+    border-radius: 3px;
+    position: relative;
+  }
+  .copy-pop {
+    position: absolute;
+    top: 118px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #17181d;
+    color: #fff;
+    border-radius: 999px;
+    padding: 6px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.28);
+    z-index: 5;
+  }
+  .copy-pop button {
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font-weight: 600;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 2px 4px;
+  }
+  .scrubber {
+    position: absolute;
+    right: 6px;
+    top: 42%;
+    background: rgba(21, 22, 26, 0.82);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 6px 8px;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  }
+  .docked-bottombar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255,255,255,0.96);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid var(--border);
+    padding: 8px 14px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    z-index: 10;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+  .immersive .docked-bottombar { transform: translateY(100%); opacity: 0; pointer-events: none; }
+  .page-chip {
+    border: 0;
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 7px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .zoom-group {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .pill-btn {
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .pill-btn.primary { background: var(--accent-soft); color: var(--accent); }
+  .toast {
+    position: absolute;
+    left: 50%;
+    bottom: 76px;
+    transform: translateX(-50%);
+    background: #17181d;
+    color: #fff;
+    font-size: 12px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 20;
+  }
+  .toast.show { opacity: 1; }
+
+  /* ORGANIZE */
+  .org-top {
+    background: var(--surface);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+  .save-btn {
+    border: 0;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 600;
+    font-size: 12px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .org-grid {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    align-content: start;
+  }
+  .thumb-card {
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 7px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    position: relative;
+    text-align: center;
+  }
+  .thumb-card.selected { border-color: var(--accent); background: #fff7f8; }
+  .thumb-sheet {
+    aspect-ratio: 3/4;
+    background: #fff;
+    border: 1px solid #dcdfe6;
+    border-radius: 6px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .badge-check {
+    position: absolute;
+    top: 10px; right: 10px;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-size: 11px;
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+  }
+  .thumb-num { font-size: 11px; font-weight: 600; margin-top: 6px; color: var(--muted); }
+  .thumb-card.selected .thumb-num { color: var(--accent); }
+  .org-bar {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 8px 6px 12px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+  }
+  .org-action {
+    border: 0;
+    background: transparent;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 2px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .org-action:hover { background: var(--surface-2); }
+  .org-action.accent { color: var(--accent); }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<main class="phone" aria-label="Artboard A: Adobe Reader Moderno">
+  <div class="statusbar"><span>17:40</span><span>5G · 92%</span></div>
+
+  <!-- HOME -->
+  <section id="home" class="screen">
+    <div class="home-header">
+      <div class="brand-row">
+        <div class="brand"><div class="app-icon">P</div> PdfCraft Reader</div>
+        <span style="font-size:11px;color:var(--muted);font-weight:600">Estilo A</span>
+      </div>
+      <div class="search-box">🔍 Buscar en recientes…</div>
+    </div>
+    <div class="home-list">
+      <div class="section-label">Recientes</div>
+      <button class="doc-card" onclick="switchTab('viewer')">
+        <div class="cover-thumb"><div class="cover-bar"></div><div class="cover-line"></div><div class="cover-line short"></div><div class="cover-line"></div></div>
+        <div class="doc-meta">
+          <div class="doc-title">Contrato_Arrendamiento_2026.pdf</div>
+          <div class="doc-sub">14 páginas · 2.4 MB · Hoy 17:12</div>
+        </div>
+      </button>
+      <button class="doc-card" onclick="switchTab('viewer')">
+        <div class="cover-thumb"><div class="cover-bar" style="background:#2563eb"></div><div class="cover-line"></div><div class="cover-line"></div><div class="cover-line short"></div></div>
+        <div class="doc-meta">
+          <div class="doc-title">Factura_Energia_Noviembre.pdf</div>
+          <div class="doc-sub">3 páginas · 410 KB · Ayer</div>
+        </div>
+      </button>
+      <button class="doc-card" onclick="switchTab('viewer')">
+        <div class="cover-thumb"><div class="cover-bar" style="background:#0f766e"></div><div class="cover-line short"></div><div class="cover-line"></div><div class="cover-line"></div></div>
+        <div class="doc-meta">
+          <div class="doc-title">Guia_Arquitectura_Rust_Mobile.pdf</div>
+          <div class="doc-sub">86 páginas · 9.1 MB · 4 dic</div>
+        </div>
+      </button>
+    </div>
+    <button class="fab" onclick="switchTab('viewer')">＋ Abrir PDF</button>
+  </section>
+
+  <!-- VIEWER -->
+  <section id="viewer" class="screen active">
+    <header class="viewer-topbar">
+      <button class="icon-btn" onclick="switchTab('home')" aria-label="Volver">←</button>
+      <div class="topbar-actions">
+        <button class="icon-btn" onclick="showToast('Buscador de texto abierto')" aria-label="Buscar">🔍</button>
+        <button class="icon-btn" onclick="showToast('Guardar copia en dispositivo')" aria-label="Guardar">💾</button>
+        <button class="icon-btn" onclick="showToast('Compartiendo PDF…')" aria-label="Compartir">↗</button>
+      </div>
+    </header>
+
+    <div class="viewer-canvas" onclick="toggleImmersive(event)">
+      <article class="pdf-page">
+        <h2>CLÁUSULA TERCERA — DURACIÓN</h2>
+        <p>El presente contrato tendrá una vigencia de doce (12) meses calendario contados a partir del primero de enero de 2026.</p>
+        <p><span class="selected-text">El canon mensual se pagará dentro de los primeros cinco (5) días hábiles de cada mes</span> mediante transferencia electrónica a la cuenta designada por el arrendador.</p>
+        <p>En caso de prórroga automática, el ajuste anual se calculará conforme al índice oficial vigente al momento de la renovación.</p>
+        <p style="color:#6b7280;font-size:11px;margin-top:24px">Tip interactivo: toca el texto para copiarlo; toca la hoja para ocultar/mostrar las barras.</p>
+        <div class="copy-pop" onclick="event.stopPropagation()">
+          <button onclick="showToast('Texto copiado al portapapeles')">📋 Copiar</button>
+          <span style="opacity:.35">|</span>
+          <button onclick="showToast('Panel de texto completo abierto')">📄 Texto página</button>
+        </div>
+      </article>
+    </div>
+
+    <div class="docked-bottombar" role="toolbar" aria-label="Controles de lectura">
+      <button class="page-chip" onclick="showToast('Ir a página…')">3 / 14</button>
+      <div class="zoom-group">
+        <button class="icon-btn" onclick="showToast('Zoom -')" aria-label="Alejar">−</button>
+        <span>100%</span>
+        <button class="icon-btn" onclick="showToast('Zoom +')" aria-label="Acercar">+</button>
+      </div>
+      <button class="pill-btn primary" onclick="switchTab('organize')">⊞ Organizar</button>
+    </div>
+    <div id="toast" class="toast" role="status"></div>
+  </section>
+
+  <!-- ORGANIZE -->
+  <section id="organize" class="screen">
+    <div class="org-top">
+      <button class="icon-btn" onclick="switchTab('viewer')" aria-label="Volver">←</button>
+      <strong style="font-size:14px">2 seleccionadas · 14 págs</strong>
+      <button class="save-btn" onclick="showToast('PDF reorganizado guardado');switchTab('viewer')">Guardar</button>
+    </div>
+    <div class="org-grid">
+      <div class="thumb-card"><div class="thumb-sheet"><div class="cover-bar"></div><div class="cover-line"></div><div class="cover-line short"></div></div><div class="thumb-num">1</div></div>
+      <div class="thumb-card selected"><div class="badge-check">✓</div><div class="thumb-sheet"><div class="cover-line"></div><div class="cover-line"></div><div class="cover-line short"></div></div><div class="thumb-num">2</div></div>
+      <div class="thumb-card selected"><div class="badge-check">✓</div><div class="thumb-sheet"><div class="cover-bar"></div><div class="cover-line"></div><div class="cover-line"></div></div><div class="thumb-num">3 (90°)</div></div>
+      <div class="thumb-card"><div class="thumb-sheet"><div class="cover-line short"></div><div class="cover-line"></div></div><div class="thumb-num">4</div></div>
+      <div class="thumb-card"><div class="thumb-sheet"><div class="cover-line"></div><div class="cover-line short"></div></div><div class="thumb-num">5</div></div>
+      <div class="thumb-card"><div class="thumb-sheet"><div class="cover-line"></div><div class="cover-line"></div></div><div class="thumb-num">6</div></div>
+    </div>
+    <div class="org-bar">
+      <button class="org-action">←<span>Antes</span></button>
+      <button class="org-action">→<span>Después</span></button>
+      <button class="org-action">↻<span>Rotar</span></button>
+      <button class="org-action accent">✂<span>Extraer</span></button>
+      <button class="org-action">🗑<span>Eliminar</span></button>
+    </div>
+  </section>
+</main>
+<script>
+  function switchTab(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'viewChanged', view: id }, '*');
+    }
+  }
+  window.addEventListener('message', (e) => {
+    if (e.data && e.data.type === 'switchView' && e.data.view) {
+      switchTab(e.data.view);
+    }
+  });
+  function toggleImmersive(e) {
+    if (e.target.closest('button')) return;
+    document.getElementById('viewer').classList.toggle('immersive');
+  }
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(window._t);
+    window._t = setTimeout(() => el.classList.remove('show'), 1800);
+  }
+</script>
+</body>
+</html>

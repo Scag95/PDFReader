@@ -6,6 +6,15 @@ import java.nio.ByteOrder
 
 data class PdfPageSize(val widthPt: Float, val heightPt: Float)
 
+data class SelectedTextSpan(
+    val pageIndex: Int,
+    val x0: Float,
+    val y0: Float,
+    val x1: Float,
+    val y1: Float,
+    val text: String
+)
+
 object PdfCraftBridge {
     init {
         System.loadLibrary("pdfcraft_bridge")
@@ -22,6 +31,9 @@ object PdfCraftBridge {
         rotationsDeg: IntArray,
         outputPath: String
     ): Boolean
+    private external fun nativePageText(handle: Long, pageIndex: Int): String?
+    private external fun nativeSelectLineAt(handle: Long, pageIndex: Int, xPt: Float, yPt: Float): String?
+    private external fun nativeSearchPages(handle: Long, query: String): IntArray?
 
     fun open(path: String, password: String? = null): Long = nativeOpen(path, password)
 
@@ -62,4 +74,26 @@ object PdfCraftBridge {
         rotationsDeg: IntArray,
         outputPath: String
     ): Boolean = nativeSaveReorganized(handle, pageIndices, rotationsDeg, outputPath)
+
+    fun pageText(handle: Long, pageIndex: Int): String =
+        nativePageText(handle, pageIndex).orEmpty()
+
+    fun selectLineAt(handle: Long, pageIndex: Int, xPt: Float, yPt: Float): SelectedTextSpan? {
+        val raw = nativeSelectLineAt(handle, pageIndex, xPt, yPt) ?: return null
+        if (raw.isBlank()) return null
+        val nl = raw.indexOf('\n')
+        if (nl <= 0 || nl >= raw.length - 1) return null
+        val coords = raw.substring(0, nl).split(',')
+        if (coords.size != 4) return null
+        val x0 = coords[0].toFloatOrNull() ?: return null
+        val y0 = coords[1].toFloatOrNull() ?: return null
+        val x1 = coords[2].toFloatOrNull() ?: return null
+        val y1 = coords[3].toFloatOrNull() ?: return null
+        val text = raw.substring(nl + 1).trim()
+        if (text.isEmpty()) return null
+        return SelectedTextSpan(pageIndex, x0, y0, x1, y1, text)
+    }
+
+    fun searchPages(handle: Long, query: String): List<Int> =
+        nativeSearchPages(handle, query)?.toList() ?: emptyList()
 }

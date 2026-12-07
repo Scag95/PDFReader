@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Artbook Canvas — Opción A (Comentarios interactivos)</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #0d0f13;
+    color: #f3f4f6;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    padding: 12px 20px;
+    background: #14171e;
+    border-bottom: 1px solid rgba(255,255,255,0.09);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-shrink: 0;
+  }
+  .title-block h1 { margin: 0; font-size: 16px; }
+  .title-block p { margin: 2px 0 0; font-size: 12px; color: #9ca3af; }
+  .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .seg {
+    display: flex;
+    background: #1d212b;
+    border-radius: 10px;
+    padding: 3px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: #9ca3af;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .seg button.active { background: #b70228; color: #fff; }
+  .mode-pill {
+    border: 1px solid rgba(255,255,255,0.14);
+    background: #1d212b;
+    color: #e5e7eb;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .mode-pill.commenting {
+    background: #2563eb;
+    border-color: #3b82f6;
+    color: #fff;
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.3);
+  }
+  .workspace {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    overflow: hidden;
+  }
+  .stage {
+    display: grid;
+    place-items: center;
+    padding: 18px;
+    overflow: auto;
+    position: relative;
+    background: radial-gradient(circle at 50% 0%, #171b24, #0d0f13 70%);
+  }
+  .frame-wrap {
+    position: relative;
+    width: 422px;
+    height: 876px;
+  }
+  iframe {
+    width: 422px;
+    height: 876px;
+    border: 0;
+    background: transparent;
+    border-radius: 28px;
+  }
+  .sidebar {
+    background: #12151c;
+    border-left: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .side-head {
+    padding: 14px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .side-head h2 { margin: 0; font-size: 14px; }
+  .hint {
+    margin: 12px 14px 0;
+    padding: 10px 12px;
+    background: rgba(37, 99, 235, 0.14);
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    border-radius: 10px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #dbeafe;
+  }
+  .composer {
+    margin: 12px 14px 0;
+    padding: 12px;
+    background: #191d27;
+    border: 1px solid #3b82f6;
+    border-radius: 12px;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .composer.open { display: flex; }
+  .sel-chip {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    color: #93c5fd;
+    background: rgba(37,99,235,0.16);
+    padding: 4px 8px;
+    border-radius: 6px;
+    word-break: break-all;
+  }
+  .excerpt { font-size: 11px; color: #9ca3af; font-style: italic; }
+  textarea {
+    width: 100%;
+    min-height: 76px;
+    background: #0f1218;
+    border: 1px solid rgba(255,255,255,0.14);
+    color: #fff;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 13px;
+    resize: vertical;
+  }
+  .composer-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .btn-sec, .btn-pri {
+    border: 0;
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-sec { background: #262b37; color: #d1d5db; }
+  .btn-pri { background: #2563eb; color: #fff; }
+  .comments-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 14px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .comment-card {
+    background: #181c24;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+  .comment-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .tag {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(183, 2, 40, 0.25);
+    color: #fda4af;
+  }
+  .del-btn {
+    border: 0;
+    background: transparent;
+    color: #9ca3af;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .del-btn:hover { color: #f87171; }
+  .comment-text { font-size: 13px; line-height: 1.45; margin: 6px 0 0; }
+  .side-foot {
+    padding: 12px 14px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    font-size: 12px;
+    color: #9ca3af;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="title-block">
+      <h1>PdfCraft Mobile · Canvas de Comentarios</h1>
+      <p>Guarda automáticamente en <code>design/pdfcraft-redesign/comments.json</code></p>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Vista previa de pantalla">
+        <button data-view="home">Inicio</button>
+        <button class="active" data-view="viewer">Visor</button>
+        <button data-view="organize">Organizar</button>
+      </div>
+      <button id="toggleMode" class="mode-pill commenting" type="button">
+        <span>💬</span> <span id="modeLabel">Modo Comentar: ON</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <main class="stage">
+      <div class="frame-wrap">
+        <iframe id="boardFrame" src="01-adobe-immersive.html" title="Artboard seleccionado"></iframe>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="side-head">
+        <h2>Comentarios (<span id="count">0</span>)</h2>
+        <button id="copyAll" class="btn-sec" type="button">Copiar resumen</button>
+      </div>
+
+      <div class="hint">
+        <strong>Cómo usar:</strong><br/>
+        • Con <strong>Modo Comentar ON</strong>, pasa el mouse y haz clic en cualquier elemento del teléfono para comentarlo.<br/>
+        • Ponlo en <strong>OFF</strong> para cambiar entre <em>Inicio / Visor / Organizar</em> y luego vuelve a activarlo.
+      </div>
+
+      <form id="composer" class="composer">
+        <div id="compSelector" class="sel-chip"></div>
+        <div id="compExcerpt" class="excerpt"></div>
+        <textarea id="compText" placeholder="Escribe el cambio que quieres en este elemento…"></textarea>
+        <div class="composer-actions">
+          <button id="cancelBtn" class="btn-sec" type="button">Cancelar</button>
+          <button class="btn-pri" type="submit">Guardar comentario</button>
+        </div>
+      </form>
+
+      <div id="commentsList" class="comments-list"></div>
+
+      <div class="side-foot">
+        Cuando termines de comentar, dime en el chat <strong>"aplica los comentarios"</strong> y leeré <code>comments.json</code> automáticamente.
+      </div>
+    </aside>
+  </div>
+
+<script>
+  const frame = document.getElementById('boardFrame');
+  const toggleBtn = document.getElementById('toggleMode');
+  const modeLabel = document.getElementById('modeLabel');
+  const composer = document.getElementById('composer');
+  const compSelector = document.getElementById('compSelector');
+  const compExcerpt = document.getElementById('compExcerpt');
+  const compText = document.getElementById('compText');
+  const commentsList = document.getElementById('commentsList');
+  const countEl = document.getElementById('count');
+
+  let commentMode = true;
+  let currentFile = '01-adobe-immersive.html';
+  let pendingTarget = null;
+  let hoveredEl = null;
+
+  function buildSelector(el) {
+    const parts = [];
+    let cur = el;
+    while (cur && cur.nodeType === 1 && cur.tagName.toLowerCase() !== 'html') {
+      let s = cur.tagName.toLowerCase();
+      if (cur.id) {
+        parts.unshift(`${s}#${cur.id}`);
+        break;
+      }
+      const cls = [...cur.classList].filter(c => !c.startsWith('__gd_')).slice(0, 2);
+      if (cls.length) s += '.' + cls.join('.');
+      parts.unshift(s);
+      cur = cur.parentElement;
+    }
+    return parts.join(' > ');
+  }
+
+  function currentViewName(doc) {
+    const active = doc.querySelector('.screen.active');
+    return active?.id || 'viewer';
+  }
+
+  function attachPicker() {
+    const doc = frame.contentDocument;
+    if (!doc) return;
+    if (!doc.getElementById('__gd_style')) {
+      const st = doc.createElement('style');
+      st.id = '__gd_style';
+      st.textContent = `
+        .__gd_hover { outline: 2.5px solid #2563eb !important; outline-offset: 2px !important; cursor: crosshair !important; }
+        .__gd_picked { outline: 2.5px solid #ef4444 !important; outline-offset: 2px !important; }
+      `;
+      doc.head.appendChild(st);
+    }
+
+    doc.addEventListener('mouseover', (e) => {
+      if (!commentMode) return;
+      if (hoveredEl) hoveredEl.classList.remove('__gd_hover');
+      const target = e.target;
+      if (target && target !== doc.body && target !== doc.documentElement) {
+        hoveredEl = target;
+        hoveredEl.classList.add('__gd_hover');
+      }
+    }, true);
+
+    doc.addEventListener('mouseout', () => {
+      if (hoveredEl) {
+        hoveredEl.classList.remove('__gd_hover');
+        hoveredEl = null;
+      }
+    }, true);
+
+    doc.addEventListener('click', (e) => {
+      if (!commentMode) return;
+      // Allow clicking the top tabs even in comment mode so switching screens is effortless
+      if (e.target.closest('.tabs')) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      doc.querySelectorAll('.__gd_picked').forEach(el => el.classList.remove('__gd_picked'));
+      const el = e.target;
+      el.classList.add('__gd_picked');
+
+      pendingTarget = {
+        file: currentFile,
+        view: currentViewName(doc),
+        selector: buildSelector(el),
+        excerpt: (el.innerText || el.getAttribute('aria-label') || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 80)
+      };
+
+      compSelector.textContent = `[${pendingTarget.view}] ${pendingTarget.selector}`;
+      compExcerpt.textContent = pendingTarget.excerpt ? `"${pendingTarget.excerpt}"` : '';
+      compText.value = '';
+      composer.classList.add('open');
+      compText.focus();
+    }, true);
+  }
+
+  frame.addEventListener('load', attachPicker);
+
+  toggleBtn.addEventListener('click', () => {
+    commentMode = !commentMode;
+    toggleBtn.classList.toggle('commenting', commentMode);
+    modeLabel.textContent = commentMode ? 'Modo Comentar: ON' : 'Modo Comentar: OFF (Interactuar)';
+    if (!commentMode && hoveredEl) {
+      hoveredEl.classList.remove('__gd_hover');
+      hoveredEl = null;
+    }
+  });
+
+  document.querySelectorAll('.seg button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.seg button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      composer.classList.remove('open');
+      frame.contentWindow?.postMessage({ type: 'switchView', view: btn.dataset.view }, '*');
+    });
+  });
+
+  window.addEventListener('message', (e) => {
+    if (e.data && e.data.type === 'viewChanged') {
+      document.querySelectorAll('.seg button').forEach(b => {
+        b.classList.toggle('active', b.dataset.view === e.data.view);
+      });
+    }
+  });
+
+  document.getElementById('cancelBtn').addEventListener('click', () => {
+    composer.classList.remove('open');
+    pendingTarget = null;
+  });
+
+  composer.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!pendingTarget || !compText.value.trim()) return;
+    await fetch('/api/comments', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...pendingTarget, comment: compText.value.trim() })
+    });
+    composer.classList.remove('open');
+    pendingTarget = null;
+    await loadComments();
+  });
+
+  async function loadComments() {
+    const res = await fetch('/api/comments');
+    const data = await res.json();
+    const list = data.comments || [];
+    countEl.textContent = list.length;
+    if (!list.length) {
+      commentsList.innerHTML = '<div style="font-size:12px;color:#6b7280;text-align:center;margin-top:24px">Aún no hay comentarios. Haz clic en cualquier elemento del teléfono.</div>';
+      return;
+    }
+    commentsList.innerHTML = '';
+    for (const c of list) {
+      const card = document.createElement('div');
+      card.className = 'comment-card';
+      card.innerHTML = `
+        <div class="comment-meta">
+          <span class="tag">${c.view || 'ui'} · ${c.file.slice(0, 2)}</span>
+          <button class="del-btn" title="Eliminar">✕</button>
+        </div>
+        <div class="sel-chip">${c.selector}</div>
+        ${c.excerpt ? `<div class="excerpt" style="margin-top:4px">"${c.excerpt}"</div>` : ''}
+        <div class="comment-text"></div>
+      `;
+      card.querySelector('.comment-text').textContent = c.comment;
+      card.querySelector('.del-btn').addEventListener('click', async () => {
+        await fetch(`/api/comments/${c.id}`, { method: 'DELETE' });
+        loadComments();
+      });
+      commentsList.appendChild(card);
+    }
+  }
+
+  document.getElementById('copyAll').addEventListener('click', async () => {
+    const res = await fetch('/api/comments');
+    const data = await res.json();
+    const text = (data.comments || []).map((c, i) => `${i + 1}. [${c.file} / ${c.view}] ${c.selector}: ${c.comment}`).join('\n');
+    await navigator.clipboard.writeText(text || 'Sin comentarios');
+    const btn = document.getElementById('copyAll');
+    btn.textContent = '¡Copiado!';
+    setTimeout(() => (btn.textContent = 'Copiar resumen'), 1500);
+  });
+
+  loadComments();
+</script>
+</body>
+</html>

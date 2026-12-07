@@ -1,9 +1,9 @@
 use jni::objects::{JClass, JIntArray, JString};
-use jni::sys::{jboolean, jbyteArray, jfloat, jfloatArray, jint, jlong, JNI_FALSE, JNI_TRUE};
+use jni::sys::{jboolean, jbyteArray, jfloat, jfloatArray, jint, jintArray, jlong, jstring, JNI_FALSE, JNI_TRUE};
 use jni::JNIEnv;
 use pdfcraft_cos::{write_full, Document, SaveOptions};
 use pdfcraft_organize::{extract_pages, rotate_pages};
-use pdfcraft_render::{inspect, PageInfo, PageRenderer, RenderConfig, RenderRequest, RequestKind};
+use pdfcraft_render::{inspect, PageInfo, PageRenderer, PageText, RenderConfig, RenderRequest, RequestKind};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -13,6 +13,7 @@ struct PdfHandle {
     password: Option<String>,
     pages: Vec<PageInfo>,
     renderer: Mutex<PageRenderer>,
+    text_cache: Mutex<HashMap<usize, Arc<PageText>>>,
 }
 
 static NEXT_HANDLE: AtomicI64 = AtomicI64::new(1);
@@ -86,6 +87,7 @@ pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nati
         password: pwd_opt,
         pages: doc_info.pages,
         renderer: Mutex::new(renderer),
+        text_cache: Mutex::new(HashMap::new()),
     });
 
     if let Ok(mut map) = handles().lock() {
@@ -291,4 +293,138 @@ pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nati
     }
 
     JNI_TRUE
+}
+
+fn get_or_extract_text(handle: &PdfHandle, page_index: usize) -> Option<Arc<PageText>> {
+    if page_index >= handle.pages.len() {
+        return None;
+    }
+    if let Ok(cache) = handle.text_cache.lock() {
+        if let Some(cached) = cache.get(&page_index) {
+            return Some(cached.clone());
+        }
+    }
+
+    let req = RenderRequest {
+        page: page_index,
+        kind: RequestKind::Text,
+        tile: None,
+        scale: 1.0,
+        tag: 0,
+        preview: false,
+    };
+
+    let rendered = {
+        let mut renderer = handle.renderer.lock().ok()?;
+        renderer.render(req)
+    };
+
+    let text = rendered.text?;
+    if let Ok(mut cache) = handle.text_cache.lock() {
+        cache.insert(page_index, text.clone());
+    }
+    Some(text)
+}
+
+/// Returns the plain extracted text of a page for native copy/selection.
+#[no_mangle]
+pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nativePageText(
+    env: JNIEnv,
+    _class: JClass,
+    handle_id: jlong,
+    page_index: jint,
+) -> jstring {
+    let text = get_handle(handle_id)
+        .and_then(|h| {
+            if page_index < 0 {
+                None
+            } else {
+                get_or_extract_text(&h, page_index as usize)
+            }
+        })
+        .map(|pt| pt.plain_text())
+        .unwrap_or_default();
+
+    env.new_string(text)
+        .map(|s| s.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}
+
+/// Given view-space PDF point coordinates `(x_pt, y_pt)` on `page_index`,
+/// returns `"x0,y0,x1,y1\n<line text>"` for the touched line, or empty string if none.
+#[no_mangle]
+pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nativeSelectLineAt(
+    env: JNIEnv,
+    _class: JClass,
+    handle_id: jlong,
+    page_index: jint,
+    x_pt: jfloat,
+    y_pt: jfloat,
+) -> jstring {
+    let result = get_handle(handle_id)
+        .and_then(|h| {
+            if page_index < 0 {
+                return None;
+            }
+            let pt = get_or_extract_text(&h, page_index as usize)?;
+            if pt.is_empty() {
+                return None;
+            }
+            let glyph = pt.nearest(x_pt, y_pt)?;
+            let (first, last) = pt.line_at(glyph)?;
+            let range = first..(last + 1);
+            let line_text = pt.text_of(range.clone()).trim().to_string();
+            if line_text.is_empty() {
+                return None;
+            }
+            let rects = pt.line_rects(range);
+            let rect = rects.first().copied().unwrap_or([0.0, 0.0, 0.0, 0.0]);
+            Some(format!("{},{},{},{}\n{}", rect[0], rect[1], rect[2], rect[3], line_text))
+        })
+        .unwrap_or_default();
+
+    env.new_string(result)
+        .map(|s| s.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}
+
+/// Searches all pages case-insensitively for `query` and returns matching 0-based page indices.
+#[no_mangle]
+pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nativeSearchPages(
+    mut env: JNIEnv,
+    _class: JClass,
+    handle_id: jlong,
+    query: JString,
+) -> jintArray {
+    let Some(handle) = get_handle(handle_id) else {
+        return std::ptr::null_mut();
+    };
+    let needle: String = match env.get_string(&query) {
+        Ok(s) => s.into(),
+        Err(_) => return std::ptr::null_mut(),
+    };
+    let needle = needle.trim();
+    if needle.is_empty() {
+        return env
+            .new_int_array(0)
+            .map(|a| a.into_raw())
+            .unwrap_or(std::ptr::null_mut());
+    }
+
+    let mut matches = Vec::new();
+    for idx in 0..handle.pages.len() {
+        if let Some(pt) = get_or_extract_text(&handle, idx) {
+            if !pt.find(needle).is_empty() {
+                matches.push(idx as jint);
+            }
+        }
+    }
+
+    let Ok(arr) = env.new_int_array(matches.len() as i32) else {
+        return std::ptr::null_mut();
+    };
+    if !matches.is_empty() && env.set_int_array_region(&arr, 0, &matches).is_err() {
+        return std::ptr::null_mut();
+    }
+    arr.into_raw()
 }

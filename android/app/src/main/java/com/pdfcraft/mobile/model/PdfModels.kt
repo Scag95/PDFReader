@@ -21,7 +21,10 @@ data class PageOrganizeItem(
 data class RecentPdfEntry(
     val filePath: String,
     val displayName: String,
-    val openedAtMillis: Long
+    val openedAtMillis: Long,
+    val pageCount: Int = 0,
+    val fileSizeBytes: Long = 0L,
+    val thumbPath: String? = null
 )
 
 enum class AppScreen {
