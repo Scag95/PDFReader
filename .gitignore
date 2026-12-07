@@ -1,0 +1,18 @@
+# Pinned upstream pdfcraft source (fetched by CI or locally)
+third_party/
+
+# Rust
+**/target/
+rust/pdfcraft-bridge/Cargo.lock
+
+# Android / Gradle
+android/.gradle/
+android/local.properties
+android/app/build/
+android/app/src/main/jniLibs/
+android/.idea/
+*.iml
+*.apk
+*.aab
+*.keystore
+*.jks

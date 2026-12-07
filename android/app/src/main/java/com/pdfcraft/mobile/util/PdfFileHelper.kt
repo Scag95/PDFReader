@@ -1,0 +1,98 @@
+package com.pdfcraft.mobile.util
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.core.content.FileProvider
+import com.pdfcraft.mobile.model.RecentPdfEntry
+import java.io.File
+import java.io.FileOutputStream
+
+object PdfFileHelper {
+    private const val PREFS_NAME = "pdfcraft_recent_prefs"
+    private const val KEY_RECENTS = "recent_entries"
+    private const val MAX_RECENTS = 15
+
+    fun getFileName(context: Context, uri: Uri): String {
+        if (uri.scheme == "content") {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (idx >= 0) {
+                        val name = cursor.getString(idx)
+                        if (!name.isNullOrBlank()) return name
+                    }
+                }
+            }
+        }
+        return uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { "documento.pdf" } ?: "documento.pdf"
+    }
+
+    fun copyUriToLocalFile(context: Context, uri: Uri, displayName: String): File {
+        val dir = File(context.filesDir, "opened_pdfs").apply { mkdirs() }
+        val safeName = displayName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+        val target = File(dir, "${System.currentTimeMillis()}_$safeName")
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            FileOutputStream(target).use { output ->
+                input.copyTo(output)
+            }
+        } ?: error("No se pudo leer el archivo seleccionado")
+        return target
+    }
+
+    fun copyFileToUri(context: Context, source: File, destUri: Uri) {
+        context.contentResolver.openOutputStream(destUri)?.use { output ->
+            source.inputStream().use { input ->
+                input.copyTo(output)
+            }
+        } ?: error("No se pudo guardar en el destino seleccionado")
+    }
+
+    fun createTempOutputFile(context: Context, baseName: String, suffix: String): File {
+        val dir = File(context.cacheDir, "exports").apply { mkdirs() }
+        val cleanBase = baseName.removeSuffix(".pdf").replace(Regex("[^a-zA-Z0-9._-]"), "_")
+        return File(dir, "${cleanBase}_${suffix}_${System.currentTimeMillis()}.pdf")
+    }
+
+    fun sharePdf(context: Context, file: File, title: String = "Compartir PDF") {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/pdf"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(intent, title))
+    }
+
+    fun saveRecent(context: Context, file: File, displayName: String) {
+        val existing = loadRecents(context).filterNot { it.filePath == file.absolutePath }.toMutableList()
+        existing.add(0, RecentPdfEntry(file.absolutePath, displayName, System.currentTimeMillis()))
+        val trimmed = existing.take(MAX_RECENTS)
+        val serialized = trimmed.joinToString("\n") { "${it.openedAtMillis}|${it.displayName}|${it.filePath}" }
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_RECENTS, serialized)
+            .apply()
+    }
+
+    fun loadRecents(context: Context): List<RecentPdfEntry> {
+        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_RECENTS, null) ?: return emptyList()
+        return raw.lines()
+            .filter { it.isNotBlank() }
+            .mapNotNull { line ->
+                val parts = line.split("|", limit = 3)
+                if (parts.size == 3) {
+                    val file = File(parts[2])
+                    if (file.exists()) {
+                        RecentPdfEntry(
+                            filePath = parts[2],
+                            displayName = parts[1],
+                            openedAtMillis = parts[0].toLongOrNull() ?: 0L
+                        )
+                    } else null
+                } else null
+            }
+    }
+}
