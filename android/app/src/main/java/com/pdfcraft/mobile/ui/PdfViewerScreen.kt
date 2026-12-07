@@ -21,13 +21,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -179,10 +183,12 @@ fun PdfViewerScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        // FULL-BLEED PDF READING CANVAS
+        // FULL-BLEED PDF READING CANVAS (respects status & nav bars so pages never overlap notifications)
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
                 .clipToBounds()
                 .pointerInput(document.handle) {
                     detectTransformGestures { _, pan, gestureZoom, _ ->
@@ -207,8 +213,8 @@ fun PdfViewerScreen(
                 state = listState,
                 userScrollEnabled = zoom <= 1.05f,
                 contentPadding = PaddingValues(
-                    top = if (barsVisible) 68.dp else 12.dp,
-                    bottom = if (barsVisible) 76.dp else 16.dp,
+                    top = if (barsVisible) 60.dp else 6.dp,
+                    bottom = if (barsVisible) 68.dp else 8.dp,
                     start = 6.dp,
                     end = 6.dp
                 ),
