@@ -12,6 +12,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -77,6 +79,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,6 +92,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -96,11 +100,14 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.pdfcraft.mobile.model.OpenPdfDocument
 import com.pdfcraft.mobile.nativebridge.PdfCraftBridge
 import com.pdfcraft.mobile.nativebridge.PdfPageSize
-import com.pdfcraft.mobile.nativebridge.SelectedTextSpan
+import com.pdfcraft.mobile.nativebridge.PdfTextSelection
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -126,7 +133,8 @@ fun PdfViewerScreen(
     var showJumpDialog by remember { mutableStateOf(false) }
 
     // Text selection & copy state
-    var selectedSpan by remember(document.handle) { mutableStateOf<SelectedTextSpan?>(null) }
+    var selectedSpan by remember(document.handle) { mutableStateOf<PdfTextSelection?>(null) }
+    var isDraggingHandle by remember(document.handle) { mutableStateOf(false) }
     var textSheetPage by remember(document.handle) { mutableStateOf<Int?>(null) }
     var textSheetContent by remember(document.handle) { mutableStateOf<String?>(null) }
 
@@ -211,7 +219,7 @@ fun PdfViewerScreen(
 
             LazyColumn(
                 state = listState,
-                userScrollEnabled = zoom <= 1.05f,
+                userScrollEnabled = zoom <= 1.05f && !isDraggingHandle,
                 contentPadding = PaddingValues(
                     top = if (barsVisible) 60.dp else 6.dp,
                     bottom = if (barsVisible) 68.dp else 8.dp,
@@ -239,7 +247,7 @@ fun PdfViewerScreen(
                         pageSize = pageSize,
                         targetWidthPx = targetWidthPx,
                         bitmapCache = bitmapCache,
-                        highlight = selectedSpan?.takeIf { it.pageIndex == pageIndex },
+                        selection = selectedSpan?.takeIf { it.pageIndex == pageIndex },
                         onSingleTap = {
                             if (selectedSpan != null) {
                                 selectedSpan = null
@@ -258,15 +266,30 @@ fun PdfViewerScreen(
                         },
                         onLongPressPdfPt = { xPt, yPt ->
                             scope.launch {
-                                val span = withContext(Dispatchers.IO) {
-                                    PdfCraftBridge.selectLineAt(document.handle, pageIndex, xPt, yPt)
+                                val sel = withContext(Dispatchers.IO) {
+                                    PdfCraftBridge.selectWordAt(document.handle, pageIndex, xPt, yPt)
                                 }
-                                if (span != null) {
-                                    selectedSpan = span
+                                if (sel != null) {
+                                    selectedSpan = sel
                                 } else {
                                     Toast.makeText(context, "Sin texto seleccionable en este punto", Toast.LENGTH_SHORT).show()
                                 }
                             }
+                        },
+                        onUpdateSelection = { anchorGlyph, dragXPt, dragYPt ->
+                            val updated = PdfCraftBridge.updateSelection(
+                                document.handle,
+                                pageIndex,
+                                anchorGlyph,
+                                dragXPt,
+                                dragYPt
+                            )
+                            if (updated != null) {
+                                selectedSpan = updated
+                            }
+                        },
+                        onDraggingHandleChange = { dragging ->
+                            isDraggingHandle = dragging
                         }
                     )
                 }
@@ -597,13 +620,22 @@ private fun PdfPageCard(
     pageSize: PdfPageSize,
     targetWidthPx: Float,
     bitmapCache: LruCache<Int, Bitmap>,
-    highlight: SelectedTextSpan?,
+    selection: PdfTextSelection?,
     onSingleTap: () -> Unit,
     onDoubleTap: () -> Unit,
-    onLongPressPdfPt: (Float, Float) -> Unit
+    onLongPressPdfPt: (Float, Float) -> Unit,
+    onUpdateSelection: (anchorGlyph: Int, dragXPt: Float, dragYPt: Float) -> Unit,
+    onDraggingHandleChange: (Boolean) -> Unit
 ) {
     val ratio = (pageSize.widthPt / pageSize.heightPt.coerceAtLeast(1f)).coerceIn(0.3f, 3.5f)
     var bitmap by remember(handle, pageIndex) { mutableStateOf(bitmapCache.get(pageIndex)) }
+    var cardSize by remember { mutableStateOf(IntSize.Zero) }
+    val density = LocalDensity.current
+    val handleTouchPx = with(density) { 44.dp.toPx() }
+    val currentSelection by rememberUpdatedState(selection)
+    val currentCardSize by rememberUpdatedState(cardSize)
+    val currentOnUpdate by rememberUpdatedState(onUpdateSelection)
+    val currentOnDraggingChange by rememberUpdatedState(onDraggingHandleChange)
 
     LaunchedEffect(handle, pageIndex, targetWidthPx) {
         if (bitmap == null) {
@@ -622,6 +654,7 @@ private fun PdfPageCard(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(ratio)
+            .onSizeChanged { cardSize = it }
             .shadow(2.dp, RoundedCornerShape(4.dp))
             .background(Color.White)
             .pointerInput(handle, pageIndex, pageSize) {
@@ -647,20 +680,145 @@ private fun PdfPageCard(
                 contentScale = ContentScale.FillBounds,
                 modifier = Modifier.fillMaxSize()
             )
-            if (highlight != null && highlight.x1 > highlight.x0 && highlight.y1 > highlight.y0) {
+            if (selection != null && selection.rects.isNotEmpty() && cardSize.width > 0 && cardSize.height > 0) {
+                val sx = cardSize.width.toFloat() / pageSize.widthPt.coerceAtLeast(1f)
+                val sy = cardSize.height.toFloat() / pageSize.heightPt.coerceAtLeast(1f)
+                val firstRect = selection.rects.first()
+                val lastRect = selection.rects.last()
+
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    val sx = size.width / pageSize.widthPt.coerceAtLeast(1f)
-                    val sy = size.height / pageSize.heightPt.coerceAtLeast(1f)
+                    for (r in selection.rects) {
+                        drawRect(
+                            color = Color(0x442563EB),
+                            topLeft = Offset(r.x0 * sx, r.y0 * sy),
+                            size = Size((r.x1 - r.x0) * sx, (r.y1 - r.y0) * sy)
+                        )
+                    }
+                    // Crisp vertical selection edge pins
                     drawRect(
-                        color = Color(0x442563EB),
-                        topLeft = Offset(highlight.x0 * sx, highlight.y0 * sy),
-                        size = Size((highlight.x1 - highlight.x0) * sx, (highlight.y1 - highlight.y0) * sy)
+                        color = Color(0xFF2563EB),
+                        topLeft = Offset(firstRect.x0 * sx - 1.5f, firstRect.y0 * sy),
+                        size = Size(3f, (firstRect.y1 - firstRect.y0) * sy)
+                    )
+                    drawRect(
+                        color = Color(0xFF2563EB),
+                        topLeft = Offset(lastRect.x1 * sx - 1.5f, lastRect.y0 * sy),
+                        size = Size(3f, (lastRect.y1 - lastRect.y0) * sy)
                     )
                 }
+
+                // Start draggable selection handle
+                SelectionHandle(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .offset {
+                            IntOffset(
+                                x = (firstRect.x0 * sx - handleTouchPx / 2f).roundToInt(),
+                                y = (firstRect.y1 * sy - handleTouchPx * 0.25f).roundToInt()
+                            )
+                        }
+                        .size(44.dp)
+                        .pointerInput(handle, pageIndex, "start") {
+                            var anchor = 0
+                            var dragX = 0f
+                            var dragY = 0f
+                            detectDragGestures(
+                                onDragStart = {
+                                    val sel = currentSelection ?: return@detectDragGestures
+                                    val cs = currentCardSize
+                                    val curSx = cs.width.toFloat() / pageSize.widthPt.coerceAtLeast(1f)
+                                    val curSy = cs.height.toFloat() / pageSize.heightPt.coerceAtLeast(1f)
+                                    val r = sel.rects.first()
+                                    anchor = sel.endGlyph
+                                    dragX = r.x0 * curSx
+                                    dragY = ((r.y0 + r.y1) / 2f) * curSy
+                                    currentOnDraggingChange(true)
+                                },
+                                onDragEnd = { currentOnDraggingChange(false) },
+                                onDragCancel = { currentOnDraggingChange(false) },
+                                onDrag = { change, dragAmount ->
+                                    change.consume()
+                                    val cs = currentCardSize
+                                    if (cs.width > 0 && cs.height > 0) {
+                                        dragX = (dragX + dragAmount.x).coerceIn(0f, cs.width.toFloat())
+                                        dragY = (dragY + dragAmount.y).coerceIn(0f, cs.height.toFloat())
+                                        val xPt = (dragX / cs.width.toFloat()) * pageSize.widthPt
+                                        val yPt = (dragY / cs.height.toFloat()) * pageSize.heightPt
+                                        currentOnUpdate(anchor, xPt, yPt)
+                                    }
+                                }
+                            )
+                        }
+                )
+
+                // End draggable selection handle
+                SelectionHandle(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .offset {
+                            IntOffset(
+                                x = (lastRect.x1 * sx - handleTouchPx / 2f).roundToInt(),
+                                y = (lastRect.y1 * sy - handleTouchPx * 0.25f).roundToInt()
+                            )
+                        }
+                        .size(44.dp)
+                        .pointerInput(handle, pageIndex, "end") {
+                            var anchor = 0
+                            var dragX = 0f
+                            var dragY = 0f
+                            detectDragGestures(
+                                onDragStart = {
+                                    val sel = currentSelection ?: return@detectDragGestures
+                                    val cs = currentCardSize
+                                    val curSx = cs.width.toFloat() / pageSize.widthPt.coerceAtLeast(1f)
+                                    val curSy = cs.height.toFloat() / pageSize.heightPt.coerceAtLeast(1f)
+                                    val r = sel.rects.last()
+                                    anchor = sel.startGlyph
+                                    dragX = r.x1 * curSx
+                                    dragY = ((r.y0 + r.y1) / 2f) * curSy
+                                    currentOnDraggingChange(true)
+                                },
+                                onDragEnd = { currentOnDraggingChange(false) },
+                                onDragCancel = { currentOnDraggingChange(false) },
+                                onDrag = { change, dragAmount ->
+                                    change.consume()
+                                    val cs = currentCardSize
+                                    if (cs.width > 0 && cs.height > 0) {
+                                        dragX = (dragX + dragAmount.x).coerceIn(0f, cs.width.toFloat())
+                                        dragY = (dragY + dragAmount.y).coerceIn(0f, cs.height.toFloat())
+                                        val xPt = (dragX / cs.width.toFloat()) * pageSize.widthPt
+                                        val yPt = (dragY / cs.height.toFloat()) * pageSize.heightPt
+                                        currentOnUpdate(anchor, xPt, yPt)
+                                    }
+                                }
+                            )
+                        }
+                )
             }
         } else {
             CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.5.dp)
         }
+    }
+}
+
+@Composable
+private fun SelectionHandle(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val cx = size.width / 2f
+        val cy = size.height * 0.45f
+        val radius = 10.dp.toPx()
+        // Outer white ring for visibility on any background
+        drawCircle(
+            color = Color.White,
+            radius = radius + 2.dp.toPx(),
+            center = Offset(cx, cy)
+        )
+        // Blue handle knob
+        drawCircle(
+            color = Color(0xFF2563EB),
+            radius = radius,
+            center = Offset(cx, cy)
+        )
     }
 }
 

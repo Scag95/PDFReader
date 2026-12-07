@@ -350,10 +350,26 @@ pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nati
         .unwrap_or(std::ptr::null_mut())
 }
 
+fn format_selection(pt: &PageText, lo: usize, hi: usize) -> Option<String> {
+    let range = lo..(hi + 1);
+    let text = pt.text_of(range.clone()).trim().to_string();
+    if text.is_empty() {
+        return None;
+    }
+    let rects = pt.line_rects(range);
+    let rects_str = rects
+        .iter()
+        .map(|r| format!("{},{},{},{}", r[0], r[1], r[2], r[3]))
+        .collect::<Vec<_>>()
+        .join(";");
+    Some(format!("{lo},{hi}\n{rects_str}\n{text}"))
+}
+
 /// Given view-space PDF point coordinates `(x_pt, y_pt)` on `page_index`,
-/// returns `"x0,y0,x1,y1\n<line text>"` for the touched line, or empty string if none.
+/// selects the word at that point and returns:
+/// `"startGlyph,endGlyph\nx0,y0,x1,y1;...\n<selected text>"`
 #[no_mangle]
-pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nativeSelectLineAt(
+pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nativeSelectWordAt(
     env: JNIEnv,
     _class: JClass,
     handle_id: jlong,
@@ -371,15 +387,42 @@ pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nati
                 return None;
             }
             let glyph = pt.nearest(x_pt, y_pt)?;
-            let (first, last) = pt.line_at(glyph)?;
-            let range = first..(last + 1);
-            let line_text = pt.text_of(range.clone()).trim().to_string();
-            if line_text.is_empty() {
+            let (first, last) = pt.word_at(glyph).unwrap_or((glyph, glyph));
+            format_selection(&pt, first, last)
+        })
+        .unwrap_or_default();
+
+    env.new_string(result)
+        .map(|s| s.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}
+
+/// Updates an active text selection by keeping `anchor_glyph` fixed and moving the other end
+/// to the glyph nearest `(drag_x_pt, drag_y_pt)`.
+/// Returns `"startGlyph,endGlyph\nx0,y0,x1,y1;...\n<selected text>"`.
+#[no_mangle]
+pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nativeUpdateSelection(
+    env: JNIEnv,
+    _class: JClass,
+    handle_id: jlong,
+    page_index: jint,
+    anchor_glyph: jint,
+    drag_x_pt: jfloat,
+    drag_y_pt: jfloat,
+) -> jstring {
+    let result = get_handle(handle_id)
+        .and_then(|h| {
+            if page_index < 0 || anchor_glyph < 0 {
                 return None;
             }
-            let rects = pt.line_rects(range);
-            let rect = rects.first().copied().unwrap_or([0.0, 0.0, 0.0, 0.0]);
-            Some(format!("{},{},{},{}\n{}", rect[0], rect[1], rect[2], rect[3], line_text))
+            let pt = get_or_extract_text(&h, page_index as usize)?;
+            if pt.is_empty() {
+                return None;
+            }
+            let head = pt.nearest(drag_x_pt, drag_y_pt)?;
+            let anchor = anchor_glyph as usize;
+            let (lo, hi) = if anchor <= head { (anchor, head) } else { (head, anchor) };
+            format_selection(&pt, lo, hi)
         })
         .unwrap_or_default();
 

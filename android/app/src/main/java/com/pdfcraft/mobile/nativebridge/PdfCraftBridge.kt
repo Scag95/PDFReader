@@ -6,12 +6,13 @@ import java.nio.ByteOrder
 
 data class PdfPageSize(val widthPt: Float, val heightPt: Float)
 
-data class SelectedTextSpan(
+data class PdfRect(val x0: Float, val y0: Float, val x1: Float, val y1: Float)
+
+data class PdfTextSelection(
     val pageIndex: Int,
-    val x0: Float,
-    val y0: Float,
-    val x1: Float,
-    val y1: Float,
+    val startGlyph: Int,
+    val endGlyph: Int,
+    val rects: List<PdfRect>,
     val text: String
 )
 
@@ -32,7 +33,14 @@ object PdfCraftBridge {
         outputPath: String
     ): Boolean
     private external fun nativePageText(handle: Long, pageIndex: Int): String?
-    private external fun nativeSelectLineAt(handle: Long, pageIndex: Int, xPt: Float, yPt: Float): String?
+    private external fun nativeSelectWordAt(handle: Long, pageIndex: Int, xPt: Float, yPt: Float): String?
+    private external fun nativeUpdateSelection(
+        handle: Long,
+        pageIndex: Int,
+        anchorGlyph: Int,
+        dragXPt: Float,
+        dragYPt: Float
+    ): String?
     private external fun nativeSearchPages(handle: Long, query: String): IntArray?
 
     fun open(path: String, password: String? = null): Long = nativeOpen(path, password)
@@ -78,20 +86,47 @@ object PdfCraftBridge {
     fun pageText(handle: Long, pageIndex: Int): String =
         nativePageText(handle, pageIndex).orEmpty()
 
-    fun selectLineAt(handle: Long, pageIndex: Int, xPt: Float, yPt: Float): SelectedTextSpan? {
-        val raw = nativeSelectLineAt(handle, pageIndex, xPt, yPt) ?: return null
-        if (raw.isBlank()) return null
-        val nl = raw.indexOf('\n')
-        if (nl <= 0 || nl >= raw.length - 1) return null
-        val coords = raw.substring(0, nl).split(',')
-        if (coords.size != 4) return null
-        val x0 = coords[0].toFloatOrNull() ?: return null
-        val y0 = coords[1].toFloatOrNull() ?: return null
-        val x1 = coords[2].toFloatOrNull() ?: return null
-        val y1 = coords[3].toFloatOrNull() ?: return null
-        val text = raw.substring(nl + 1).trim()
-        if (text.isEmpty()) return null
-        return SelectedTextSpan(pageIndex, x0, y0, x1, y1, text)
+    fun selectWordAt(handle: Long, pageIndex: Int, xPt: Float, yPt: Float): PdfTextSelection? =
+        parseSelection(pageIndex, nativeSelectWordAt(handle, pageIndex, xPt, yPt))
+
+    fun updateSelection(
+        handle: Long,
+        pageIndex: Int,
+        anchorGlyph: Int,
+        dragXPt: Float,
+        dragYPt: Float
+    ): PdfTextSelection? =
+        parseSelection(pageIndex, nativeUpdateSelection(handle, pageIndex, anchorGlyph, dragXPt, dragYPt))
+
+    private fun parseSelection(pageIndex: Int, raw: String?): PdfTextSelection? {
+        if (raw.isNullOrBlank()) return null
+        val nl1 = raw.indexOf('\n')
+        if (nl1 <= 0) return null
+        val nl2 = raw.indexOf('\n', nl1 + 1)
+        if (nl2 <= nl1) return null
+
+        val rangeParts = raw.substring(0, nl1).split(',')
+        if (rangeParts.size != 2) return null
+        val startGlyph = rangeParts[0].toIntOrNull() ?: return null
+        val endGlyph = rangeParts[1].toIntOrNull() ?: return null
+
+        val rectsRaw = raw.substring(nl1 + 1, nl2)
+        val rects = rectsRaw.split(';').mapNotNull { token ->
+            val p = token.split(',')
+            if (p.size == 4) {
+                val x0 = p[0].toFloatOrNull()
+                val y0 = p[1].toFloatOrNull()
+                val x1 = p[2].toFloatOrNull()
+                val y1 = p[3].toFloatOrNull()
+                if (x0 != null && y0 != null && x1 != null && y1 != null && x1 > x0 && y1 > y0) {
+                    PdfRect(x0, y0, x1, y1)
+                } else null
+            } else null
+        }
+
+        val text = raw.substring(nl2 + 1).trim()
+        if (text.isEmpty() || rects.isEmpty()) return null
+        return PdfTextSelection(pageIndex, startGlyph, endGlyph, rects, text)
     }
 
     fun searchPages(handle: Long, query: String): List<Int> =
