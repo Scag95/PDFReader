@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A · Tinta y papel — PdfCraft libre</title>
+<style>
+  :root{
+    --paper:#f6f1e7; --card:#fffdf8; --ink:#1b1a17; --muted:#5f5a50; --rule:#ddd3c1;
+    --accent:#b70228; --accent-soft:#f6dfe2; --ok:#2f6b3a;
+    --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#d9d2c4;font-family:var(--sans);color:var(--ink)}
+  main{display:flex;gap:28px;padding:28px;align-items:flex-start}
+  .label{font:600 12px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#4a443a;margin:0 0 8px 4px}
+  .phone{width:360px;height:780px;background:var(--paper);border-radius:28px;overflow:hidden;position:relative;box-shadow:0 18px 40px rgba(40,30,10,.25);display:flex;flex-direction:column}
+  .status{height:28px;font-size:12px;display:flex;justify-content:space-between;padding:6px 18px;color:var(--muted)}
+  .scroll{flex:1;overflow:hidden;padding:4px 20px 0}
+  h1{font:700 30px/1.1 var(--serif);margin:10px 0 2px}
+  h2{font:700 13px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:20px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--rule)}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 14px}
+  .open{display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--paper);border-radius:14px;padding:16px;font:600 16px var(--sans)}
+  .open small{display:block;font-weight:400;opacity:.75;font-size:13px}
+  .plus{width:38px;height:38px;border-radius:50%;background:var(--accent);display:grid;place-items:center;font-size:24px;line-height:1}
+  .row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--rule)}
+  .thumb{width:38px;height:50px;background:var(--card);border:1px solid var(--rule);border-radius:3px;position:relative;flex:none}
+  .thumb::after{content:"";position:absolute;inset:8px 7px auto;height:16px;background:repeating-linear-gradient(var(--rule) 0 2px,transparent 2px 5px)}
+  .row b{font-weight:600;font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px}
+  .row span{font-size:12px;color:var(--muted)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{border:1px solid var(--ink);border-radius:999px;padding:6px 12px;font-size:13px;background:transparent}
+  .chip.on{background:var(--ink);color:var(--paper)}
+  .tool{display:flex;align-items:baseline;gap:12px;padding:10px 0;border-bottom:1px dotted var(--rule)}
+  .tool i{font:italic 700 15px var(--serif);color:var(--accent);width:22px;flex:none}
+  .tool b{font-weight:600;font-size:15px}
+  .tool span{font-size:12.5px;color:var(--muted);margin-left:auto;text-align:right}
+  .search{display:flex;align-items:center;gap:8px;border-bottom:2px solid var(--ink);padding:8px 2px;font-size:15px;color:var(--muted)}
+  nav.tabs{display:flex;justify-content:space-around;border-top:1px solid var(--rule);background:var(--paper);padding:10px 0 16px}
+  nav.tabs a{font-size:12px;color:var(--muted);text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:2px}
+  nav.tabs a.on{color:var(--ink);font-weight:700}
+  nav.tabs a.on::before{content:"";width:22px;height:3px;background:var(--accent);border-radius:2px}
+  .field{margin:14px 0}
+  .field label{display:block;font:700 12px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .input{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:12px;font-size:15px}
+  .seg{display:flex;border:1px solid var(--ink);border-radius:10px;overflow:hidden}
+  .seg div{flex:1;text-align:center;padding:9px;font-size:13px}
+  .seg .on{background:var(--ink);color:var(--paper)}
+  .slider{height:4px;background:var(--rule);border-radius:2px;position:relative;margin:12px 0 4px}
+  .slider::before{content:"";position:absolute;left:0;width:30%;height:4px;background:var(--accent);border-radius:2px}
+  .slider::after{content:"";position:absolute;left:calc(30% - 9px);top:-7px;width:18px;height:18px;border-radius:50%;background:var(--card);border:2px solid var(--accent)}
+  .preview{height:170px;background:var(--card);border:1px solid var(--rule);border-radius:6px;position:relative;overflow:hidden}
+  .preview::before{content:"";position:absolute;inset:16px;background:repeating-linear-gradient(var(--rule) 0 2px,transparent 2px 9px)}
+  .wm{position:absolute;inset:0;display:grid;place-items:center;font:700 34px var(--serif);color:rgba(183,2,40,.28);transform:rotate(-30deg)}
+  .cta{margin:16px 20px 18px;background:var(--accent);color:#fff;border:0;border-radius:12px;padding:15px;font:700 16px var(--sans);text-align:center}
+  .top{display:flex;align-items:center;gap:12px;padding:8px 16px;font:600 17px var(--sans)}
+  .reader{flex:1;background:#4d4a44;padding:14px 18px;display:flex;flex-direction:column;gap:12px}
+  .page{background:#fff;flex:1;border-radius:2px;position:relative}
+  .page::before{content:"";position:absolute;inset:26px 22px;background:linear-gradient(#1b1a17 0 0) 0 0/60% 12px no-repeat,repeating-linear-gradient(#cfc8ba 0 2px,transparent 2px 9px) 0 26px/100% 100% no-repeat}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--paper);border-radius:22px 22px 0 0;padding:10px 20px 20px;box-shadow:0 -10px 30px rgba(0,0,0,.3)}
+  .grab{width:40px;height:4px;background:var(--rule);border-radius:2px;margin:0 auto 10px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .opt{border:1px solid var(--rule);border-radius:10px;padding:10px 6px;text-align:center;font-size:12.5px;background:var(--card)}
+  .opt.on{border:2px solid var(--ink);font-weight:700}
+  .sw{width:22px;height:22px;border-radius:50%;margin:0 auto 4px;border:1px solid var(--rule)}
+  .list a{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--rule);font-size:15px;color:var(--ink);text-decoration:none}
+  .list a span{color:var(--muted)}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <!-- 1 Inicio -->
+  <section aria-label="Inicio">
+    <p class="label">1 · Inicio</p>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>100%</span></div>
+      <div class="scroll">
+        <h1>PdfCraft</h1>
+        <p class="sub">Libre, sin anuncios. Todo se procesa en tu teléfono.</p>
+        <div class="open" role="button" tabindex="0"><div class="plus">+</div><div>Abrir un PDF<small>Desde Archivos, Drive o descargas</small></div></div>
+        <h2>Atajos</h2>
+        <div class="chips"><span class="chip">Unir</span><span class="chip">Comprimir</span><span class="chip">Firmar</span><span class="chip">Imagen → PDF</span><span class="chip">Proteger</span></div>
+        <h2>Recientes</h2>
+        <div class="row"><div class="thumb"></div><div><b>Plataforma de extranjería online.pdf</b><span>12 págs · 2,7 MB · ayer</span></div></div>
+        <div class="row"><div class="thumb"></div><div><b>Contrato alquiler Valencia 2026.pdf</b><span>8 págs · 640 KB · lunes</span></div></div>
+        <div class="row"><div class="thumb"></div><div><b>Factura_noviembre_Iberdrola.pdf</b><span>2 págs · 180 KB · 3 dic</span></div></div>
+      </div>
+      <nav class="tabs"><a class="on" href="#">Inicio</a><a href="#">Herramientas</a><a href="#">Archivos</a><a href="#">Ajustes</a></nav>
+    </div>
+  </section>
+
+  <!-- 2 Herramientas -->
+  <section aria-label="Herramientas">
+    <p class="label">2 · Herramientas (índice)</p>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>100%</span></div>
+      <div class="scroll" id="toolIndex">
+        <h1>Herramientas</h1>
+        <div class="search">⌕ Buscar entre 22 herramientas</div>
+      </div>
+      <nav class="tabs"><a href="#">Inicio</a><a class="on" href="#">Herramientas</a><a href="#">Archivos</a><a href="#">Ajustes</a></nav>
+    </div>
+  </section>
+
+  <!-- 3 Herramienta -->
+  <section aria-label="Marca de agua">
+    <p class="label">3 · Herramienta: Marca de agua</p>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>100%</span></div>
+      <div class="top">← Marca de agua</div>
+      <div class="scroll">
+        <div class="row" style="padding-top:0"><div class="thumb"></div><div><b>Contrato alquiler Valencia 2026.pdf</b><span>8 págs · cambiar archivo</span></div></div>
+        <div class="field"><label>Tipo</label><div class="seg"><div class="on">Texto</div><div>Imagen</div></div></div>
+        <div class="field"><label>Texto</label><div class="input">COPIA — NO VÁLIDO</div></div>
+        <div class="field"><label>Opacidad · 30 %</label><div class="slider"></div></div>
+        <div class="field"><label>Posición</label><div class="seg"><div class="on">Diagonal</div><div>Centro</div><div>Mosaico</div></div></div>
+        <div class="preview"><div class="wm">COPIA</div></div>
+      </div>
+      <div class="cta" role="button" tabindex="0">Aplicar y guardar copia</div>
+    </div>
+  </section>
+
+  <!-- 4 Archivos -->
+  <section aria-label="Archivos">
+    <p class="label">4 · Archivos</p>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>100%</span></div>
+      <div class="scroll">
+        <h1>Archivos</h1>
+        <p class="sub">PDFs creados y abiertos en la app</p>
+        <div class="chips"><span class="chip on">Todos</span><span class="chip">PDF</span><span class="chip">Imágenes</span><span class="chip">↓ Recientes</span></div>
+        <h2>Diciembre</h2>
+        <div class="row"><div class="thumb"></div><div><b>Contrato alquiler_marca.pdf</b><span>8 págs · 702 KB · hoy</span></div></div>
+        <div class="row"><div class="thumb"></div><div><b>Plataforma extranjería_comprimido.pdf</b><span>12 págs · 980 KB · ayer</span></div></div>
+        <div class="row"><div class="thumb"></div><div><b>DNI_ambas_caras.pdf</b><span>1 pág · 410 KB · 8 dic</span></div></div>
+        <h2>Noviembre</h2>
+        <div class="row"><div class="thumb"></div><div><b>Nóminas_2026_unidas.pdf</b><span>11 págs · 1,2 MB · 28 nov</span></div></div>
+        <div class="row"><div class="thumb"></div><div><b>Pasaporte_pagina1.jpg</b><span>Imagen · 380 KB · 20 nov</span></div></div>
+      </div>
+      <nav class="tabs"><a href="#">Inicio</a><a href="#">Herramientas</a><a class="on" href="#">Archivos</a><a href="#">Ajustes</a></nav>
+    </div>
+  </section>
+
+  <!-- 5 Lector -->
+  <section aria-label="Lector">
+    <p class="label">5 · Lector + opciones</p>
+    <div class="phone">
+      <div class="status" style="background:#2a2824;color:#d8d0c0"><span>9:41</span><span>100%</span></div>
+      <div class="reader"><div class="page"></div></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <h2 style="margin-top:0">Lectura</h2>
+        <div class="grid3">
+          <div class="opt on"><div class="sw" style="background:#fff"></div>Normal</div>
+          <div class="opt"><div class="sw" style="background:#111"></div>Noche</div>
+          <div class="opt"><div class="sw" style="background:#f1e4c8"></div>Sepia</div>
+        </div>
+        <div class="seg" style="margin-top:10px"><div class="on">Continuo</div><div>Página a página</div></div>
+        <div class="list" style="margin-top:6px">
+          <a href="#">Miniaturas <span>12</span></a>
+          <a href="#">Índice <span>7 secciones</span></a>
+          <a href="#">Marcadores <span>2</span></a>
+          <a href="#">Ir a página <span>3 / 12</span></a>
+          <a href="#">Herramientas para este PDF <span>→</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+const groups={
+  "Organizar":[["Unir","varios PDF en uno"],["Dividir","por rangos o cada N págs"],["Rotar","90°, 180°"],["Eliminar páginas",""],["Reordenar","arrastrar miniaturas"],["Extraer páginas","a un PDF nuevo"]],
+  "Editar":[["Marca de agua","texto o imagen"],["Numerar páginas",""],["Firmar","dibujar o guardada"],["Anotar","resaltar, lápiz, notas"],["Recortar","márgenes"],["Redimensionar","A4, Carta…"]],
+  "Convertir":[["Imagen → PDF",""],["PDF → Imagen","JPG / PNG"],["Extraer imágenes",""],["Escala de grises",""]],
+  "Optimizar":[["Comprimir","3 niveles"],["Aplanar","formularios"]],
+  "Seguridad":[["Proteger","con contraseña"],["Desbloquear",""],["Censurar","tachado real"],["Metadatos","ver y editar"]]
+};
+const host=document.getElementById("toolIndex");let n=1;
+for(const [g,items] of Object.entries(groups)){
+  const h=document.createElement("h2");h.textContent=g;host.appendChild(h);
+  for(const [t,d] of items){const r=document.createElement("div");r.className="tool";
+    r.innerHTML=`<i>${String(n++).padStart(2,"0")}</i><b>${t}</b><span>${d}</span>`;host.appendChild(r);}
+}
+</script>
+</body>
+</html>

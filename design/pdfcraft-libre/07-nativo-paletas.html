@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D · Nativo tonal — 3 paletas sobrias</title>
+<style>
+  :root{
+    --bg:#f7f9f8; --s1:#e8f0ee; --s2:#d5e6e2; --pri:#00695c; --on-pri:#fff; --pri-c:#a7f0e2; --on-pri-c:#00201b;
+    --ter:#7b5800; --ter-c:#ffdf9e; --text:#171d1c; --muted:#4f5b59; --out:#bfc9c6;
+    --sans: "Google Sans", Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#cfd8d6;font-family:var(--sans);color:var(--text)}
+  main{display:flex;gap:28px;padding:28px;align-items:flex-start}
+  .label{font:600 12px var(--sans);margin:0 0 8px 4px;color:#2b3634}
+  .phone{width:360px;height:780px;background:var(--bg);border-radius:28px;overflow:hidden;position:relative;box-shadow:0 18px 40px rgba(0,40,30,.22);display:flex;flex-direction:column}
+  .status{height:28px;font-size:12px;display:flex;justify-content:space-between;padding:6px 18px;color:var(--muted)}
+  .scroll{flex:1;overflow:hidden;padding:4px 0 0}
+  .pad{padding:0 16px}
+  .search{margin:6px 16px 4px;background:var(--s1);border-radius:28px;padding:14px 18px;display:flex;gap:12px;align-items:center;color:var(--muted);font-size:15px}
+  .search .av{margin-left:auto;width:30px;height:30px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}
+  .rowh{display:flex;justify-content:space-between;align-items:center;padding:16px 16px 8px}
+  .rowh b{font-size:17px;font-weight:600}
+  .rowh a{font-size:14px;color:var(--pri);text-decoration:none;font-weight:600}
+  .carousel{display:flex;gap:10px;padding:0 16px;overflow:hidden}
+  .tc{flex:none;width:104px}
+  .tc .i{height:84px;border-radius:22px;background:var(--pri-c);display:grid;place-items:center;font-size:30px;color:var(--on-pri-c)}
+  .tc b{display:block;font-size:13px;font-weight:500;margin-top:6px}
+  .tc.alt .i{background:var(--ter-c);color:#261a00}
+  .tc.alt2 .i{background:var(--s2)}
+  .doc{flex:none;width:132px}
+  .doc .c{height:170px;border-radius:16px;background:#fff;border:1px solid var(--out);position:relative}
+  .doc .c::before{content:"";position:absolute;inset:16px 12px;background:linear-gradient(#333 0 0) 0 0/70% 9px no-repeat,repeating-linear-gradient(#d3d9d7 0 2px,transparent 2px 8px) 0 18px/100% 100% no-repeat}
+  .doc b{display:block;font-size:13px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .doc span{font-size:12px;color:var(--muted)}
+  .fab{position:absolute;right:16px;bottom:96px;background:var(--pri-c);color:var(--on-pri-c);border-radius:18px;padding:16px 20px;font-weight:600;font-size:15px;box-shadow:0 6px 14px rgba(0,0,0,.18)}
+  nav.bar{background:var(--s1);display:flex;justify-content:space-around;padding:12px 0 18px}
+  nav.bar a{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--muted);text-decoration:none;font-weight:500}
+  nav.bar a i{font-style:normal;width:56px;height:30px;border-radius:15px;display:grid;place-items:center;font-size:16px}
+  nav.bar a.on{color:var(--text);font-weight:700}
+  nav.bar a.on i{background:var(--pri-c)}
+  .listitem{display:flex;gap:14px;align-items:center;padding:12px 16px}
+  .listitem .i{width:40px;height:40px;border-radius:12px;background:var(--s2);display:grid;place-items:center;font-size:18px;flex:none}
+  .listitem b{font-size:15px;font-weight:500;display:block}
+  .listitem span{font-size:13px;color:var(--muted)}
+  .chips{display:flex;gap:8px;padding:4px 16px 8px;overflow:hidden}
+  .chip{border:1px solid var(--out);border-radius:8px;padding:6px 12px;font-size:13px;white-space:nowrap;font-weight:500}
+  .chip.on{background:var(--s2);border-color:var(--s2)}
+  .app{display:flex;align-items:center;gap:14px;padding:6px 8px 6px 4px;font-size:20px}
+  .app b{font-size:20px;font-weight:500}
+  .card{margin:8px 16px;background:var(--s1);border-radius:20px;padding:14px}
+  .card label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:8px}
+  .tf{border:1px solid var(--muted);border-radius:6px;padding:12px;font-size:15px;background:var(--bg);position:relative}
+  .tf::before{content:"Texto";position:absolute;top:-8px;left:10px;font-size:11px;background:var(--bg);padding:0 4px;color:var(--pri)}
+  .seg{display:flex;border:1px solid var(--muted);border-radius:20px;overflow:hidden}
+  .seg div{flex:1;text-align:center;padding:9px 4px;font-size:13px;font-weight:500;border-right:1px solid var(--muted)}
+  .seg div:last-child{border-right:0}
+  .seg .on{background:var(--s2)}
+  .sl{height:16px;position:relative}
+  .sl::before{content:"";position:absolute;top:6px;left:0;right:0;height:4px;border-radius:2px;background:var(--s2)}
+  .sl::after{content:"";position:absolute;top:0;left:30%;width:4px;height:16px;border-radius:2px;background:var(--pri);box-shadow:-108px 6px 0 -0px transparent}
+  .slfill{position:absolute;top:6px;left:0;width:29%;height:4px;background:var(--pri);border-radius:2px}
+  .pv{margin:8px 16px;height:150px;background:#fff;border-radius:16px;border:1px solid var(--out);position:relative;overflow:hidden}
+  .pv::before{content:"";position:absolute;inset:14px;background:repeating-linear-gradient(#d3d9d7 0 2px,transparent 2px 9px)}
+  .pv .wm{position:absolute;inset:0;display:grid;place-items:center;font:700 30px var(--sans);color:rgba(0,105,92,.28);transform:rotate(-30deg)}
+  .btn{margin:10px 16px 16px;background:var(--pri);color:var(--on-pri);border-radius:24px;padding:15px;text-align:center;font-weight:600;font-size:15px}
+  .reader{flex:1;background:#dde3e1;padding:12px 16px;position:relative}
+  .page{height:100%;background:#fff;border-radius:4px;position:relative}
+  .page::before{content:"";position:absolute;inset:26px 22px;background:linear-gradient(#222 0 0) 0 0/60% 12px no-repeat,repeating-linear-gradient(#ccd3d1 0 2px,transparent 2px 9px) 0 26px/100% 100% no-repeat}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--s1);border-radius:28px 28px 0 0;padding:10px 0 16px}
+  .grab{width:32px;height:4px;border-radius:2px;background:var(--muted);margin:4px auto 10px;opacity:.5}
+  :focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+
+  body{display:block}
+  .wrap{display:flex;gap:40px;padding:28px}
+  .pal{display:flex;flex-direction:column;gap:14px}
+  .pal .pair{display:flex;gap:16px}
+  .ph{background:#fff;border-radius:16px;padding:14px 16px;color:#222;font-family:var(--sans)}
+  .ph h2{margin:0;font-size:20px}
+  .ph p{margin:2px 0 10px;font-size:13px;color:#555}
+  .ph .dk{margin:10px 0 6px;font-weight:600}
+  .sws{display:flex;gap:10px;flex-wrap:wrap}
+  .sw{display:flex;flex-direction:column;align-items:center;font:10.5px ui-monospace,Menlo,monospace;color:#444;text-align:center;width:64px}
+  .sw i{width:40px;height:40px;border-radius:12px;border:1px solid rgba(0,0,0,.12);margin-bottom:4px}
+  .pv .wm{color:color-mix(in srgb,var(--pri) 35%,transparent)}
+.p1{--bg:#f6f7f4;--s1:#e9ece5;--s2:#dce3d8;--pri:#4f6352;--on-pri:#fff;--pri-c:#d2e3cf;--on-pri-c:#0f1f12;--ter:#6b5d3f;--ter-c:#ece3cf;--text:#1a1c19;--muted:#5a6157;--out:#c3c8bf}
+.p2{--bg:#f6f8fa;--s1:#e8edf2;--s2:#d9e2ea;--pri:#3d5a75;--on-pri:#fff;--pri-c:#d2e2ef;--on-pri-c:#0b1d2d;--ter:#6d5c4b;--ter-c:#ebe3da;--text:#191c1f;--muted:#56606a;--out:#c2c9d0}
+.p3{--bg:#f8f6f3;--s1:#eeeae4;--s2:#e2dcd3;--pri:#5b5046;--on-pri:#fff;--pri-c:#e7ddd0;--on-pri-c:#221a12;--ter:#4f6158;--ter-c:#dde5e0;--text:#1e1b18;--muted:#645d56;--out:#cdc6bd}
+</style>
+</head>
+<body>
+<main class="wrap">
+<div class="pal p1">
+  <header class="ph"><h2>Salvia</h2><p>Verde grisáceo, calmado y natural</p><div class="sws"><div class="sw"><i style="background:#f6f7f4"></i><span>bg<br>#f6f7f4</span></div><div class="sw"><i style="background:#e9ece5"></i><span>s1<br>#e9ece5</span></div><div class="sw"><i style="background:#4f6352"></i><span>pri<br>#4f6352</span></div><div class="sw"><i style="background:#d2e3cf"></i><span>pri-c<br>#d2e3cf</span></div><div class="sw"><i style="background:#ece3cf"></i><span>ter-c<br>#ece3cf</span></div><div class="sw"><i style="background:#1a1c19"></i><span>text<br>#1a1c19</span></div></div><p class="dk">Modo oscuro</p><div class="sws"><div class="sw"><i style="background:#121411"></i><span>#121411</span></div><div class="sw"><i style="background:#1c1f1b"></i><span>#1c1f1b</span></div><div class="sw"><i style="background:#b5cdb2"></i><span>#b5cdb2</span></div><div class="sw"><i style="background:#e2e3dd"></i><span>#e2e3dd</span></div></div></header>
+  <div class="pair"><section aria-label="Inicio">
+    
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>100%</span></div>
+      <div class="scroll">
+        <div class="search">⌕ Buscar PDF o herramienta<span class="av">PC</span></div>
+        <div class="rowh"><b>Seguir leyendo</b><a href="#">Ver todo</a></div>
+        <div class="carousel">
+          <div class="doc"><div class="c"></div><b>Plataforma de extranjería.pdf</b><span>Pág. 3 de 12</span></div>
+          <div class="doc"><div class="c"></div><b>Contrato alquiler 2026.pdf</b><span>Pág. 1 de 8</span></div>
+          <div class="doc"><div class="c"></div><b>Factura_Iberdrola.pdf</b><span>Pág. 2 de 2</span></div>
+        </div>
+        <div class="rowh"><b>Organizar</b><a href="#">6</a></div>
+        <div class="carousel">
+          <div class="tc"><div class="i">⧉</div><b>Unir</b></div><div class="tc"><div class="i">✂</div><b>Dividir</b></div><div class="tc"><div class="i">⟳</div><b>Rotar</b></div>
+        </div>
+        <div class="rowh"><b>Editar</b><a href="#">8</a></div>
+        <div class="carousel">
+          <div class="tc alt"><div class="i">✍</div><b>Firmar</b></div><div class="tc alt"><div class="i">💧</div><b>Marca de agua</b></div><div class="tc alt"><div class="i">🖍</div><b>Anotar</b></div>
+        </div>
+      </div>
+      <div class="fab" role="button" tabindex="0">＋ Abrir PDF</div>
+      <nav class="bar"><a class="on" href="#"><i>⌂</i>Inicio</a><a href="#"><i>▦</i>Herramientas</a><a href="#"><i>🗀</i>Archivos</a><a href="#"><i>⚙</i>Ajustes</a></nav>
+    </div>
+  </section><section aria-label="Marca de agua">
+    
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>100%</span></div>
+      <div class="app pad">← <b>Marca de agua</b></div>
+      <div class="scroll">
+        <div class="pv"><div class="wm">COPIA</div></div>
+        <div class="card"><label>CONTENIDO</label><div class="seg" style="margin-bottom:12px"><div class="on">✓ Texto</div><div>Imagen</div></div><div class="tf">COPIA — NO VÁLIDO</div></div>
+        <div class="card"><label>OPACIDAD · 30 %</label><div class="sl"><div class="slfill"></div></div></div>
+        <div class="card"><label>POSICIÓN</label><div class="seg"><div class="on">Diagonal</div><div>Centro</div><div>Mosaico</div></div></div>
+      </div>
+      <div class="btn" role="button" tabindex="0">Guardar copia</div>
+    </div>
+  </section></div>
+</div><div class="pal p2">
+  <header class="ph"><h2>Azul niebla</h2><p>Azul pizarra apagado, sobrio y profesional</p><div class="sws"><div class="sw"><i style="background:#f6f8fa"></i><span>bg<br>#f6f8fa</span></div><div class="sw"><i style="background:#e8edf2"></i><span>s1<br>#e8edf2</span></div><div class="sw"><i style="background:#3d5a75"></i><span>pri<br>#3d5a75</span></div><div class="sw"><i style="background:#d2e2ef"></i><span>pri-c<br>#d2e2ef</span></div><div class="sw"><i style="background:#ebe3da"></i><span>ter-c<br>#ebe3da</span></div><div class="sw"><i style="background:#191c1f"></i><span>text<br>#191c1f</span></div></div><p class="dk">Modo oscuro</p><div class="sws"><div class="sw"><i style="background:#111418"></i><span>#111418</span></div><div class="sw"><i style="background:#1b2026"></i><span>#1b2026</span></div><div class="sw"><i style="background:#a9c7e2"></i><span>#a9c7e2</span></div><div class="sw"><i style="background:#e1e3e7"></i><span>#e1e3e7</span></div></div></header>
+  <div class="pair"><section aria-label="Inicio">
+    
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>100%</span></div>
+      <div class="scroll">
+        <div class="search">⌕ Buscar PDF o herramienta<span class="av">PC</span></div>
+        <div class="rowh"><b>Seguir leyendo</b><a href="#">Ver todo</a></div>
+        <div class="carousel">
+          <div class="doc"><div class="c"></div><b>Plataforma de extranjería.pdf</b><span>Pág. 3 de 12</span></div>
+          <div class="doc"><div class="c"></div><b>Contrato alquiler 2026.pdf</b><span>Pág. 1 de 8</span></div>
+          <div class="doc"><div class="c"></div><b>Factura_Iberdrola.pdf</b><span>Pág. 2 de 2</span></div>
+        </div>
+        <div class="rowh"><b>Organizar</b><a href="#">6</a></div>
+        <div class="carousel">
+          <div class="tc"><div class="i">⧉</div><b>Unir</b></div><div class="tc"><div class="i">✂</div><b>Dividir</b></div><div class="tc"><div class="i">⟳</div><b>Rotar</b></div>
+        </div>
+        <div class="rowh"><b>Editar</b><a href="#">8</a></div>
+        <div class="carousel">
+          <div class="tc alt"><div class="i">✍</div><b>Firmar</b></div><div class="tc alt"><div class="i">💧</div><b>Marca de agua</b></div><div class="tc alt"><div class="i">🖍</div><b>Anotar</b></div>
+        </div>
+      </div>
+      <div class="fab" role="button" tabindex="0">＋ Abrir PDF</div>
+      <nav class="bar"><a class="on" href="#"><i>⌂</i>Inicio</a><a href="#"><i>▦</i>Herramientas</a><a href="#"><i>🗀</i>Archivos</a><a href="#"><i>⚙</i>Ajustes</a></nav>
+    </div>
+  </section><section aria-label="Marca de agua">
+    
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>100%</span></div>
+      <div class="app pad">← <b>Marca de agua</b></div>
+      <div class="scroll">
+        <div class="pv"><div class="wm">COPIA</div></div>
+        <div class="card"><label>CONTENIDO</label><div class="seg" style="margin-bottom:12px"><div class="on">✓ Texto</div><div>Imagen</div></div><div class="tf">COPIA — NO VÁLIDO</div></div>
+        <div class="card"><label>OPACIDAD · 30 %</label><div class="sl"><div class="slfill"></div></div></div>
+        <div class="card"><label>POSICIÓN</label><div class="seg"><div class="on">Diagonal</div><div>Centro</div><div>Mosaico</div></div></div>
+      </div>
+      <div class="btn" role="button" tabindex="0">Guardar copia</div>
+    </div>
+  </section></div>
+</div><div class="pal p3">
+  <header class="ph"><h2>Arena</h2><p>Neutros cálidos con grafito, tipo papel</p><div class="sws"><div class="sw"><i style="background:#f8f6f3"></i><span>bg<br>#f8f6f3</span></div><div class="sw"><i style="background:#eeeae4"></i><span>s1<br>#eeeae4</span></div><div class="sw"><i style="background:#5b5046"></i><span>pri<br>#5b5046</span></div><div class="sw"><i style="background:#e7ddd0"></i><span>pri-c<br>#e7ddd0</span></div><div class="sw"><i style="background:#dde5e0"></i><span>ter-c<br>#dde5e0</span></div><div class="sw"><i style="background:#1e1b18"></i><span>text<br>#1e1b18</span></div></div><p class="dk">Modo oscuro</p><div class="sws"><div class="sw"><i style="background:#151311"></i><span>#151311</span></div><div class="sw"><i style="background:#201d1a"></i><span>#201d1a</span></div><div class="sw"><i style="background:#d6c6b3"></i><span>#d6c6b3</span></div><div class="sw"><i style="background:#e9e3dc"></i><span>#e9e3dc</span></div></div></header>
+  <div class="pair"><section aria-label="Inicio">
+    
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>100%</span></div>
+      <div class="scroll">
+        <div class="search">⌕ Buscar PDF o herramienta<span class="av">PC</span></div>
+        <div class="rowh"><b>Seguir leyendo</b><a href="#">Ver todo</a></div>
+        <div class="carousel">
+          <div class="doc"><div class="c"></div><b>Plataforma de extranjería.pdf</b><span>Pág. 3 de 12</span></div>
+          <div class="doc"><div class="c"></div><b>Contrato alquiler 2026.pdf</b><span>Pág. 1 de 8</span></div>
+          <div class="doc"><div class="c"></div><b>Factura_Iberdrola.pdf</b><span>Pág. 2 de 2</span></div>
+        </div>
+        <div class="rowh"><b>Organizar</b><a href="#">6</a></div>
+        <div class="carousel">
+          <div class="tc"><div class="i">⧉</div><b>Unir</b></div><div class="tc"><div class="i">✂</div><b>Dividir</b></div><div class="tc"><div class="i">⟳</div><b>Rotar</b></div>
+        </div>
+        <div class="rowh"><b>Editar</b><a href="#">8</a></div>
+        <div class="carousel">
+          <div class="tc alt"><div class="i">✍</div><b>Firmar</b></div><div class="tc alt"><div class="i">💧</div><b>Marca de agua</b></div><div class="tc alt"><div class="i">🖍</div><b>Anotar</b></div>
+        </div>
+      </div>
+      <div class="fab" role="button" tabindex="0">＋ Abrir PDF</div>
+      <nav class="bar"><a class="on" href="#"><i>⌂</i>Inicio</a><a href="#"><i>▦</i>Herramientas</a><a href="#"><i>🗀</i>Archivos</a><a href="#"><i>⚙</i>Ajustes</a></nav>
+    </div>
+  </section><section aria-label="Marca de agua">
+    
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>100%</span></div>
+      <div class="app pad">← <b>Marca de agua</b></div>
+      <div class="scroll">
+        <div class="pv"><div class="wm">COPIA</div></div>
+        <div class="card"><label>CONTENIDO</label><div class="seg" style="margin-bottom:12px"><div class="on">✓ Texto</div><div>Imagen</div></div><div class="tf">COPIA — NO VÁLIDO</div></div>
+        <div class="card"><label>OPACIDAD · 30 %</label><div class="sl"><div class="slfill"></div></div></div>
+        <div class="card"><label>POSICIÓN</label><div class="seg"><div class="on">Diagonal</div><div>Centro</div><div>Mosaico</div></div></div>
+      </div>
+      <div class="btn" role="button" tabindex="0">Guardar copia</div>
+    </div>
+  </section></div>
+</div>
+</main>
+</body>
+</html>

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D · Arena oscuro — PdfCraft libre</title>
+<style>
+  :root{
+    --bg:#f7f9f8; --s1:#e8f0ee; --s2:#d5e6e2; --pri:#00695c; --on-pri:#fff; --pri-c:#a7f0e2; --on-pri-c:#00201b;
+    --ter:#7b5800; --ter-c:#ffdf9e; --text:#171d1c; --muted:#4f5b59; --out:#bfc9c6;
+    --sans: "Google Sans", Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#cfd8d6;font-family:var(--sans);color:var(--text)}
+  main{display:flex;gap:28px;padding:28px;align-items:flex-start}
+  .label{font:600 12px var(--sans);margin:0 0 8px 4px;color:#2b3634}
+  .phone{width:360px;height:780px;background:var(--bg);border-radius:28px;overflow:hidden;position:relative;box-shadow:0 18px 40px rgba(0,40,30,.22);display:flex;flex-direction:column}
+  .status{height:28px;font-size:12px;display:flex;justify-content:space-between;padding:6px 18px;color:var(--muted)}
+  .scroll{flex:1;overflow:hidden;padding:4px 0 0}
+  .pad{padding:0 16px}
+  .search{margin:6px 16px 4px;background:var(--s1);border-radius:28px;padding:14px 18px;display:flex;gap:12px;align-items:center;color:var(--muted);font-size:15px}
+  .search .av{margin-left:auto;width:30px;height:30px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}
+  .rowh{display:flex;justify-content:space-between;align-items:center;padding:16px 16px 8px}
+  .rowh b{font-size:17px;font-weight:600}
+  .rowh a{font-size:14px;color:var(--pri);text-decoration:none;font-weight:600}
+  .carousel{display:flex;gap:10px;padding:0 16px;overflow:hidden}
+  .tc{flex:none;width:104px}
+  .tc .i{height:84px;border-radius:22px;background:var(--pri-c);display:grid;place-items:center;font-size:30px;color:var(--on-pri-c)}
+  .tc b{display:block;font-size:13px;font-weight:500;margin-top:6px}
+  .tc.alt .i{background:var(--ter-c);color:#261a00}
+  .tc.alt2 .i{background:var(--s2)}
+  .doc{flex:none;width:132px}
+  .doc .c{height:170px;border-radius:16px;background:#fff;border:1px solid var(--out);position:relative}
+  .doc .c::before{content:"";position:absolute;inset:16px 12px;background:linear-gradient(#333 0 0) 0 0/70% 9px no-repeat,repeating-linear-gradient(#d3d9d7 0 2px,transparent 2px 8px) 0 18px/100% 100% no-repeat}
+  .doc b{display:block;font-size:13px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .doc span{font-size:12px;color:var(--muted)}
+  .fab{position:absolute;right:16px;bottom:96px;background:var(--pri-c);color:var(--on-pri-c);border-radius:18px;padding:16px 20px;font-weight:600;font-size:15px;box-shadow:0 6px 14px rgba(0,0,0,.18)}
+  nav.bar{background:var(--s1);display:flex;justify-content:space-around;padding:12px 0 18px}
+  nav.bar a{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--muted);text-decoration:none;font-weight:500}
+  nav.bar a i{font-style:normal;width:56px;height:30px;border-radius:15px;display:grid;place-items:center;font-size:16px}
+  nav.bar a.on{color:var(--text);font-weight:700}
+  nav.bar a.on i{background:var(--pri-c)}
+  .listitem{display:flex;gap:14px;align-items:center;padding:12px 16px}
+  .listitem .i{width:40px;height:40px;border-radius:12px;background:var(--s2);display:grid;place-items:center;font-size:18px;flex:none}
+  .listitem b{font-size:15px;font-weight:500;display:block}
+  .listitem span{font-size:13px;color:var(--muted)}
+  .chips{display:flex;gap:8px;padding:4px 16px 8px;overflow:hidden}
+  .chip{border:1px solid var(--out);border-radius:8px;padding:6px 12px;font-size:13px;white-space:nowrap;font-weight:500}
+  .chip.on{background:var(--s2);border-color:var(--s2)}
+  .app{display:flex;align-items:center;gap:14px;padding:6px 8px 6px 4px;font-size:20px}
+  .app b{font-size:20px;font-weight:500}
+  .card{margin:8px 16px;background:var(--s1);border-radius:20px;padding:14px}
+  .card label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:8px}
+  .tf{border:1px solid var(--muted);border-radius:6px;padding:12px;font-size:15px;background:var(--bg);position:relative}
+  .tf::before{content:"Texto";position:absolute;top:-8px;left:10px;font-size:11px;background:var(--bg);padding:0 4px;color:var(--pri)}
+  .seg{display:flex;border:1px solid var(--muted);border-radius:20px;overflow:hidden}
+  .seg div{flex:1;text-align:center;padding:9px 4px;font-size:13px;font-weight:500;border-right:1px solid var(--muted)}
+  .seg div:last-child{border-right:0}
+  .seg .on{background:var(--s2)}
+  .sl{height:16px;position:relative}
+  .sl::before{content:"";position:absolute;top:6px;left:0;right:0;height:4px;border-radius:2px;background:var(--s2)}
+  .sl::after{content:"";position:absolute;top:0;left:30%;width:4px;height:16px;border-radius:2px;background:var(--pri);box-shadow:-108px 6px 0 -0px transparent}
+  .slfill{position:absolute;top:6px;left:0;width:29%;height:4px;background:var(--pri);border-radius:2px}
+  .pv{margin:8px 16px;height:150px;background:#fff;border-radius:16px;border:1px solid var(--out);position:relative;overflow:hidden}
+  .pv::before{content:"";position:absolute;inset:14px;background:repeating-linear-gradient(#d3d9d7 0 2px,transparent 2px 9px)}
+  .pv .wm{position:absolute;inset:0;display:grid;place-items:center;font:700 30px var(--sans);color:rgba(0,105,92,.28);transform:rotate(-30deg)}
+  .btn{margin:10px 16px 16px;background:var(--pri);color:var(--on-pri);border-radius:24px;padding:15px;text-align:center;font-weight:600;font-size:15px}
+  .reader{flex:1;background:#dde3e1;padding:12px 16px;position:relative}
+  .page{height:100%;background:#fff;border-radius:4px;position:relative}
+  .page::before{content:"";position:absolute;inset:26px 22px;background:linear-gradient(#222 0 0) 0 0/60% 12px no-repeat,repeating-linear-gradient(#ccd3d1 0 2px,transparent 2px 9px) 0 26px/100% 100% no-repeat}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--s1);border-radius:28px 28px 0 0;padding:10px 0 16px}
+  .grab{width:32px;height:4px;border-radius:2px;background:var(--muted);margin:4px auto 10px;opacity:.5}
+  :focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+:root{--bg:#151311;--s1:#211e1b;--s2:#2e2a26;--pri:#d9c9b6;--on-pri:#2a2118;--pri-c:#4a4036;--on-pri-c:#f1e5d7;--ter:#b9cbc0;--ter-c:#33413a;--text:#ede7e0;--muted:#b3aaa0;--out:#4b453f}
+  body{background:#2a2622}
+  .label{color:#e6ddd2}
+  .phone{box-shadow:0 18px 40px rgba(0,0,0,.55)}
+  .tc.alt2 .i{background:var(--s2)}
+  .doc .c{background:#2a2622;border-color:var(--out)}
+  .doc .c::before{background:linear-gradient(#e9e1d6 0 0) 0 0/70% 9px no-repeat,repeating-linear-gradient(#5a524a 0 2px,transparent 2px 8px) 0 18px/100% 100% no-repeat}
+  .pv{background:#24201d;border-color:var(--out)}
+  .pv::before{background:repeating-linear-gradient(#4f4841 0 2px,transparent 2px 9px)}
+  .pv .wm{color:rgba(217,201,182,.32)}
+  .fab{box-shadow:0 6px 14px rgba(0,0,0,.5)}
+  .reader{background:#0e0d0c}
+  .page{background:#1d1a17}
+  .page::before{background:linear-gradient(#e9e1d6 0 0) 0 0/60% 12px no-repeat,repeating-linear-gradient(#4f4841 0 2px,transparent 2px 9px) 0 26px/100% 100% no-repeat}
+  .status[style]{background:#0e0d0c!important}
+  .tf{background:var(--bg)} .tf::before{background:var(--bg)}
+</style>
+</head>
+<body>
+<main>
+  <section aria-label="Inicio">
+    <p class="label">1 · Inicio estilo Android (carruseles)</p>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>100%</span></div>
+      <div class="scroll">
+        <div class="search">⌕ Buscar PDF o herramienta<span class="av">PC</span></div>
+        <div class="rowh"><b>Seguir leyendo</b><a href="#">Ver todo</a></div>
+        <div class="carousel">
+          <div class="doc"><div class="c"></div><b>Plataforma de extranjería.pdf</b><span>Pág. 3 de 12</span></div>
+          <div class="doc"><div class="c"></div><b>Contrato alquiler 2026.pdf</b><span>Pág. 1 de 8</span></div>
+          <div class="doc"><div class="c"></div><b>Factura_Iberdrola.pdf</b><span>Pág. 2 de 2</span></div>
+        </div>
+        <div class="rowh"><b>Organizar</b><a href="#">6</a></div>
+        <div class="carousel">
+          <div class="tc"><div class="i">⧉</div><b>Unir</b></div><div class="tc"><div class="i">✂</div><b>Dividir</b></div><div class="tc"><div class="i">⟳</div><b>Rotar</b></div>
+        </div>
+        <div class="rowh"><b>Editar</b><a href="#">8</a></div>
+        <div class="carousel">
+          <div class="tc alt"><div class="i">✍</div><b>Firmar</b></div><div class="tc alt"><div class="i">💧</div><b>Marca de agua</b></div><div class="tc alt"><div class="i">🖍</div><b>Anotar</b></div>
+        </div>
+      </div>
+      <div class="fab" role="button" tabindex="0">＋ Abrir PDF</div>
+      <nav class="bar"><a class="on" href="#"><i>⌂</i>Inicio</a><a href="#"><i>▦</i>Herramientas</a><a href="#"><i>🗀</i>Archivos</a><a href="#"><i>⚙</i>Ajustes</a></nav>
+    </div>
+  </section>
+
+  <section aria-label="Herramientas">
+    <p class="label">2 · Herramientas (lista Material)</p>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>100%</span></div>
+      <div class="scroll" id="list">
+        <div class="search">⌕ Buscar herramienta</div>
+        <div class="chips"><span class="chip on">Todas</span><span class="chip">Organizar</span><span class="chip">Editar</span><span class="chip">Convertir</span><span class="chip">Seguridad</span></div>
+      </div>
+      <nav class="bar"><a href="#"><i>⌂</i>Inicio</a><a class="on" href="#"><i>▦</i>Herramientas</a><a href="#"><i>🗀</i>Archivos</a><a href="#"><i>⚙</i>Ajustes</a></nav>
+    </div>
+  </section>
+
+  <section aria-label="Marca de agua">
+    <p class="label">3 · Herramienta: Marca de agua (tarjetas)</p>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>100%</span></div>
+      <div class="app pad">← <b>Marca de agua</b></div>
+      <div class="scroll">
+        <div class="pv"><div class="wm">COPIA</div></div>
+        <div class="card"><label>CONTENIDO</label><div class="seg" style="margin-bottom:12px"><div class="on">✓ Texto</div><div>Imagen</div></div><div class="tf">COPIA — NO VÁLIDO</div></div>
+        <div class="card"><label>OPACIDAD · 30 %</label><div class="sl"><div class="slfill"></div></div></div>
+        <div class="card"><label>POSICIÓN</label><div class="seg"><div class="on">Diagonal</div><div>Centro</div><div>Mosaico</div></div></div>
+      </div>
+      <div class="btn" role="button" tabindex="0">Guardar copia</div>
+    </div>
+  </section>
+
+  <section aria-label="Archivos">
+    <p class="label">4 · Archivos (lista con detalles)</p>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>100%</span></div>
+      <div class="scroll">
+        <div class="app pad"><b>Archivos</b></div>
+        <div class="chips"><span class="chip on">Todos</span><span class="chip">PDF</span><span class="chip">Imágenes</span><span class="chip">Más recientes ▾</span></div>
+        <div class="listitem"><div class="i">📄</div><div><b>Contrato alquiler_marca.pdf</b><span>8 págs · 702 KB · Hoy</span></div></div>
+        <div class="listitem"><div class="i">📄</div><div><b>Extranjería_comprimido.pdf</b><span>12 págs · 980 KB · Ayer</span></div></div>
+        <div class="listitem"><div class="i">📄</div><div><b>DNI_ambas_caras.pdf</b><span>1 pág · 410 KB · 8 dic</span></div></div>
+        <div class="listitem"><div class="i">🖼</div><div><b>Pasaporte_pagina1.jpg</b><span>Imagen · 380 KB · 20 nov</span></div></div>
+        <div class="listitem"><div class="i">📄</div><div><b>Nóminas_2026_unidas.pdf</b><span>11 págs · 1,2 MB · 28 nov</span></div></div>
+      </div>
+      <nav class="bar"><a href="#"><i>⌂</i>Inicio</a><a href="#"><i>▦</i>Herramientas</a><a class="on" href="#"><i>🗀</i>Archivos</a><a href="#"><i>⚙</i>Ajustes</a></nav>
+    </div>
+  </section>
+
+  <section aria-label="Lector">
+    <p class="label">5 · Lector en modo Noche + hoja inferior</p>
+    <div class="phone">
+      <div class="status" style="background:#dde3e1"><span>9:41</span><span>100%</span></div>
+      <div class="reader"><div class="page"></div>
+        <div class="sheet"><div class="grab"></div>
+          <div class="pad" style="margin-bottom:8px"><div class="seg"><div>Normal</div><div class="on">Noche</div><div>Sepia</div></div></div>
+          <div class="pad"><div class="seg"><div class="on">Continuo</div><div>Página a página</div></div></div>
+          <div class="listitem"><div class="i">▦</div><div><b>Miniaturas</b></div></div>
+          <div class="listitem"><div class="i">≡</div><div><b>Índice</b><span>7 secciones</span></div></div>
+          <div class="listitem"><div class="i">★</div><div><b>Marcadores</b><span>2 páginas</span></div></div>
+          <div class="listitem"><div class="i">⚒</div><div><b>Herramientas para este PDF</b></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+const L=[["⧉","Unir PDF","Combina varios PDF"],["✂","Dividir PDF","Por rangos o cada N páginas"],["⊟","Comprimir","Tres niveles de calidad"],["⟳","Rotar","90° o 180°"],["🗑","Eliminar páginas","Selecciona en miniaturas"],["⇅","Reordenar","Arrastra las páginas"],["⇱","Extraer páginas","A un PDF nuevo"],["💧","Marca de agua","Texto o imagen"]];
+const h=document.getElementById("list");
+for(const [i,t,d] of L){const r=document.createElement("div");r.className="listitem";r.innerHTML=`<div class="i" aria-hidden="true">${i}</div><div><b>${t}</b><span>${d}</span></div>`;h.appendChild(r);}
+</script>
+</body>
+</html>

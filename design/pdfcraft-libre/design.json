@@ -1,0 +1,62 @@
+{
+  "title": "PdfCraft libre — estética nueva para las 22 herramientas",
+  "brief": "Replicar todas las funciones de PDF Craft (com.mausam.pdfcraft: 22 herramientas, archivos, ajustes y lector con modos Noche/Sepia, miniaturas, índice y marcadores) sin publicidad y con estética propia. Cada artboard muestra Inicio, Herramientas, una herramienta (Marca de agua), Archivos y Lector.",
+  "artboards": [
+    {
+      "file": "01-tinta-y-papel.html",
+      "title": "A · Tinta y papel (editorial claro)",
+      "tradeoff": "Sobrio y muy legible, índice denso de herramientas; menos llamativo y con menos color para orientarse",
+      "width": 1968,
+      "height": 860
+    },
+    {
+      "file": "02-taller-oscuro.html",
+      "title": "B · Taller oscuro (búsqueda primero)",
+      "tradeoff": "Rápido para quien sabe lo que busca (barra de comandos, vista previa arriba); explorar categorías cuesta un poco más",
+      "width": 1968,
+      "height": 860
+    },
+    {
+      "file": "03-bloques.html",
+      "title": "C · Bloques (categorías de color)",
+      "tradeoff": "Muy descubrible y con botones grandes; estética llamativa y un toque más por herramienta (categoría → herramienta)",
+      "width": 1968,
+      "height": 860
+    },
+    {
+      "file": "04-nativo-tonal.html",
+      "title": "D · Nativo tonal (Android Material 3)",
+      "tradeoff": "Se siente 100 % Android (carruseles por categoría, botón flotante, tarjetas tonales); menos personalidad propia",
+      "width": 1968,
+      "height": 860
+    },
+    {
+      "file": "05-cristal-nocturno.html",
+      "title": "E · Cristal nocturno (degradados y vidrio)",
+      "tradeoff": "Moderno y vistoso, retoma la lectura donde quedaste; el vidrio y los degradados cuestan más rendimiento y contraste",
+      "width": 1968,
+      "height": 860
+    },
+    {
+      "file": "06-suizo-minimal.html",
+      "title": "F · Suizo minimal (tipografía y blanco)",
+      "tradeoff": "Máxima calma y claridad, casi sin iconos; puede sentirse demasiado austero y los toques son solo texto",
+      "width": 1968,
+      "height": 860
+    },
+    {
+      "file": "07-nativo-paletas.html",
+      "title": "D · Nativo tonal — 3 paletas sobrias (Salvia, Azul niebla, Arena)",
+      "tradeoff": "Misma estructura D; cambia solo el color: Salvia es la más cálida-natural, Azul niebla la más neutra-profesional, Arena la más tipo papel",
+      "width": 2400,
+      "height": 1100
+    },
+    {
+      "file": "08-arena-oscuro.html",
+      "title": "D · Arena — modo oscuro",
+      "tradeoff": "Grafito cálido en vez de negro puro: descansa la vista y mantiene el carácter papel; en AMOLED ahorra algo menos que un negro absoluto",
+      "width": 1968,
+      "height": 860
+    }
+  ]
+}

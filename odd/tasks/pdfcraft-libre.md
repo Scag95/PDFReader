@@ -1,0 +1,30 @@
+# PdfCraft libre
+Replicate every function of the reference app PDF Craft (com.mausam.pdfcraft v1.1.0) 100 % free and ad-free, with our own look (direction D "Nativo tonal", Arena palette).
+Design: design/pdfcraft-libre/ (chosen: 07-nativo-paletas.html → Arena, 08-arena-oscuro.html dark).
+
+## Specs
+- S1: "vamos a replicarlo con una estitca diferente, pero añade todas las funciones." — no ads, no tracking.
+- S2: Aesthetic: direction D (Nativo tonal) with the Arena palette — light: bg #f8f6f3, s1 #eeeae4, s2 #e2dcd3, primary #5b5046, primary container #e7ddd0, tertiary container #dde5e0, text #1e1b18, muted #645d56.
+- S3: "implementemos el arena con su modo oscuro" — dark: bg #151311, s1 #211e1b, s2 #2e2a26, primary #d9c9b6 (on #2a2118), primary container #4a4036 (on #f1e5d7), tertiary container #33413a, text #ede7e0, muted #b3aaa0, outline #4b453f.
+- S4: "deja anotado para versiones adelante, que el usuario pueda cambiar el tema." (future: user-selectable theme).
+- S5: The 22 tools: Merge, Split, Compress, Rotate, Delete Pages, Reorder Pages, Extract Pages, Watermark, Page Numbers, Image to PDF, PDF to Image (JPG/PNG), Extract Images, Protect, Unlock, Metadata, Sign, Annotate, Flatten, Crop, Redact, Resize Pages, Grayscale.
+- S6: Sign = "Firma visual" (draw a signature and stamp it on the page).
+- S7: Redact = "Borrado real" (black box AND remove the underlying text/images).
+- S8: Delivery "Por tandas": Organizar → Convertir → Editar → Seguridad.
+- S9: App shell like the reference: Inicio, Herramientas (search + category filters), Archivos (sort/filter), Ajustes; reader with Normal/Noche/Sepia, continuous/single page, thumbnails, table of contents, bookmarks, go to page, share, open with, download.
+
+## Tasks
+- [x] T1 (S2, S3) Arena light/dark Material 3 theme following the system setting — inline — commit: see Log L4
+- [ ] T2 (S9) App shell: bottom navigation Inicio/Herramientas/Archivos/Ajustes in direction D
+- [ ] T3 (S5, S8) Tanda Organizar: Merge, Split, Rotate, Delete, Reorder, Extract
+- [ ] T4 (S5, S8) Tanda Convertir: Image→PDF, PDF→Image, Extract Images, Grayscale, Compress
+- [ ] T5 (S5, S6, S8) Tanda Editar: Watermark, Page Numbers, Sign, Annotate, Crop, Resize, Flatten
+- [ ] T6 (S5, S7, S8) Tanda Seguridad: Protect, Unlock, Redact, Metadata
+- [ ] T7 (S9) Reader: reading modes, single page, TOC, bookmarks
+- [ ] T8 (S4) FUTURE VERSION: theme selector in Ajustes (Sistema / Claro / Oscuro), persisted; PdfCraftTheme(darkTheme) is the hook
+
+## Log
+- L1: "lee el proyecto. vamos a mejorar la implementación. en el mobile conectado hay una app que se llama PDF Craft, es una implementación de otra persona del mismo proyecto que yo estaba montando. sin embargo, esa implementación tienen publicidad y yo odio la publicidad, por lo que quiero hacer lo mismo pero 100% libre y sin publi. abre la app en cuestion, toma pantallazos de cada parte y vamos a replicarlo con una estitca diferente, pero añade todas las funciones."
+- L2: Decisions: Firmar → "Firma visual"; Censurar → "Borrado real"; Entregas → "Por tandas". Directions A–C rejected ("no me gusta ninguno"); D chosen; palette "me gusta el arena, proponme también un modo oscuro".
+- L3: "Vale, ahagamos algo, implementemos el arena con su modo oscuro, deja anotado para versiones adelante, que el usuario pueda cambiar el tema."
+- L4: Reference capture: per-tool option screens were not captured (automation unreliable); user chose "Seguir con lo que hay". Local build toolchain absent (no gradle/cargo/NDK): APK builds only in CI.

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B · Taller oscuro — PdfCraft libre</title>
+<style>
+  :root{
+    --bg:#0b0c0e; --s1:#15171b; --s2:#1f2228; --line:#2b2f36; --text:#eceef2; --muted:#9aa1ad;
+    --accent:#c6f432; --on-accent:#121405; --warn:#ff8a65;
+    --mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#2a2d33;font-family:var(--sans);color:var(--text)}
+  main{display:flex;gap:28px;padding:28px;align-items:flex-start}
+  .label{font:600 12px var(--mono);color:#c9ced6;margin:0 0 8px 4px}
+  .phone{width:360px;height:780px;background:var(--bg);border-radius:28px;overflow:hidden;position:relative;box-shadow:0 18px 40px rgba(0,0,0,.45);display:flex;flex-direction:column}
+  .status{height:28px;font:12px var(--mono);display:flex;justify-content:space-between;padding:6px 18px;color:var(--muted)}
+  .scroll{flex:1;overflow:hidden;padding:6px 16px 0}
+  .brand{font:700 13px var(--mono);color:var(--accent);letter-spacing:.04em}
+  h1{font:700 26px/1.15 var(--sans);margin:6px 0 14px}
+  .cmd{display:flex;align-items:center;gap:10px;background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:15px;color:var(--muted)}
+  .cmd kbd{margin-left:auto;font:11px var(--mono);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+  .sugg{display:flex;flex-direction:column;gap:2px;margin-top:8px;background:var(--s1);border-radius:14px;padding:6px;border:1px solid var(--line)}
+  .sugg div{display:flex;justify-content:space-between;padding:10px;border-radius:10px;font-size:14px}
+  .sugg div:first-child{background:var(--s2)}
+  .sugg span{font:12px var(--mono);color:var(--muted)}
+  .big{margin-top:14px;background:var(--accent);color:var(--on-accent);border-radius:16px;padding:18px;font:700 17px var(--sans);display:flex;justify-content:space-between;align-items:center}
+  .sec{font:600 12px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:20px 0 8px}
+  .file{display:flex;gap:12px;align-items:center;padding:10px;border-radius:12px;background:var(--s1);margin-bottom:6px}
+  .ic{width:34px;height:42px;border-radius:6px;background:var(--s2);border:1px solid var(--line);font:700 9px var(--mono);color:var(--warn);display:grid;place-items:end center;padding-bottom:4px;flex:none}
+  .file b{font-size:14px;font-weight:600;display:block;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .file span{font:11.5px var(--mono);color:var(--muted)}
+  .tabsTop{display:flex;gap:6px;overflow:hidden;margin:4px 0 10px}
+  .tabsTop div{padding:7px 12px;border-radius:9px;font-size:13px;background:var(--s1);color:var(--muted);white-space:nowrap}
+  .tabsTop .on{background:var(--text);color:var(--bg);font-weight:700}
+  .tl{display:flex;align-items:center;gap:12px;padding:9px 4px;border-bottom:1px solid var(--line)}
+  .tl .g{width:32px;height:32px;border-radius:9px;background:var(--s2);display:grid;place-items:center;font:700 13px var(--mono);color:var(--accent);flex:none}
+  .tl b{font-size:14.5px;font-weight:600}
+  .tl span{display:block;font-size:12px;color:var(--muted)}
+  .tl em{margin-left:auto;font:11px var(--mono);color:var(--muted);font-style:normal}
+  nav.dock{margin:8px 14px 14px;background:var(--s1);border:1px solid var(--line);border-radius:18px;display:flex;justify-content:space-around;padding:10px 0}
+  nav.dock a{font:11.5px var(--mono);color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:10px}
+  nav.dock a.on{background:var(--accent);color:var(--on-accent);font-weight:700}
+  .steps{display:flex;gap:6px;margin:2px 0 12px}
+  .steps div{flex:1;height:4px;border-radius:2px;background:var(--line)}
+  .steps .on{background:var(--accent)}
+  .pv{height:200px;background:#e9e9ea;border-radius:10px;position:relative;overflow:hidden}
+  .pv::before{content:"";position:absolute;inset:18px;background:repeating-linear-gradient(#bdbdc2 0 2px,transparent 2px 9px)}
+  .pv .wm{position:absolute;inset:0;display:grid;place-items:center;font:800 30px var(--sans);color:rgba(20,20,20,.22);transform:rotate(-30deg)}
+  .pv .pg{position:absolute;right:8px;bottom:8px;font:11px var(--mono);background:rgba(0,0,0,.7);color:#fff;padding:2px 6px;border-radius:5px}
+  .f{margin-top:12px}
+  .f label{font:11.5px var(--mono);color:var(--muted);display:flex;justify-content:space-between;margin-bottom:6px}
+  .inp{background:var(--s1);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:14.5px}
+  .pills{display:flex;gap:6px}
+  .pills div{flex:1;text-align:center;padding:9px;border-radius:10px;background:var(--s1);border:1px solid var(--line);font-size:13px}
+  .pills .on{border-color:var(--accent);color:var(--accent);font-weight:700}
+  .rng{height:6px;background:var(--s2);border-radius:3px;position:relative;margin:8px 0}
+  .rng::before{content:"";position:absolute;width:30%;height:6px;background:var(--accent);border-radius:3px}
+  .rng::after{content:"";position:absolute;left:calc(30% - 10px);top:-7px;width:20px;height:20px;border-radius:50%;background:var(--text)}
+  .run{margin:10px 16px 16px;background:var(--accent);color:var(--on-accent);border-radius:14px;padding:15px;text-align:center;font:700 16px var(--sans)}
+  .covers{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .cv{background:var(--s1);border-radius:12px;padding:8px;border:1px solid var(--line)}
+  .cv .c{height:118px;border-radius:6px;background:#e9e9ea;position:relative}
+  .cv .c::before{content:"";position:absolute;inset:12px;background:linear-gradient(#333 0 0) 0 0/70% 8px no-repeat,repeating-linear-gradient(#c3c3c7 0 2px,transparent 2px 7px) 0 16px/100% 100% no-repeat}
+  .cv b{display:block;font-size:12.5px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cv span{font:10.5px var(--mono);color:var(--muted)}
+  .reader{flex:1;background:#000;padding:10px 12px;position:relative}
+  .page{height:100%;background:#121212;border-radius:2px;position:relative}
+  .page::before{content:"";position:absolute;inset:26px 20px;background:linear-gradient(#d9d9d9 0 0) 0 0/60% 12px no-repeat,repeating-linear-gradient(#5b5b5b 0 2px,transparent 2px 9px) 0 26px/100% 100% no-repeat}
+  .float{position:absolute;left:14px;right:14px;bottom:16px;background:rgba(21,23,27,.96);border:1px solid var(--line);border-radius:18px;padding:12px}
+  .float .r{display:flex;gap:6px;margin-bottom:8px}
+  .float .r div{flex:1;text-align:center;padding:8px 4px;border-radius:10px;background:var(--s2);font-size:12px}
+  .float .r .on{background:var(--accent);color:var(--on-accent);font-weight:700}
+  .float .acts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font:11px var(--mono);color:var(--muted)}
+  .float .acts i{display:block;font-style:normal;font-size:18px;color:var(--text);margin-bottom:2px}
+  .pager{position:absolute;top:10px;left:50%;transform:translateX(-50%);font:12px var(--mono);background:rgba(21,23,27,.9);padding:4px 10px;border-radius:8px;color:var(--text)}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <section aria-label="Inicio">
+    <p class="label">1 · inicio</p>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>100%</span></div>
+      <div class="scroll">
+        <div class="brand">pdfcraft · libre · 0 anuncios</div>
+        <h1>¿Qué hacemos con tus PDF?</h1>
+        <div class="cmd">⌕ comprimir, unir, firmar… <kbd>22</kbd></div>
+        <div class="sugg"><div>Comprimir PDF <span>usado ayer</span></div><div>Unir PDF <span>3 veces</span></div><div>Firmar PDF <span>nuevo</span></div></div>
+        <div class="big" role="button" tabindex="0">Abrir PDF <span>↗</span></div>
+        <div class="sec">// recientes</div>
+        <div class="file"><div class="ic">PDF</div><div><b>Plataforma de extranjería online.pdf</b><span>12p · 2.7MB · ayer</span></div></div>
+        <div class="file"><div class="ic">PDF</div><div><b>Contrato alquiler Valencia 2026.pdf</b><span>8p · 640KB · lun</span></div></div>
+      </div>
+      <nav class="dock"><a class="on" href="#">inicio</a><a href="#">tools</a><a href="#">archivos</a><a href="#">ajustes</a></nav>
+    </div>
+  </section>
+
+  <section aria-label="Herramientas">
+    <p class="label">2 · herramientas (lista con filtros)</p>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>100%</span></div>
+      <div class="scroll" id="tools">
+        <div class="cmd" style="margin-bottom:10px">⌕ buscar herramienta</div>
+        <div class="tabsTop"><div class="on">Todas 22</div><div>Organizar</div><div>Editar</div><div>Convertir</div><div>Seguridad</div></div>
+      </div>
+      <nav class="dock"><a href="#">inicio</a><a class="on" href="#">tools</a><a href="#">archivos</a><a href="#">ajustes</a></nav>
+    </div>
+  </section>
+
+  <section aria-label="Marca de agua">
+    <p class="label">3 · herramienta: marca de agua (vista previa arriba)</p>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>100%</span></div>
+      <div class="scroll">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:17px">← Marca de agua</b><span style="font:11px var(--mono);color:var(--muted)">paso 2/3</span></div>
+        <div class="steps"><div class="on"></div><div class="on"></div><div></div></div>
+        <div class="pv"><div class="wm">COPIA</div><div class="pg">1/8</div></div>
+        <div class="f"><label>tipo</label><div class="pills"><div class="on">Texto</div><div>Imagen</div></div></div>
+        <div class="f"><label>texto</label><div class="inp">COPIA — NO VÁLIDO</div></div>
+        <div class="f"><label><span>opacidad</span><span>30%</span></label><div class="rng"></div></div>
+        <div class="f"><label>posición</label><div class="pills"><div class="on">Diagonal</div><div>Centro</div><div>Mosaico</div></div></div>
+      </div>
+      <div class="run" role="button" tabindex="0">Aplicar → guardar copia</div>
+    </div>
+  </section>
+
+  <section aria-label="Archivos">
+    <p class="label">4 · archivos (portadas)</p>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>100%</span></div>
+      <div class="scroll">
+        <h1 style="margin-bottom:8px">Archivos</h1>
+        <div class="tabsTop"><div class="on">Todos</div><div>PDF</div><div>Imágenes</div><div>↓ recientes</div></div>
+        <div class="covers">
+          <div class="cv"><div class="c"></div><b>Contrato_marca.pdf</b><span>8p · 702KB</span></div>
+          <div class="cv"><div class="c"></div><b>Extranjería_comprimido.pdf</b><span>12p · 980KB</span></div>
+          <div class="cv"><div class="c"></div><b>DNI_ambas_caras.pdf</b><span>1p · 410KB</span></div>
+          <div class="cv"><div class="c"></div><b>Nóminas_2026.pdf</b><span>11p · 1.2MB</span></div>
+        </div>
+      </div>
+      <nav class="dock"><a href="#">inicio</a><a href="#">tools</a><a class="on" href="#">archivos</a><a href="#">ajustes</a></nav>
+    </div>
+  </section>
+
+  <section aria-label="Lector">
+    <p class="label">5 · lector modo noche + panel flotante</p>
+    <div class="phone">
+      <div class="status" style="background:#000"><span>9:41</span><span>100%</span></div>
+      <div class="reader"><div class="page"></div><div class="pager">3 / 12</div>
+        <div class="float">
+          <div class="r"><div>Normal</div><div class="on">Noche</div><div>Sepia</div><div>Continuo</div><div>1 pág</div></div>
+          <div class="acts"><div><i>▦</i>miniat.</div><div><i>≡</i>índice</div><div><i>★</i>marcas</div><div><i>⚒</i>tools</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+const T=[["Un","Unir PDF","varios en uno","org"],["Dv","Dividir","rangos / cada N","org"],["Rt","Rotar","90° · 180°","org"],["Rm","Eliminar páginas","","org"],["Ro","Reordenar","arrastrar","org"],["Ex","Extraer páginas","a PDF nuevo","org"],["Cp","Comprimir","3 niveles","opt"],["Wm","Marca de agua","texto o imagen","edit"],["Nº","Numerar páginas","","edit"],["Fi","Firmar","dibujar firma","edit"],["An","Anotar","resaltar, lápiz","edit"],["Cr","Recortar","márgenes","edit"]];
+const h=document.getElementById("tools");
+for(const [g,t,d,c] of T){const r=document.createElement("div");r.className="tl";r.innerHTML=`<div class="g">${g}</div><div><b>${t}</b><span>${d||"&nbsp;"}</span></div><em>${c}</em>`;h.appendChild(r);}
+</script>
+</body>
+</html>
