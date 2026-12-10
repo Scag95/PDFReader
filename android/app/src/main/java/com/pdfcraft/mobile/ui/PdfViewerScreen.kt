@@ -408,7 +408,7 @@ fun PdfViewerScreen(
             if (span != null) {
                 Surface(
                     shape = RoundedCornerShape(999.dp),
-                    color = Color(0xFF17181D),
+                    color = Color(0xFF2E2A26),
                     contentColor = Color.White,
                     shadowElevation = 8.dp
                 ) {

@@ -1,3 +1,6 @@
 <resources>
-    <style name="Theme.PdfCraftMobile" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Arena light: window background matches the Compose background to avoid a launch flash. -->
+    <style name="Theme.PdfCraftMobile" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/arena_background</item>
+    </style>
 </resources>
