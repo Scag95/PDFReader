@@ -16,7 +16,10 @@ android {
         versionName = "0.2.3"
 
         ndk {
-            abiFilters += listOf("arm64-v8a")
+            // Phones use arm64-v8a (CI default). Local emulator builds pass
+            // -Ppdfcraft.abis=arm64-v8a,x86_64 (see scripts/build-local.sh).
+            val abis = (project.findProperty("pdfcraft.abis") as String?) ?: "arm64-v8a"
+            abiFilters += abis.split(",").map { it.trim() }.filter { it.isNotEmpty() }
         }
     }
 
