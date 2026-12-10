@@ -28,7 +28,13 @@ import com.pdfcraft.mobile.model.OpenPdfDocument
 import com.pdfcraft.mobile.model.PageOrganizeItem
 import com.pdfcraft.mobile.model.RecentPdfEntry
 import com.pdfcraft.mobile.nativebridge.PdfCraftBridge
-import com.pdfcraft.mobile.ui.HomeScreen
+import com.pdfcraft.mobile.ui.AppShell
+import com.pdfcraft.mobile.ui.AppTab
+import com.pdfcraft.mobile.ui.tools.ToolDef
+import com.pdfcraft.mobile.ui.tools.ToolFlowScreen
+import com.pdfcraft.mobile.ui.tools.ToolRegistry
+import com.pdfcraft.mobile.util.OutputEntry
+import com.pdfcraft.mobile.util.UriActions
 import com.pdfcraft.mobile.ui.OrganizePagesScreen
 import com.pdfcraft.mobile.ui.PdfViewerScreen
 import com.pdfcraft.mobile.ui.theme.PdfCraftTheme
@@ -44,6 +50,8 @@ class MainActivity : ComponentActivity() {
     private var openDoc by mutableStateOf<OpenPdfDocument?>(null)
     private var recents by mutableStateOf<List<RecentPdfEntry>>(emptyList())
     private var isBusy by mutableStateOf(false)
+    private var tab by mutableStateOf(AppTab.HOME)
+    private var activeTool by mutableStateOf<ToolDef?>(null)
 
     private var pendingPasswordFile by mutableStateOf<Pair<File, String>?>(null)
     private var exportedFilePrompt by mutableStateOf<Pair<File, String>?>(null)
@@ -85,11 +93,34 @@ class MainActivity : ComponentActivity() {
                 Box(modifier = Modifier.fillMaxSize()) {
                     val doc = openDoc
                     when (screen) {
-                        AppScreen.HOME -> HomeScreen(
-                            recents = recents,
-                            onPickPdf = { pickPdfLauncher.launch(arrayOf("application/pdf")) },
-                            onOpenRecent = { entry -> openLocalPdf(File(entry.filePath), entry.displayName) }
-                        )
+                        AppScreen.HOME -> {
+                            val tool = activeTool
+                            val runner = tool?.let { ToolRegistry.runnerFor(it) }
+                            if (tool != null && runner != null) {
+                                ToolFlowScreen(
+                                    tool = tool,
+                                    runner = runner,
+                                    onBack = { activeTool = null },
+                                    onOpenOutput = { openOutput(it) }
+                                )
+                            } else {
+                                AppShell(
+                                    tab = tab,
+                                    onTabChange = { tab = it },
+                                    recents = recents,
+                                    onPickPdf = { pickPdfLauncher.launch(arrayOf("application/pdf")) },
+                                    onOpenRecent = { entry -> openLocalPdf(File(entry.filePath), entry.displayName) },
+                                    onOpenOutput = { openOutput(it) },
+                                    onToolClick = { t ->
+                                        if (ToolRegistry.runnerFor(t) != null) {
+                                            activeTool = t
+                                            true
+                                        } else false
+                                    },
+                                    onRecentsChanged = { recents = PdfFileHelper.loadRecents(this@MainActivity) }
+                                )
+                            }
+                        }
 
                         AppScreen.VIEWER -> if (doc != null) {
                             PdfViewerScreen(
@@ -185,6 +216,11 @@ class MainActivity : ComponentActivity() {
         if (intent?.action == Intent.ACTION_VIEW) {
             intent.data?.let { openPdfFromUri(it) }
         }
+    }
+
+    private fun openOutput(entry: OutputEntry) {
+        if (entry.isPdf) openPdfFromUri(entry.uri)
+        else UriActions.openWith(this, entry.uri, entry.mimeType)
     }
 
     private fun openPdfFromUri(uri: Uri) {

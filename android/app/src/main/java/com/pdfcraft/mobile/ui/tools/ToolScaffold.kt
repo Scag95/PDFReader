@@ -1,0 +1,407 @@
+package com.pdfcraft.mobile.ui.tools
+
+import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.FileOpen
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.pdfcraft.mobile.util.OutputEntry
+import com.pdfcraft.mobile.util.OutputStore
+import com.pdfcraft.mobile.util.PdfFileHelper
+import com.pdfcraft.mobile.util.UriActions
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/*
+ * Shared tool flow: pick input -> options -> run (progress / error) -> result (open / share / save copy).
+ *
+ * HOW TO ADD A TOOL (T3+):
+ *  1. Implement [ToolRunner] (one object) and [ToolSession] (the per-run state: option values + run()).
+ *  2. Register it once: `ToolRegistry.register(MergeRunner)` (see the init block of
+ *     ToolRegistry below — add the line there).
+ *  3. Set `implemented = true` for the tool's entry in [ToolCatalog].
+ * The shell then launches [ToolFlowScreen] when the user taps the tool. Nothing else to wire.
+ */
+
+/** What the first step asks the user to pick. */
+enum class ToolInput(val mimeTypes: Array<String>, val multiple: Boolean, val prompt: String, val pickLabel: String) {
+    SINGLE_PDF(arrayOf("application/pdf"), false, "Elige el PDF con el que trabajar", "Elegir PDF"),
+    MULTIPLE_PDFS(arrayOf("application/pdf"), true, "Elige uno o varios PDF", "Elegir PDF"),
+    IMAGES(arrayOf("image/*"), true, "Elige las imágenes", "Elegir imágenes")
+}
+
+/** A file chosen by the user (content URI + metadata). */
+data class PickedFile(val uri: Uri, val name: String, val sizeBytes: Long)
+
+/**
+ * Entry point of a tool. Stateless singleton: all per-run state lives in the [ToolSession]
+ * created by [createSession] each time the flow starts.
+ */
+interface ToolRunner {
+    /** Must equal the [ToolDef.id] in [ToolCatalog]. */
+    val toolId: String
+
+    /** Which kind of input step to show. */
+    val input: ToolInput
+
+    /** Label of the primary button on the options step. */
+    val runLabel: String get() = "Procesar"
+
+    fun createSession(): ToolSession
+}
+
+/** State and logic for one run of a tool. */
+interface ToolSession {
+    /** Options content slot, shown above the primary button. Hold option state in fields of the session. */
+    @Composable
+    fun Options(inputs: List<PickedFile>) {}
+
+    /** Return a Spanish error message to block running (shown under the options), or null if OK. */
+    fun validate(inputs: List<PickedFile>): String? = null
+
+    /**
+     * Runs on [Dispatchers.IO]. Throw an exception with a user-readable message to report an error.
+     * Write results with [ToolRunContext.saveOutput] and return the entries (shown in the result step).
+     */
+    suspend fun run(ctx: ToolRunContext, inputs: List<PickedFile>): List<OutputEntry>
+}
+
+/** Helpers passed to [ToolSession.run]. */
+class ToolRunContext(val context: Context, private val onProgress: (Float?) -> Unit) {
+    /** Report progress in 0f..1f; null returns to an indeterminate indicator. Thread-safe. */
+    fun reportProgress(fraction: Float?) = onProgress(fraction?.coerceIn(0f, 1f))
+
+    /** Copies a picked file to the app cache so native code can read it by path. */
+    fun copyToCache(file: PickedFile): File {
+        val dir = File(context.cacheDir, "tool_inputs").apply { mkdirs() }
+        val target = File(dir, "${System.nanoTime()}_${file.name.replace(Regex("[^a-zA-Z0-9._-]"), "_")}")
+        context.contentResolver.openInputStream(file.uri)?.use { i -> target.outputStream().use { i.copyTo(it) } }
+            ?: error("No se pudo leer ${file.name}")
+        return target
+    }
+
+    /** A fresh temp file in the cache for native code to write into; hand it to [saveOutput]. */
+    fun newTempFile(extension: String = "pdf"): File =
+        File(File(context.cacheDir, "tool_tmp").apply { mkdirs() }, "${System.nanoTime()}.$extension")
+
+    /** Stores [source] in Download/PdfCraft as `<base>_<suffix>.<extension>` and returns the entry. */
+    fun saveOutput(source: File, baseName: String, suffix: String, extension: String = "pdf"): OutputEntry =
+        OutputStore.save(context, source, baseName, suffix, extension)
+}
+
+/** Registry of runnable tools, keyed by [ToolRunner.toolId]. */
+object ToolRegistry {
+    private val runners = mutableMapOf<String, ToolRunner>()
+
+    fun register(runner: ToolRunner) {
+        runners[runner.toolId] = runner
+    }
+
+    /** A tool is launchable only if flagged implemented and registered. */
+    fun runnerFor(tool: ToolDef): ToolRunner? = if (tool.implemented) runners[tool.id] else null
+
+    init {
+        // T3+: ToolRegistry.register(MergeRunner) etc. go here.
+    }
+}
+
+private enum class Step { PICK, OPTIONS, RUNNING, RESULT }
+
+/**
+ * Full-screen flow for one tool. [onOpenOutput] is called when the user taps "Abrir" on a result
+ * (the shell opens PDFs in the viewer and images with the system).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ToolFlowScreen(
+    tool: ToolDef,
+    runner: ToolRunner,
+    onBack: () -> Unit,
+    onOpenOutput: (OutputEntry) -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val session = remember(runner) { runner.createSession() }
+    var step by remember { mutableStateOf(Step.PICK) }
+    var inputs by remember { mutableStateOf<List<PickedFile>>(emptyList()) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var progress by remember { mutableFloatStateOf(-1f) }
+    var outputs by remember { mutableStateOf<List<OutputEntry>>(emptyList()) }
+    var saveTarget by remember { mutableStateOf<OutputEntry?>(null) }
+
+    fun onPicked(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        scope.launch {
+            val picked = withContext(Dispatchers.IO) {
+                uris.map { u ->
+                    PickedFile(u, PdfFileHelper.getFileName(context, u), sizeOf(context, u))
+                }
+            }
+            inputs = picked
+            error = null
+            step = Step.OPTIONS
+        }
+    }
+
+    val pickSingle = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
+        onPicked(listOfNotNull(u))
+    }
+    val pickMulti = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { l ->
+        onPicked(l)
+    }
+    val saveLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("*/*")
+    ) { dest ->
+        val src = saveTarget
+        saveTarget = null
+        if (dest != null && src != null) {
+            scope.launch {
+                try {
+                    withContext(Dispatchers.IO) { UriActions.copyUriToUri(context, src.uri, dest) }
+                    android.widget.Toast.makeText(context, "Copia guardada", android.widget.Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) {
+                    android.widget.Toast.makeText(context, "Error al guardar: ${e.message}", android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    fun launchPicker() {
+        if (runner.input.multiple) pickMulti.launch(runner.input.mimeTypes) else pickSingle.launch(runner.input.mimeTypes)
+    }
+
+    fun run() {
+        val problem = session.validate(inputs)
+        if (problem != null) {
+            error = problem
+            return
+        }
+        error = null
+        progress = -1f
+        step = Step.RUNNING
+        scope.launch {
+            try {
+                val ctx = ToolRunContext(context) { progress = it ?: -1f }
+                outputs = withContext(Dispatchers.IO) { session.run(ctx, inputs) }
+                step = Step.RESULT
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                error = e.message ?: "Error desconocido"
+                step = Step.OPTIONS
+            }
+        }
+    }
+
+    BackHandler {
+        when (step) {
+            Step.RUNNING -> Unit
+            Step.OPTIONS -> step = Step.PICK
+            else -> onBack()
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        TopAppBar(
+            title = { Text(tool.name, fontWeight = FontWeight.SemiBold) },
+            navigationIcon = {
+                IconButton(onClick = onBack, enabled = step != Step.RUNNING) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                }
+            },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+        )
+        when (step) {
+            Step.PICK -> Column(
+                modifier = Modifier.fillMaxSize().padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                TonalIcon(tool.icon, size = 72)
+                Spacer(Modifier.height(20.dp))
+                Text(tool.description, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    runner.input.prompt,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(24.dp))
+                PillButton(runner.input.pickLabel, onClick = ::launchPicker)
+            }
+
+            Step.OPTIONS -> Column(
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                inputs.forEach { f -> FileRow(f.name, PdfFileHelper.formatFileSize(f.sizeBytes), runner.input == ToolInput.IMAGES) }
+                TextButton(onClick = ::launchPicker) { Text("Cambiar selección") }
+                session.Options(inputs)
+                error?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                }
+                PillButton(runner.runLabel, onClick = ::run)
+            }
+
+            Step.RUNNING -> Column(
+                modifier = Modifier.fillMaxSize().padding(32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                if (progress in 0f..1f) {
+                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                } else {
+                    CircularProgressIndicator()
+                }
+                Spacer(Modifier.height(16.dp))
+                Text("Procesando…", style = MaterialTheme.typography.bodyLarge)
+            }
+
+            Step.RESULT -> Column(
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.CheckCircle, null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(28.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Text("Listo", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Guardado en ${OutputStore.DISPLAY_LOCATION}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                outputs.forEach { out ->
+                    Card(
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            FileRow(out.name, PdfFileHelper.formatFileSize(out.sizeBytes), out.isImage)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = { onOpenOutput(out) }) {
+                                    Icon(Icons.Default.FileOpen, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Abrir")
+                                }
+                                OutlinedButton(onClick = { UriActions.share(context, out.uri, out.mimeType) }) {
+                                    Icon(Icons.Default.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Compartir")
+                                }
+                            }
+                            OutlinedButton(onClick = {
+                                saveTarget = out
+                                saveLauncher.launch(out.name)
+                            }) {
+                                Icon(Icons.Default.Save, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Guardar copia")
+                            }
+                        }
+                    }
+                }
+                PillButton("Hecho", onClick = onBack)
+            }
+        }
+    }
+}
+
+private fun sizeOf(context: Context, uri: Uri): Long = try {
+    context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: 0L
+} catch (_: Exception) {
+    0L
+}
+
+/** Tonal rounded square holding an icon (primaryContainer). */
+@Composable
+fun TonalIcon(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    size: Int = 40,
+    container: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primaryContainer,
+    content: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onPrimaryContainer
+) {
+    Box(
+        modifier = Modifier.size(size.dp).clip(RoundedCornerShape((size / 3).dp)).background(container),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, null, tint = content, modifier = Modifier.size((size * 0.55f).dp))
+    }
+}
+
+/** Primary full-width pill button. */
+@Composable
+fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Button(
+        onClick = onClick,
+        shape = CircleShape,
+        modifier = modifier.fillMaxWidth().height(52.dp)
+    ) { Text(text, fontWeight = FontWeight.SemiBold) }
+}
+
+@Composable
+private fun FileRow(name: String, meta: String, isImage: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        TonalIcon(if (isImage) Icons.Default.Image else Icons.Default.Description)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (meta.isNotEmpty()) {
+                Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}

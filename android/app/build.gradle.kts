@@ -12,8 +12,8 @@ android {
         applicationId = "com.pdfcraft.mobile"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.2.3"
+        versionCode = 6
+        versionName = "0.3.0"
 
         ndk {
             // Phones use arm64-v8a (CI default). Local emulator builds pass

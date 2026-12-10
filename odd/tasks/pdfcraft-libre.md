@@ -15,8 +15,8 @@ Design: design/pdfcraft-libre/ (chosen: 07-nativo-paletas.html → Arena, 08-are
 
 ## Tasks
 - [x] T1 (S2, S3) Arena light/dark Material 3 theme following the system setting — inline — commit 63e0c6e (design + plan: c771ffa)
-- [ ] T2 (S9) App shell: bottom navigation Inicio/Herramientas/Archivos/Ajustes in direction D
-- [ ] T3 (S5, S8) Tanda Organizar: Merge, Split, Rotate, Delete, Reorder, Extract
+- [x] T2 (S1, S2, S3, S9) App shell in direction D (design/pdfcraft-libre/04-nativo-tonal.html, colors from 07 Arena / 08 dark): bottom navigation Inicio/Herramientas/Archivos/Ajustes; tool catalog of all 22 tools (S5) with category filters + search, tools not yet built shown as "Próximamente"; shared tool flow scaffold (pick file(s) → options → run with progress → result screen: open, share, save copy); outputs saved under Download/PdfCraft and listed in Archivos (sort by date/name, filter PDF/Imágenes); Ajustes minimal (save location info, clear cache, about, "Sin anuncios · todo en tu teléfono"); existing viewer and Organize screen still reachable — worker
+- [ ] T3 (S5, S8) Tanda Organizar on the T2 scaffold: Merge (multi-PDF, reorderable list), Split (page ranges or every N pages), Rotate (all or selected pages, 90/180/270), Delete pages, Reorder pages, Extract pages — after T2
 - [ ] T4 (S5, S8) Tanda Convertir: Image→PDF, PDF→Image, Extract Images, Grayscale, Compress
 - [ ] T5 (S5, S6, S8) Tanda Editar: Watermark, Page Numbers, Sign, Annotate, Crop, Resize, Flatten
 - [ ] T6 (S5, S7, S8) Tanda Seguridad: Protect, Unlock, Redact, Metadata
@@ -32,3 +32,5 @@ Design: design/pdfcraft-libre/ (chosen: 07-nativo-paletas.html → Arena, 08-are
 - L5: T1 done in 63e0c6e (theme, 90+/31-). Slice note: c771ffa is ~1.5k lines of design HTML artboards (non-runtime); runtime slice is only 63e0c6e. Not compiled locally (no toolchain): CI build pending.
 - L6: "intenta compilar la apk en local e instalala en el elmulador para probarl". Local toolchain: rustup (aarch64/x86_64-linux-android), cargo-ndk 4.1.2, NDK 27.3, JDK temurin-17 + Gradle 8.11.1 via mise. scripts/build-local.sh arm64-v8a x86_64 → BUILD SUCCESSFUL, 27 MB APK; installed on emulator; PDF opened via picker and rendered; Arena light and dark verified by screenshots.
 - L7: Native review review-36f4f109205566d0 approved 40b888c with 8 advisory findings (R3-001..005, R4-001..003); all addressed in the follow-up hardening commit (fail-fast NDK/JDK/Gradle, no rm -rf of a dirty pdfcraft checkout, icon check, empty pdfcraft.abis rejected). Rebuild OK, empty-abis → exit 1 with message, reinstalled on emulator.
+- L8: "no vamos a usar github action por ahora. vamos a desarrollar las herramientas que miraste de la app en el cel. podrias iniciar?" → builds are local only (scripts/build-local.sh), testing on emulator PdfCraft_API35. Defaults chosen by the agent where the reference app's option screens were not captured: outputs in Download/PdfCraft, tool flow file → options → result.
+- L9: T2 done by worker (build OK x86_64, installed on emulator, screenshots light/dark of Inicio/Herramientas/Archivos/Ajustes, viewer still opens). Not exercised: OutputStore save path and API 26-28 fallback (no tool writes outputs yet). User asked: "haz un push de lo que tenemos a la rama main".

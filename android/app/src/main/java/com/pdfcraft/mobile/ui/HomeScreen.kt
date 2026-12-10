@@ -18,25 +18,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,161 +40,101 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pdfcraft.mobile.model.RecentPdfEntry
+import com.pdfcraft.mobile.ui.tools.TonalIcon
+import com.pdfcraft.mobile.ui.tools.ToolCatalog
+import com.pdfcraft.mobile.ui.tools.ToolCategory
+import com.pdfcraft.mobile.ui.tools.ToolDef
 import com.pdfcraft.mobile.util.PdfFileHelper
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
+/** Inicio: search bar, "Seguir leyendo" carousel and one tool carousel per category. */
 @Composable
 fun HomeScreen(
     recents: List<RecentPdfEntry>,
-    onPickPdf: () -> Unit,
-    onOpenRecent: (RecentPdfEntry) -> Unit
+    onOpenRecent: (RecentPdfEntry) -> Unit,
+    onToolClick: (ToolDef) -> Unit,
+    onSeeAllTools: () -> Unit
 ) {
-    var searchQuery by remember { mutableStateOf("") }
-    val filtered = remember(recents, searchQuery) {
-        val q = searchQuery.trim()
-        if (q.isEmpty()) recents
-        else recents.filter { it.displayName.contains(q, ignoreCase = true) }
+    var query by remember { mutableStateOf("") }
+    val q = query.trim()
+    val filteredRecents = remember(recents, q) {
+        if (q.isEmpty()) recents else recents.filter { it.displayName.contains(q, ignoreCase = true) }
     }
+    val filteredTools = remember(q) { if (q.isEmpty()) emptyList() else ToolCatalog.search(q) }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onPickPdf,
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text("Abrir PDF", fontWeight = FontWeight.SemiBold) },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                shape = RoundedCornerShape(16.dp)
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        item {
+            Text(
+                "PdfCraft",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(start = 20.dp, top = 16.dp, end = 20.dp)
             )
         }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 1.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(MaterialTheme.colorScheme.primary),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.PictureAsPdf,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            text = "PdfCraft Reader",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+        item {
+            SearchField(query, { query = it }, "Buscar archivos y herramientas",
+                Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+        }
 
-                    if (recents.isNotEmpty()) {
-                        Spacer(Modifier.height(12.dp))
-                        OutlinedTextField(
-                            value = searchQuery,
-                            onValueChange = { searchQuery = it },
-                            placeholder = { Text("Buscar en recientes…") },
-                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                            trailingIcon = {
-                                if (searchQuery.isNotEmpty()) {
-                                    IconButton(onClick = { searchQuery = "" }) {
-                                        Icon(Icons.Default.Close, contentDescription = "Limpiar")
-                                    }
-                                }
-                            },
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                                unfocusedBorderColor = Color.Transparent,
-                                focusedBorderColor = MaterialTheme.colorScheme.primary
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
+        if (q.isNotEmpty()) {
+            if (filteredRecents.isEmpty() && filteredTools.isEmpty()) {
+                item {
+                    Text("Sin resultados para \"$query\".", color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(20.dp))
                 }
             }
+            if (filteredRecents.isNotEmpty()) {
+                item { SectionTitle("Archivos") }
+                item { RecentCarousel(filteredRecents, onOpenRecent) }
+            }
+            if (filteredTools.isNotEmpty()) {
+                item { SectionTitle("Herramientas") }
+                item { ToolCarousel(filteredTools, onToolClick) }
+            }
+            return@LazyColumn
+        }
 
-            if (filtered.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(32.dp),
-                    contentAlignment = Alignment.Center
+        item { SectionTitle("Seguir leyendo") }
+        if (recents.isEmpty()) {
+            item {
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(20.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainer).padding(20.dp)
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Default.PictureAsPdf,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                            modifier = Modifier.size(68.dp)
-                        )
-                        Spacer(Modifier.height(14.dp))
-                        Text(
-                            text = if (recents.isEmpty()) "Sin documentos recientes" else "Sin resultados",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = if (recents.isEmpty()) {
-                                "Toca \"Abrir PDF\" o abre cualquier PDF desde Archivos, WhatsApp o Correo."
-                            } else {
-                                "Ningún documento coincide con \"$searchQuery\"."
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    Text("Aún no has abierto ningún PDF", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Toca \"Abrir PDF\" o abre cualquier PDF desde otra app.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    item {
-                        Text(
-                            text = "RECIENTES",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(bottom = 2.dp)
-                        )
+            }
+        } else {
+            item { RecentCarousel(recents, onOpenRecent) }
+        }
+
+        ToolCategory.entries.forEach { cat ->
+            item(key = cat.name) {
+                Column {
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(cat.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f))
+                        TextButton(onClick = onSeeAllTools) { Text("Ver todo") }
                     }
-                    items(filtered, key = { it.filePath }) { entry ->
-                        RecentPdfCard(entry = entry, onClick = { onOpenRecent(entry) })
-                    }
-                    item { Spacer(Modifier.height(76.dp)) }
+                    ToolCarousel(ToolCatalog.byCategory(cat), onToolClick)
                 }
             }
         }
@@ -207,81 +142,106 @@ fun HomeScreen(
 }
 
 @Composable
-private fun RecentPdfCard(
-    entry: RecentPdfEntry,
-    onClick: () -> Unit
-) {
-    val dateLabel = remember(entry.openedAtMillis) {
-        SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault()).format(Date(entry.openedAtMillis))
-    }
-    val thumbBitmap = remember(entry.thumbPath) {
-        entry.thumbPath?.let { path -> BitmapFactory.decodeFile(path) }
-    }
-    val metaLine = remember(entry) {
-        buildList {
-            if (entry.pageCount > 0) add("${entry.pageCount} págs")
-            val sizeStr = PdfFileHelper.formatFileSize(entry.fileSizeBytes)
-            if (sizeStr.isNotEmpty()) add(sizeStr)
-            add(dateLabel)
-        }.joinToString(" · ")
-    }
+internal fun SectionTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+    )
+}
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(width = 48.dp, height = 64.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(Color.White)
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(6.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                if (thumbBitmap != null) {
-                    Image(
-                        bitmap = thumbBitmap.asImageBitmap(),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Default.Description,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(26.dp)
-                    )
-                }
+@Composable
+internal fun SearchField(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
+    TextField(
+        value = value,
+        onValueChange = onChange,
+        placeholder = { Text(placeholder) },
+        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+        trailingIcon = {
+            if (value.isNotEmpty()) {
+                IconButton(onClick = { onChange("") }) { Icon(Icons.Default.Close, contentDescription = "Limpiar") }
             }
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = entry.displayName,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = metaLine,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+        },
+        singleLine = true,
+        shape = RoundedCornerShape(28.dp),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+            unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent
+        ),
+        modifier = modifier.fillMaxWidth()
+    )
+}
+
+@Composable
+private fun RecentCarousel(items: List<RecentPdfEntry>, onOpen: (RecentPdfEntry) -> Unit) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        items(items, key = { it.filePath }) { entry ->
+            val thumb = remember(entry.thumbPath) { entry.thumbPath?.let { BitmapFactory.decodeFile(it) } }
+            Column(Modifier.width(120.dp).clip(RoundedCornerShape(16.dp)).clickable { onOpen(entry) }) {
+                Box(
+                    Modifier.size(width = 120.dp, height = 150.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (thumb != null) {
+                        Image(thumb.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    } else {
+                        Icon(Icons.Default.Description, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(36.dp))
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(entry.displayName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val meta = listOfNotNull(
+                    entry.pageCount.takeIf { it > 0 }?.let { "$it págs" },
+                    PdfFileHelper.formatFileSize(entry.fileSizeBytes).ifEmpty { null }
+                ).joinToString(" · ")
+                Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
         }
     }
+}
+
+@Composable
+private fun ToolCarousel(tools: List<ToolDef>, onClick: (ToolDef) -> Unit) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        items(tools, key = { it.id }) { tool ->
+            Column(
+                Modifier.width(104.dp).clip(RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .clickable { onClick(tool) }
+                    .padding(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                ToolTonalIcon(tool, 44)
+                Spacer(Modifier.height(8.dp))
+                Text(tool.name, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, minLines = 2)
+            }
+        }
+    }
+}
+
+/** Icon square tinted per category using only theme container roles. */
+@Composable
+internal fun ToolTonalIcon(tool: ToolDef, size: Int = 40) {
+    val cs = MaterialTheme.colorScheme
+    val (bg, fg) = when (tool.category) {
+        ToolCategory.ORGANIZE -> cs.primaryContainer to cs.onPrimaryContainer
+        ToolCategory.CONVERT -> cs.tertiaryContainer to cs.onTertiaryContainer
+        ToolCategory.EDIT -> cs.secondaryContainer to cs.onSecondaryContainer
+        ToolCategory.SECURITY -> cs.surfaceContainerHighest to cs.onSurface
+    }
+    TonalIcon(tool.icon, size, bg, fg)
 }
