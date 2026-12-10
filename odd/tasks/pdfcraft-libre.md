@@ -21,7 +21,7 @@ Design: design/pdfcraft-libre/ (chosen: 07-nativo-paletas.html → Arena, 08-are
 - [ ] T5 (S5, S6, S8) Tanda Editar: Watermark, Page Numbers, Sign, Annotate, Crop, Resize, Flatten
 - [ ] T6 (S5, S7, S8) Tanda Seguridad: Protect, Unlock, Redact, Metadata
 - [ ] T7 (S9) Reader: reading modes, single page, TOC, bookmarks
-- [x] T9 Local build (scripts/build-local.sh, -Ppdfcraft.abis; emulator PdfCraft_API35 x86_64) — inline — commit: next
+- [x] T9 Local build (scripts/build-local.sh, -Ppdfcraft.abis; emulator PdfCraft_API35 x86_64) — inline — commits 40b888c + hardening (next)
 - [ ] T8 (S4) FUTURE VERSION: theme selector in Ajustes (Sistema / Claro / Oscuro), persisted; PdfCraftTheme(darkTheme) is the hook
 
 ## Log
@@ -31,3 +31,4 @@ Design: design/pdfcraft-libre/ (chosen: 07-nativo-paletas.html → Arena, 08-are
 - L4: Reference capture: per-tool option screens were not captured (automation unreliable); user chose "Seguir con lo que hay". Local build toolchain absent (no gradle/cargo/NDK): APK builds only in CI.
 - L5: T1 done in 63e0c6e (theme, 90+/31-). Slice note: c771ffa is ~1.5k lines of design HTML artboards (non-runtime); runtime slice is only 63e0c6e. Not compiled locally (no toolchain): CI build pending.
 - L6: "intenta compilar la apk en local e instalala en el elmulador para probarl". Local toolchain: rustup (aarch64/x86_64-linux-android), cargo-ndk 4.1.2, NDK 27.3, JDK temurin-17 + Gradle 8.11.1 via mise. scripts/build-local.sh arm64-v8a x86_64 → BUILD SUCCESSFUL, 27 MB APK; installed on emulator; PDF opened via picker and rendered; Arena light and dark verified by screenshots.
+- L7: Native review review-36f4f109205566d0 approved 40b888c with 8 advisory findings (R3-001..005, R4-001..003); all addressed in the follow-up hardening commit (fail-fast NDK/JDK/Gradle, no rm -rf of a dirty pdfcraft checkout, icon check, empty pdfcraft.abis rejected). Rebuild OK, empty-abis → exit 1 with message, reinstalled on emulator.
