@@ -12,6 +12,10 @@ crate-type = ["cdylib"]
 pdfcraft-cos = { path = "../../third_party/pdfcraft/crates/cos" }
 pdfcraft-organize = { path = "../../third_party/pdfcraft/crates/organize" }
 pdfcraft-render = { path = "../../third_party/pdfcraft/crates/render" }
+pdfcraft-optimize = { path = "../../third_party/pdfcraft/crates/optimize" }
+pdfcraft-create = { path = "../../third_party/pdfcraft/crates/create" }
+pdfcraft-edit = { path = "../../third_party/pdfcraft/crates/edit" }
+pdfcraft-model = { path = "../../third_party/pdfcraft/crates/model" }
 jni = "0.21"
 log = "0.4"
 

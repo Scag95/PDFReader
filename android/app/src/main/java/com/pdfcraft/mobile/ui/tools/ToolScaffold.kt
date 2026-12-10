@@ -116,6 +116,9 @@ interface ToolSession {
     /** Set false when [Options] already lists the picked files itself (e.g. Merge). */
     val showsInputList: Boolean get() = true
 
+    /** Optional summary shown on the result step (sizes saved, skipped items…). Read after [run]. */
+    val resultNote: String? get() = null
+
     /** Return a Spanish error message to block running (shown under the options), or null if OK. */
     fun validate(inputs: List<PickedFile>): String? = null
 
@@ -167,7 +170,12 @@ object ToolRegistry {
         register(DeletePagesRunner)
         register(ReorderPagesRunner)
         register(ExtractPagesRunner)
-        // T4+: further ToolRegistry.register(...) calls go here.
+        register(CompressRunner)
+        register(ImageToPdfRunner)
+        register(PdfToImageRunner)
+        register(ExtractImagesRunner)
+        register(GrayscaleRunner)
+        // T5+: further ToolRegistry.register(...) calls go here.
     }
 }
 
@@ -307,14 +315,14 @@ fun ToolFlowScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (session.showsInputList) inputs.forEach { f -> FileRow(f.name, PdfFileHelper.formatFileSize(f.sizeBytes), runner.input == ToolInput.IMAGES) }
-                if (runner.input == ToolInput.MULTIPLE_PDFS && !session.showsInputList) {
+                if (runner.input.multiple && !session.showsInputList) {
                     // Same container/content roles as the run button (Button defaults: primary / onPrimary).
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         Button(
                             onClick = { launchPicker(append = true) },
                             shape = CircleShape,
                             modifier = Modifier.height(44.dp)
-                        ) { Icon(Icons.Default.Add, contentDescription = "Añadir PDF") }
+                        ) { Icon(Icons.Default.Add, contentDescription = if (runner.input == ToolInput.IMAGES) "Añadir imágenes" else "Añadir PDF") }
                     }
                 } else {
                     TextButton(onClick = { launchPicker() }) { Text("Cambiar selección") }
@@ -353,6 +361,19 @@ fun ToolFlowScreen(
                             "Guardado en ${OutputStore.DISPLAY_LOCATION}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                session.resultNote?.let { note ->
+                    Card(
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
+                    ) {
+                        Text(
+                            note,
+                            modifier = Modifier.padding(14.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer
                         )
                     }
                 }

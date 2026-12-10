@@ -1,4 +1,11 @@
+mod compress;
+mod extract;
+mod grayscale;
+mod images_pdf;
 mod merge;
+mod tools_jni;
+#[cfg(test)]
+mod testutil;
 
 use jni::objects::{JClass, JIntArray, JObject, JObjectArray, JString};
 use jni::sys::{jboolean, jbyteArray, jfloat, jfloatArray, jint, jintArray, jlong, jstring, JNI_FALSE, JNI_TRUE};

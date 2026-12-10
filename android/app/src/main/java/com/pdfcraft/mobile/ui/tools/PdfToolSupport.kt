@@ -151,6 +151,14 @@ internal abstract class PdfPageToolSession : ToolSession {
     protected var pageCount by mutableIntStateOf(0)
         private set
 
+    /** Local cache copy of the picked PDF and its password; valid inside [process]. */
+    protected var inputFile: File? = null
+        private set
+    protected val inputPassword: String? get() = password
+
+    override var resultNote: String? by mutableStateOf(null)
+        protected set
+
     /** Called once per newly loaded document (reset selections here). */
     protected abstract fun onNewDocument(pageCount: Int)
 
@@ -227,6 +235,8 @@ internal abstract class PdfPageToolSession : ToolSession {
     final override suspend fun run(ctx: ToolRunContext, inputs: List<PickedFile>): List<OutputEntry> {
         val file = inputs.first()
         val local = cached?.takeIf { cachedKey == file.uri.toString() && it.exists() } ?: ctx.copyToCache(file)
+        inputFile = local
+        resultNote = null
         val opened = tryOpenPdf(local.absolutePath, password)
         val h = when (opened) {
             is OpenResult.Ok -> opened.handle

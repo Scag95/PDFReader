@@ -33,6 +33,18 @@ object PdfCraftBridge {
         outputPath: String
     ): Boolean
     private external fun nativeMerge(paths: Array<String>, passwords: Array<String?>?, outputPath: String): Boolean
+    private external fun nativeCompress(path: String, password: String?, level: Int, outputPath: String): LongArray?
+    private external fun nativeImagesToPdf(
+        paths: Array<String>,
+        mode: Int,
+        widthPt: Float,
+        heightPt: Float,
+        turn: Boolean,
+        marginPt: Float,
+        outputPath: String
+    ): Boolean
+    private external fun nativeExtractImages(path: String, password: String?, minSide: Int, outDir: String): Array<String>?
+    private external fun nativeGrayscale(path: String, password: String?, annotations: Boolean, outputPath: String): Int
     private external fun nativePageText(handle: Long, pageIndex: Int): String?
     private external fun nativeSelectWordAt(handle: Long, pageIndex: Int, xPt: Float, yPt: Float): String?
     private external fun nativeUpdateSelection(
@@ -87,6 +99,24 @@ object PdfCraftBridge {
     /** Merges the PDFs at [paths] (in order) into [outputPath]. [passwords] is parallel to [paths]. */
     fun merge(paths: List<String>, passwords: List<String?>?, outputPath: String): Boolean =
         nativeMerge(paths.toTypedArray(), passwords?.toTypedArray(), outputPath)
+
+    /** Compresses the PDF at [path] (level 0 Baja, 1 Media, 2 Alta). Returns `[bytesBefore, bytesAfter]`. */
+    fun compress(path: String, password: String?, level: Int, outputPath: String): LongArray =
+        nativeCompress(path, password, level, outputPath) ?: error("No se pudo comprimir el PDF")
+
+    /** Builds a PDF with one page per image file (see `imageLayout`). */
+    fun imagesToPdf(paths: List<String>, layout: com.pdfcraft.mobile.ui.tools.ImageLayout, outputPath: String): Boolean =
+        nativeImagesToPdf(
+            paths.toTypedArray(), layout.mode, layout.widthPt, layout.heightPt, layout.turn, layout.marginPt, outputPath
+        )
+
+    /** Extracts embedded images into [outDir]; returns manifest lines (see `parseExtractManifest`). */
+    fun extractImages(path: String, password: String?, minSide: Int, outDir: String): List<String> =
+        nativeExtractImages(path, password, minSide, outDir)?.toList() ?: error("No se pudieron extraer las imágenes")
+
+    /** Converts to grayscale; returns how many images stayed in colour. */
+    fun grayscale(path: String, password: String?, annotations: Boolean, outputPath: String): Int =
+        nativeGrayscale(path, password, annotations, outputPath).also { if (it < 0) error("No se pudo convertir a escala de grises") }
 
     fun pageText(handle: Long, pageIndex: Int): String =
         nativePageText(handle, pageIndex).orEmpty()

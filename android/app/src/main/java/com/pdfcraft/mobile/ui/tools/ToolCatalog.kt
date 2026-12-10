@@ -61,11 +61,11 @@ object ToolCatalog {
         ToolDef("reorder_pages", "Reordenar páginas", "Cambia el orden de las páginas", Icons.Filled.SwapVert, ToolCategory.ORGANIZE, implemented = true),
         ToolDef("extract_pages", "Extraer páginas", "Crea un PDF nuevo con las páginas elegidas", Icons.Filled.ContentCut, ToolCategory.ORGANIZE, implemented = true),
         // Convertir
-        ToolDef("image_to_pdf", "Imagen a PDF", "Convierte fotos e imágenes en un PDF", Icons.Filled.Image, ToolCategory.CONVERT),
-        ToolDef("pdf_to_image", "PDF a imagen", "Exporta las páginas como JPG o PNG", Icons.Filled.PhotoLibrary, ToolCategory.CONVERT),
-        ToolDef("extract_images", "Extraer imágenes", "Saca las imágenes incrustadas en el PDF", Icons.Filled.Collections, ToolCategory.CONVERT),
-        ToolDef("grayscale", "Escala de grises", "Convierte el documento a blanco y negro", Icons.Filled.FilterBAndW, ToolCategory.CONVERT),
-        ToolDef("compress", "Comprimir PDF", "Reduce el tamaño del archivo", Icons.Filled.Compress, ToolCategory.CONVERT),
+        ToolDef("image_to_pdf", "Imagen a PDF", "Convierte fotos e imágenes en un PDF", Icons.Filled.Image, ToolCategory.CONVERT, implemented = true),
+        ToolDef("pdf_to_image", "PDF a imagen", "Exporta las páginas como JPG o PNG", Icons.Filled.PhotoLibrary, ToolCategory.CONVERT, implemented = true),
+        ToolDef("extract_images", "Extraer imágenes", "Saca las imágenes incrustadas en el PDF", Icons.Filled.Collections, ToolCategory.CONVERT, implemented = true),
+        ToolDef("grayscale", "Escala de grises", "Convierte el documento a blanco y negro", Icons.Filled.FilterBAndW, ToolCategory.CONVERT, implemented = true),
+        ToolDef("compress", "Comprimir PDF", "Reduce el tamaño del archivo", Icons.Filled.Compress, ToolCategory.CONVERT, implemented = true),
         // Editar
         ToolDef("watermark", "Marca de agua", "Añade un texto o sello a cada página", Icons.Filled.WaterDrop, ToolCategory.EDIT),
         ToolDef("page_numbers", "Numerar páginas", "Añade el número de página", Icons.Filled.Numbers, ToolCategory.EDIT),
