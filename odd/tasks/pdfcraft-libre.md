@@ -14,7 +14,7 @@ Design: design/pdfcraft-libre/ (chosen: 07-nativo-paletas.html → Arena, 08-are
 - S9: App shell like the reference: Inicio, Herramientas (search + category filters), Archivos (sort/filter), Ajustes; reader with Normal/Noche/Sepia, continuous/single page, thumbnails, table of contents, bookmarks, go to page, share, open with, download.
 
 ## Tasks
-- [x] T1 (S2, S3) Arena light/dark Material 3 theme following the system setting — inline — commit: see Log L4
+- [x] T1 (S2, S3) Arena light/dark Material 3 theme following the system setting — inline — commit 63e0c6e (design + plan: c771ffa)
 - [ ] T2 (S9) App shell: bottom navigation Inicio/Herramientas/Archivos/Ajustes in direction D
 - [ ] T3 (S5, S8) Tanda Organizar: Merge, Split, Rotate, Delete, Reorder, Extract
 - [ ] T4 (S5, S8) Tanda Convertir: Image→PDF, PDF→Image, Extract Images, Grayscale, Compress
@@ -28,3 +28,4 @@ Design: design/pdfcraft-libre/ (chosen: 07-nativo-paletas.html → Arena, 08-are
 - L2: Decisions: Firmar → "Firma visual"; Censurar → "Borrado real"; Entregas → "Por tandas". Directions A–C rejected ("no me gusta ninguno"); D chosen; palette "me gusta el arena, proponme también un modo oscuro".
 - L3: "Vale, ahagamos algo, implementemos el arena con su modo oscuro, deja anotado para versiones adelante, que el usuario pueda cambiar el tema."
 - L4: Reference capture: per-tool option screens were not captured (automation unreliable); user chose "Seguir con lo que hay". Local build toolchain absent (no gradle/cargo/NDK): APK builds only in CI.
+- L5: T1 done in 63e0c6e (theme, 90+/31-). Slice note: c771ffa is ~1.5k lines of design HTML artboards (non-runtime); runtime slice is only 63e0c6e. Not compiled locally (no toolchain): CI build pending.
