@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -92,6 +93,15 @@ class MainActivity : ComponentActivity() {
             PdfCraftTheme {
                 Box(modifier = Modifier.fillMaxSize()) {
                     val doc = openDoc
+                    // System Back: Organize -> viewer, viewer -> the tab it was opened from (`tab` is kept).
+                    BackHandler(enabled = screen != AppScreen.HOME) {
+                        if (screen == AppScreen.ORGANIZE) {
+                            screen = AppScreen.VIEWER
+                        } else {
+                            closeCurrentDocument()
+                            screen = AppScreen.HOME
+                        }
+                    }
                     when (screen) {
                         AppScreen.HOME -> {
                             val tool = activeTool

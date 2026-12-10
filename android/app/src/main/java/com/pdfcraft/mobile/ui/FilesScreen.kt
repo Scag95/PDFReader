@@ -51,6 +51,8 @@ import com.pdfcraft.mobile.model.RecentPdfEntry
 import com.pdfcraft.mobile.ui.tools.TonalIcon
 import com.pdfcraft.mobile.util.OutputEntry
 import com.pdfcraft.mobile.util.OutputStore
+import com.pdfcraft.mobile.util.OutputSummary
+import com.pdfcraft.mobile.util.dedupeRecents
 import com.pdfcraft.mobile.util.PdfFileHelper
 import com.pdfcraft.mobile.util.UriActions
 import kotlinx.coroutines.Dispatchers
@@ -99,7 +101,7 @@ fun FilesScreen(
 
     val items = remember(outputs, recents, filter, sort) {
         val all = outputs.map { FileItem(it.name, it.sizeBytes, it.mimeType, it.dateMillis, it, null) } +
-            recents.map { FileItem(it.displayName, it.fileSizeBytes, "application/pdf", it.openedAtMillis, null, it) }
+            dedupeRecents(outputs.map { OutputSummary(it.name, it.sizeBytes) }, recents).map { FileItem(it.displayName, it.fileSizeBytes, "application/pdf", it.openedAtMillis, null, it) }
         all.filter {
             when (filter) {
                 TypeFilter.ALL -> true
