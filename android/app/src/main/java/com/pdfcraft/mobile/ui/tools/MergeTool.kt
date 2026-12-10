@@ -1,6 +1,20 @@
 package com.pdfcraft.mobile.ui.tools
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,10 +59,29 @@ private data class MergeEntry(
     val local: File? = null,
     val pages: Int? = null,
     val password: String? = null,
+    val thumb: ImageBitmap? = null,
     val needsPassword: Boolean = false,
     val wrongPassword: Boolean = false,
     val error: String? = null
 )
+
+/** 48x64 dp first-page preview; placeholder while loading or while the file is locked / unreadable. */
+@Composable
+private fun MergeThumb(thumb: ImageBitmap?) {
+    val shape = RoundedCornerShape(8.dp)
+    Box(
+        Modifier.size(width = 48.dp, height = 64.dp).clip(shape)
+            .background(if (thumb != null) Color.White else MaterialTheme.colorScheme.surfaceContainerHigh)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape),
+        contentAlignment = Alignment.Center
+    ) {
+        if (thumb != null) {
+            Image(thumb, contentDescription = "Vista previa", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        } else {
+            Icon(Icons.Default.Description, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+        }
+    }
+}
 
 private class MergeSession : ToolSession {
     private var sourceInputs: List<PickedFile>? = null
@@ -71,7 +104,11 @@ private class MergeSession : ToolSession {
         val context = LocalContext.current
         if (sourceInputs != inputs) {
             sourceInputs = inputs
-            entries = inputs.map { MergeEntry(it) }
+            // Keep state (password, thumbnail, order) of files already in the list; append the new ones.
+            val known = entries.associateBy { it.file.uri }
+            val kept = entries.filter { e -> inputs.any { it.uri == e.file.uri } }
+            entries = if (known.isEmpty()) inputs.map { MergeEntry(it) }
+            else kept + inputs.filter { it.uri !in known }.map { MergeEntry(it) }
         }
         // (Re)load page counts for entries that are not resolved yet or got a new password.
         LaunchedEffect(entries.map { Triple(it.file.uri, it.password, it.local == null) }) {
@@ -86,8 +123,12 @@ private class MergeSession : ToolSession {
                     when (val r = tryOpenPdf(local.absolutePath, e.password)) {
                         is OpenResult.Ok -> {
                             val n = PdfCraftBridge.pageCount(r.handle)
+                            val thumb = try {
+                                val h = PdfCraftBridge.pageSizes(r.handle).firstOrNull()?.heightPt?.takeIf { it > 0f } ?: 842f
+                                PdfCraftBridge.renderPage(r.handle, 0, 256f / h, preview = true)?.asImageBitmap()
+                            } catch (_: Throwable) { null }
                             PdfCraftBridge.close(r.handle)
-                            e.copy(local = local, pages = n, needsPassword = false, wrongPassword = false)
+                            e.copy(local = local, pages = n, thumb = thumb, needsPassword = false, wrongPassword = false)
                         }
                         is OpenResult.NeedsPassword -> e.copy(local = local, needsPassword = true, wrongPassword = r.wrongPassword, password = null)
                         is OpenResult.Failed -> e.copy(local = local, error = r.message)
@@ -100,7 +141,8 @@ private class MergeSession : ToolSession {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 "Orden de unión (${entries.size} PDF)",
-                style = MaterialTheme.typography.titleSmall
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onBackground
             )
             entries.forEachIndexed { i, e ->
                 Card(
@@ -109,6 +151,8 @@ private class MergeSession : ToolSession {
                 ) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            MergeThumb(e.thumb)
+                            Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text("${i + 1}. ${e.file.name}", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(

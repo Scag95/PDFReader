@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.FileOpen
@@ -194,7 +195,11 @@ fun ToolFlowScreen(
     var outputs by remember { mutableStateOf<List<OutputEntry>>(emptyList()) }
     var saveTarget by remember { mutableStateOf<OutputEntry?>(null) }
 
+    var appendOnPick by remember { mutableStateOf(false) }
+
     fun onPicked(uris: List<Uri>) {
+        val append = appendOnPick
+        appendOnPick = false
         if (uris.isEmpty()) return
         scope.launch {
             val picked = withContext(Dispatchers.IO) {
@@ -202,7 +207,7 @@ fun ToolFlowScreen(
                     PickedFile(u, PdfFileHelper.getFileName(context, u), sizeOf(context, u))
                 }
             }
-            inputs = picked
+            inputs = if (append) appendNew(inputs, picked) { it.uri } else picked
             error = null
             step = Step.OPTIONS
         }
@@ -231,7 +236,8 @@ fun ToolFlowScreen(
         }
     }
 
-    fun launchPicker() {
+    fun launchPicker(append: Boolean = false) {
+        appendOnPick = append
         if (runner.input.multiple) pickMulti.launch(runner.input.mimeTypes) else pickSingle.launch(runner.input.mimeTypes)
     }
 
@@ -293,7 +299,7 @@ fun ToolFlowScreen(
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(24.dp))
-                PillButton(runner.input.pickLabel, onClick = ::launchPicker)
+                PillButton(runner.input.pickLabel, onClick = { launchPicker() })
             }
 
             Step.OPTIONS -> Column(
@@ -301,7 +307,18 @@ fun ToolFlowScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (session.showsInputList) inputs.forEach { f -> FileRow(f.name, PdfFileHelper.formatFileSize(f.sizeBytes), runner.input == ToolInput.IMAGES) }
-                TextButton(onClick = ::launchPicker) { Text(if (session.showsInputList) "Cambiar selección" else "Elegir otros PDF") }
+                if (runner.input == ToolInput.MULTIPLE_PDFS && !session.showsInputList) {
+                    // Same container/content roles as the run button (Button defaults: primary / onPrimary).
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        Button(
+                            onClick = { launchPicker(append = true) },
+                            shape = CircleShape,
+                            modifier = Modifier.height(44.dp)
+                        ) { Icon(Icons.Default.Add, contentDescription = "Añadir PDF") }
+                    }
+                } else {
+                    TextButton(onClick = { launchPicker() }) { Text("Cambiar selección") }
+                }
                 session.Options(inputs)
                 error?.let {
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
