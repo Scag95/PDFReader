@@ -1,4 +1,6 @@
-use jni::objects::{JClass, JIntArray, JString};
+mod merge;
+
+use jni::objects::{JClass, JIntArray, JObject, JObjectArray, JString};
 use jni::sys::{jboolean, jbyteArray, jfloat, jfloatArray, jint, jintArray, jlong, jstring, JNI_FALSE, JNI_TRUE};
 use jni::JNIEnv;
 use pdfcraft_cos::{write_full, Document, SaveOptions};
@@ -292,6 +294,65 @@ pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nati
         return JNI_FALSE;
     }
 
+    JNI_TRUE
+}
+
+/// Merges the PDFs at `paths` (in order) into `output_path`. `passwords` may be null or hold one
+/// (nullable) password per path.
+#[no_mangle]
+pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nativeMerge(
+    mut env: JNIEnv,
+    _class: JClass,
+    paths: JObjectArray,
+    passwords: JObjectArray,
+    output_path: JString,
+) -> jboolean {
+    fn read_str(env: &mut JNIEnv, arr: &JObjectArray, i: i32) -> Option<String> {
+        let obj: JObject = env.get_object_array_element(arr, i).ok()?;
+        if obj.is_null() {
+            return None;
+        }
+        let js = JString::from(obj);
+        let s: String = env.get_string(&js).ok()?.into();
+        Some(s)
+    }
+
+    let out_path: String = match env.get_string(&output_path) {
+        Ok(s) => s.into(),
+        Err(e) => {
+            throw_runtime(&mut env, &format!("Invalid output path: {e}"));
+            return JNI_FALSE;
+        }
+    };
+    let n = env.get_array_length(&paths).unwrap_or(0);
+    let mut path_list = Vec::with_capacity(n as usize);
+    for i in 0..n {
+        match read_str(&mut env, &paths, i) {
+            Some(p) => path_list.push(p),
+            None => {
+                throw_runtime(&mut env, "Invalid input path");
+                return JNI_FALSE;
+            }
+        }
+    }
+    let mut pwd_list: Vec<Option<String>> = Vec::new();
+    if !passwords.is_null() {
+        let pn = env.get_array_length(&passwords).unwrap_or(0);
+        for i in 0..pn {
+            pwd_list.push(read_str(&mut env, &passwords, i));
+        }
+    }
+    let bytes = match merge::merge_files(&path_list, &pwd_list) {
+        Ok(b) => b,
+        Err(e) => {
+            throw_runtime(&mut env, &e);
+            return JNI_FALSE;
+        }
+    };
+    if let Err(e) = std::fs::write(&out_path, &bytes) {
+        throw_runtime(&mut env, &format!("Failed saving PDF to disk: {e}"));
+        return JNI_FALSE;
+    }
     JNI_TRUE
 }
 

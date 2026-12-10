@@ -32,6 +32,7 @@ object PdfCraftBridge {
         rotationsDeg: IntArray,
         outputPath: String
     ): Boolean
+    private external fun nativeMerge(paths: Array<String>, passwords: Array<String?>?, outputPath: String): Boolean
     private external fun nativePageText(handle: Long, pageIndex: Int): String?
     private external fun nativeSelectWordAt(handle: Long, pageIndex: Int, xPt: Float, yPt: Float): String?
     private external fun nativeUpdateSelection(
@@ -82,6 +83,10 @@ object PdfCraftBridge {
         rotationsDeg: IntArray,
         outputPath: String
     ): Boolean = nativeSaveReorganized(handle, pageIndices, rotationsDeg, outputPath)
+
+    /** Merges the PDFs at [paths] (in order) into [outputPath]. [passwords] is parallel to [paths]. */
+    fun merge(paths: List<String>, passwords: List<String?>?, outputPath: String): Boolean =
+        nativeMerge(paths.toTypedArray(), passwords?.toTypedArray(), outputPath)
 
     fun pageText(handle: Long, pageIndex: Int): String =
         nativePageText(handle, pageIndex).orEmpty()

@@ -54,12 +54,12 @@ data class ToolDef(
 object ToolCatalog {
     val all: List<ToolDef> = listOf(
         // Organizar
-        ToolDef("merge", "Unir PDF", "Combina varios PDF en uno solo", Icons.Filled.MergeType, ToolCategory.ORGANIZE),
-        ToolDef("split", "Dividir PDF", "Separa un PDF por rangos o cada N páginas", Icons.Filled.CallSplit, ToolCategory.ORGANIZE),
-        ToolDef("rotate", "Rotar páginas", "Gira todas las páginas o solo las elegidas", Icons.Filled.RotateRight, ToolCategory.ORGANIZE),
-        ToolDef("delete_pages", "Eliminar páginas", "Quita las páginas que no necesitas", Icons.Filled.Delete, ToolCategory.ORGANIZE),
-        ToolDef("reorder_pages", "Reordenar páginas", "Cambia el orden de las páginas", Icons.Filled.SwapVert, ToolCategory.ORGANIZE),
-        ToolDef("extract_pages", "Extraer páginas", "Crea un PDF nuevo con las páginas elegidas", Icons.Filled.ContentCut, ToolCategory.ORGANIZE),
+        ToolDef("merge", "Unir PDF", "Combina varios PDF en uno solo", Icons.Filled.MergeType, ToolCategory.ORGANIZE, implemented = true),
+        ToolDef("split", "Dividir PDF", "Separa un PDF por rangos o cada N páginas", Icons.Filled.CallSplit, ToolCategory.ORGANIZE, implemented = true),
+        ToolDef("rotate", "Rotar páginas", "Gira todas las páginas o solo las elegidas", Icons.Filled.RotateRight, ToolCategory.ORGANIZE, implemented = true),
+        ToolDef("delete_pages", "Eliminar páginas", "Quita las páginas que no necesitas", Icons.Filled.Delete, ToolCategory.ORGANIZE, implemented = true),
+        ToolDef("reorder_pages", "Reordenar páginas", "Cambia el orden de las páginas", Icons.Filled.SwapVert, ToolCategory.ORGANIZE, implemented = true),
+        ToolDef("extract_pages", "Extraer páginas", "Crea un PDF nuevo con las páginas elegidas", Icons.Filled.ContentCut, ToolCategory.ORGANIZE, implemented = true),
         // Convertir
         ToolDef("image_to_pdf", "Imagen a PDF", "Convierte fotos e imágenes en un PDF", Icons.Filled.Image, ToolCategory.CONVERT),
         ToolDef("pdf_to_image", "PDF a imagen", "Exporta las páginas como JPG o PNG", Icons.Filled.PhotoLibrary, ToolCategory.CONVERT),

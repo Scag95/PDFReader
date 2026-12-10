@@ -261,7 +261,7 @@ private fun OrganizeActionItem(
 }
 
 @Composable
-private fun PageThumbnailCard(
+internal fun PageThumbnailCard(
     handle: Long,
     item: PageOrganizeItem,
     displayNumber: Int,

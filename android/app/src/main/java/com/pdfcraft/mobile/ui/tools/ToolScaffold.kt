@@ -112,6 +112,9 @@ interface ToolSession {
     @Composable
     fun Options(inputs: List<PickedFile>) {}
 
+    /** Set false when [Options] already lists the picked files itself (e.g. Merge). */
+    val showsInputList: Boolean get() = true
+
     /** Return a Spanish error message to block running (shown under the options), or null if OK. */
     fun validate(inputs: List<PickedFile>): String? = null
 
@@ -157,7 +160,13 @@ object ToolRegistry {
     fun runnerFor(tool: ToolDef): ToolRunner? = if (tool.implemented) runners[tool.id] else null
 
     init {
-        // T3+: ToolRegistry.register(MergeRunner) etc. go here.
+        register(MergeRunner)
+        register(SplitRunner)
+        register(RotateRunner)
+        register(DeletePagesRunner)
+        register(ReorderPagesRunner)
+        register(ExtractPagesRunner)
+        // T4+: further ToolRegistry.register(...) calls go here.
     }
 }
 
@@ -291,8 +300,8 @@ fun ToolFlowScreen(
                 modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                inputs.forEach { f -> FileRow(f.name, PdfFileHelper.formatFileSize(f.sizeBytes), runner.input == ToolInput.IMAGES) }
-                TextButton(onClick = ::launchPicker) { Text("Cambiar selección") }
+                if (session.showsInputList) inputs.forEach { f -> FileRow(f.name, PdfFileHelper.formatFileSize(f.sizeBytes), runner.input == ToolInput.IMAGES) }
+                TextButton(onClick = ::launchPicker) { Text(if (session.showsInputList) "Cambiar selección" else "Elegir otros PDF") }
                 session.Options(inputs)
                 error?.let {
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
