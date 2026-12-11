@@ -200,15 +200,37 @@ pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nati
     })
 }
 
-/// 0-based page indices from a Java `int[]`; `None` for null (= all pages).
-fn page_list(env: &mut JNIEnv, pages: &JIntArray) -> Option<Vec<usize>> {
+/// Page indices read from Java (already 0-based): any negative one is an error, never clamped.
+fn checked_pages(raw: Vec<i32>) -> Result<Vec<usize>, String> {
+    raw.into_iter().map(|p| usize::try_from(p).map_err(|_| "El número de página no es válido".to_string())).collect()
+}
+
+/// 0-based page indices from a Java `int[]`; `Ok(None)` for null (= all pages). On any failure an
+/// exception is pending (thrown here, or the JNI one that caused it) and the caller must return
+/// its default value without further JNI calls; it never falls back to "all pages".
+fn page_list(env: &mut JNIEnv, pages: &JIntArray) -> Result<Option<Vec<usize>>, ()> {
     if pages.is_null() {
-        return None;
+        return Ok(None);
     }
-    let n = env.get_array_length(pages).unwrap_or(0) as usize;
-    let mut buf = vec![0i32; n];
-    env.get_int_array_region(pages, 0, &mut buf).ok()?;
-    Some(buf.into_iter().map(|p| p.max(0) as usize).collect())
+    let read = env.get_array_length(pages).map_err(|_| ()).and_then(|n| {
+        let mut buf = vec![0i32; n.max(0) as usize];
+        env.get_int_array_region(pages, 0, &mut buf).map(|_| buf).map_err(|_| ())
+    });
+    match read {
+        Ok(buf) => match checked_pages(buf) {
+            Ok(v) => Ok(Some(v)),
+            Err(e) => {
+                throw(env, &e);
+                Err(())
+            }
+        },
+        Err(()) => {
+            if !env.exception_check().unwrap_or(false) {
+                throw(env, "No se pudo leer la lista de páginas");
+            }
+            Err(())
+        }
+    }
 }
 
 /// Shared tail of the Editar entry points: runs `f` on the input, writes the output, returns its count.
@@ -217,11 +239,11 @@ fn run_edit(
     path: &JString,
     password: &JString,
     out_path: &JString,
-    f: impl FnOnce(&[u8], Option<&str>) -> Result<(Vec<u8>, usize), String>,
+    f: impl FnOnce(Vec<u8>, Option<&str>) -> Result<(Vec<u8>, usize), String>,
 ) -> jint {
     let Some(bytes) = read_input(env, path) else { return -1 };
     let pwd = jstr(env, password);
-    match f(&bytes, pwd.as_deref()) {
+    match f(bytes, pwd.as_deref()) {
         Ok((out, n)) => {
             if write_output(env, out_path, &out) {
                 n as jint
@@ -253,7 +275,7 @@ pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nati
 ) -> jint {
     guarded!(env, -1, {
         let text = jstr(&mut env, &text).unwrap_or_default();
-        let pages = page_list(&mut env, &pages);
+        let Ok(pages) = page_list(&mut env, &pages) else { return -1 };
         let color = [((rgb >> 16) & 255) as f64 / 255.0, ((rgb >> 8) & 255) as f64 / 255.0, (rgb & 255) as f64 / 255.0];
         let opts = edit_tools::WatermarkOpts { text, opacity: opacity as f64, rotation: rotation as f64, font_size: font_size as f64, color };
         run_edit(&mut env, &path, &password, &out_path, |b, p| edit_tools::watermark(b, p, &opts, pages.as_deref()))
@@ -276,7 +298,7 @@ pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nati
 ) -> jint {
     guarded!(env, -1, {
         let template = jstr(&mut env, &template).unwrap_or_default();
-        let pages = page_list(&mut env, &pages);
+        let Ok(pages) = page_list(&mut env, &pages) else { return -1 };
         run_edit(&mut env, &path, &password, &out_path, |b, p| {
             edit_tools::page_numbers(b, p, &template, position, start.max(0) as u32, font_size as f64, pages.as_deref())
         })
@@ -298,7 +320,7 @@ pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nati
     out_path: JString,
 ) -> jint {
     guarded!(env, -1, {
-        let pages = page_list(&mut env, &pages);
+        let Ok(pages) = page_list(&mut env, &pages) else { return -1 };
         let m = [left as f64, bottom as f64, right as f64, top as f64];
         run_edit(&mut env, &path, &password, &out_path, |b, p| edit_tools::crop(b, p, m, pages.as_deref()))
     })
@@ -377,4 +399,23 @@ pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nati
         };
         run_edit(&mut env, &path, &password, &out_path, |b, p| annotate::annotate(b, p, &spec))
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::checked_pages;
+
+    #[test]
+    fn valid_indices_pass_through_unchanged() {
+        assert_eq!(checked_pages(vec![0, 2, 2, 7]), Ok(vec![0, 2, 2, 7]));
+        assert_eq!(checked_pages(vec![]), Ok(vec![]));
+    }
+
+    #[test]
+    fn any_negative_index_is_rejected_not_clamped() {
+        for raw in [vec![-1], vec![0, 3, -5], vec![i32::MIN]] {
+            let e = checked_pages(raw.clone()).unwrap_err();
+            assert!(e == "El número de página no es válido", "{raw:?}: {e}");
+        }
+    }
 }

@@ -3,10 +3,12 @@
 use pdfcraft_cos::{write_full, Document, SaveOptions};
 use pdfcraft_edit::{add_header_footer, add_watermark, Context, HeaderFooter, MarkSource, Watermark};
 use pdfcraft_organize::{set_page_box, BoxSpec, PageBox};
+use std::borrow::Cow;
 use std::sync::Arc;
 
-pub(crate) fn open(bytes: &[u8], password: Option<&str>) -> Result<Document, String> {
-    Document::open_with_password(Arc::new(bytes.to_vec()), password.filter(|p| !p.is_empty()))
+/// Opens `bytes`; an owned `Vec<u8>` is moved into the document without a second copy.
+pub(crate) fn open<'a>(bytes: impl Into<Cow<'a, [u8]>>, password: Option<&str>) -> Result<Document, String> {
+    Document::open_with_password(Arc::new(bytes.into().into_owned()), password.filter(|p| !p.is_empty()))
         .map_err(|e| format!("No se pudo abrir el PDF: {e}"))
 }
 
@@ -44,7 +46,7 @@ pub struct WatermarkOpts {
     pub color: [f64; 3],
 }
 
-pub fn watermark(bytes: &[u8], password: Option<&str>, o: &WatermarkOpts, pages: Option<&[usize]>) -> Result<(Vec<u8>, usize), String> {
+pub fn watermark<'a>(bytes: impl Into<Cow<'a, [u8]>>, password: Option<&str>, o: &WatermarkOpts, pages: Option<&[usize]>) -> Result<(Vec<u8>, usize), String> {
     let mut doc = open(bytes, password)?;
     let pages = select(&doc, pages)?;
     if o.text.trim().is_empty() {
@@ -67,8 +69,8 @@ pub fn watermark(bytes: &[u8], password: Option<&str>, o: &WatermarkOpts, pages:
 
 /// `position`: 0 abajo centro, 1 abajo derecha, 2 abajo izquierda, 3 arriba centro, 4 arriba derecha, 5 arriba izquierda.
 /// `template` uses the engine tokens (`<<1>>` page number, `<<n>>` page count).
-pub fn page_numbers(
-    bytes: &[u8],
+pub fn page_numbers<'a>(
+    bytes: impl Into<Cow<'a, [u8]>>,
     password: Option<&str>,
     template: &str,
     position: i32,
@@ -97,7 +99,7 @@ pub fn page_numbers(
 }
 
 /// Crops with margins (points, as displayed: left, bottom, right, top).
-pub fn crop(bytes: &[u8], password: Option<&str>, m: [f64; 4], pages: Option<&[usize]>) -> Result<(Vec<u8>, usize), String> {
+pub fn crop<'a>(bytes: impl Into<Cow<'a, [u8]>>, password: Option<&str>, m: [f64; 4], pages: Option<&[usize]>) -> Result<(Vec<u8>, usize), String> {
     let mut doc = open(bytes, password)?;
     let pages = select(&doc, pages)?;
     if !m.iter().all(|v| v.is_finite() && *v >= 0.0) {
@@ -125,7 +127,7 @@ pub fn crop(bytes: &[u8], password: Option<&str>, m: [f64; 4], pages: Option<&[u
 }
 
 /// Flattens annotations (`comments`) and/or form fields on every page; returns how many were merged.
-pub fn flatten(bytes: &[u8], password: Option<&str>, comments: bool, fields: bool) -> Result<(Vec<u8>, usize), String> {
+pub fn flatten<'a>(bytes: impl Into<Cow<'a, [u8]>>, password: Option<&str>, comments: bool, fields: bool) -> Result<(Vec<u8>, usize), String> {
     let mut doc = open(bytes, password)?;
     let pages = select(&doc, None)?;
     let n = pdfcraft_edit::flatten(&mut doc, &pages, comments, fields).map_err(|e| format!("No se pudo aplanar: {e}"))?;
@@ -134,7 +136,7 @@ pub fn flatten(bytes: &[u8], password: Option<&str>, comments: bool, fields: boo
 
 /// Stamps a signature image (PNG with alpha) on one page (0-based). `rect` is the signature's box
 /// as `[left, top, width, height]`, each a fraction of the page as displayed (origin top-left).
-pub fn sign(bytes: &[u8], password: Option<&str>, png: &[u8], page: usize, rect: [f64; 4]) -> Result<(Vec<u8>, usize), String> {
+pub fn sign<'a>(bytes: impl Into<Cow<'a, [u8]>>, password: Option<&str>, png: &[u8], page: usize, rect: [f64; 4]) -> Result<(Vec<u8>, usize), String> {
     let mut doc = open(bytes, password)?;
     let pages = select(&doc, Some(&[page]))?;
     let [l, t, w, h] = rect;

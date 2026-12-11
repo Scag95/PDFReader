@@ -149,7 +149,7 @@ fn pdf_date() -> String {
 }
 
 /// Adds the annotations described by `spec` (see [`parse`]); returns the output and how many.
-pub fn annotate(bytes: &[u8], password: Option<&str>, spec: &str) -> Result<(Vec<u8>, usize), String> {
+pub fn annotate<'a>(bytes: impl Into<std::borrow::Cow<'a, [u8]>>, password: Option<&str>, spec: &str) -> Result<(Vec<u8>, usize), String> {
     let mut doc = open(bytes, password)?;
     let pages = pdfcraft_model::pages(&doc);
     let items = parse(spec, pages.len())?;

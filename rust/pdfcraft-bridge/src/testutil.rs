@@ -41,7 +41,7 @@ pub fn assemble(objs: Vec<Vec<u8>>) -> Vec<u8> {
     out
 }
 
-fn stream(dict: &str, data: &[u8]) -> Vec<u8> {
+pub fn stream(dict: &str, data: &[u8]) -> Vec<u8> {
     let mut o = format!("<< {dict} /Length {} >>\nstream\n", data.len()).into_bytes();
     o.extend_from_slice(data);
     o.extend_from_slice(b"\nendstream");
