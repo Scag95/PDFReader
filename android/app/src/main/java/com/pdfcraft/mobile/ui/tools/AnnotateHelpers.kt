@@ -61,3 +61,7 @@ fun describeAnnot(item: AnnotItem): String = when (item) {
     is AnnotItem.Text -> "Texto «${snippet(item.text)}» · página ${item.page + 1}"
     is AnnotItem.Note -> "Nota «${snippet(item.text)}» · página ${item.page + 1}"
 }
+
+/** Points of a finished freehand stroke to commit as one annotation; null (discard) when cancelled or empty. */
+fun strokeToCommit(points: List<Pair<Float, Float>>, cancelled: Boolean): List<Pair<Float, Float>>? =
+    if (cancelled || points.isEmpty()) null else points

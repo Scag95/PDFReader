@@ -44,4 +44,11 @@ class AnnotateHelpersTest {
         assertEquals("Texto «Hola» · página 1", describeAnnot(AnnotItem.Text(0, AnnotColor.NEGRO, 14f, 0f, 0f, 0.4f, "Hola")))
         assertEquals("Nota «Mira esto de aqu…» · página 3", describeAnnot(AnnotItem.Note(2, AnnotColor.NEGRO, 0f, 0f, "Mira esto de aquí para ver")))
     }
+
+    @Test fun cancelledStrokeIsDiscarded() {
+        val pts = listOf(0.1f to 0.2f, 0.3f to 0.4f)
+        assertEquals(null, strokeToCommit(pts, cancelled = true))
+        assertEquals(null, strokeToCommit(emptyList(), cancelled = false))
+        assertEquals(pts, strokeToCommit(pts, cancelled = false))
+    }
 }

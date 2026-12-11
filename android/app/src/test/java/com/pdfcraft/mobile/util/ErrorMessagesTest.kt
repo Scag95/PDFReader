@@ -87,4 +87,9 @@ class EditarErrorMessagesTest {
         assertEquals("No se pudo guardar el PDF: comprueba el espacio libre", friendlyMessage("Failed saving file to disk: x"))
         assertEquals("No se pudo leer el PDF", friendlyMessage("Cannot read PDF file: nope"))
     }
+
+    @Test fun imageSaveFailureIsNotReportedAsPdf() {
+        assertEquals("No se pudo guardar la imagen: comprueba el espacio libre", friendlyMessage("Failed saving image to disk: No space"))
+        assertEquals("No se pudo guardar la imagen: comprueba el espacio libre", friendlyMessage("Failed saving image /a/b.jpg: x"))
+    }
 }

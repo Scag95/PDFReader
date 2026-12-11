@@ -95,6 +95,13 @@ private class SignSession : PdfPageToolSession() {
     private var page by mutableIntStateOf(0)
     private var rect by mutableStateOf<SignRect?>(null)
 
+    /** Signature bitmap for the placement preview; re-rendered only when a stroke ends, the ink changes or the pad is cleared. */
+    private var sigBitmap by mutableStateOf<Bitmap?>(null)
+
+    private fun refreshSignature() {
+        sigBitmap = renderSignature(strokes.toList(), ink.argb)
+    }
+
     override fun onNewDocument(pageCount: Int) {
         page = pageCount - 1
         rect = null
@@ -106,8 +113,8 @@ private class SignSession : PdfPageToolSession() {
             Text("1. Dibuja tu firma", style = MaterialTheme.typography.titleSmall)
             SignaturePad()
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                ChoiceChips(InkColor.entries.map { it to it.label }, ink) { ink = it }
-                OutlinedButton(onClick = { strokes.clear(); rect = null }, enabled = strokes.isNotEmpty()) { Text("Borrar") }
+                ChoiceChips(InkColor.entries.map { it to it.label }, ink) { ink = it; refreshSignature() }
+                OutlinedButton(onClick = { strokes.clear(); rect = null; refreshSignature() }, enabled = strokes.isNotEmpty()) { Text("Borrar") }
             }
             Text("2. Elige la página", style = MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -134,7 +141,9 @@ private class SignSession : PdfPageToolSession() {
                         onDrag = { change, _ ->
                             change.consume()
                             if (strokes.isNotEmpty()) strokes[strokes.lastIndex] = strokes.last() + change.position
-                        }
+                        },
+                        onDragEnd = { refreshSignature() },
+                        onDragCancel = { refreshSignature() }
                     )
                 }
         ) {
@@ -168,8 +177,7 @@ private class SignSession : PdfPageToolSession() {
                 PdfCraftBridge.renderPage(handle, page, (900f / size.widthPt).coerceIn(0.5f, 3f))
             }
         }
-        val key = strokes.sumOf { it.size } to ink
-        val sig = remember(key) { renderSignature(strokes.toList(), ink.argb) }
+        val sig = sigBitmap
         if (sig == null) {
             Text("Dibuja tu firma para poder colocarla.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             return

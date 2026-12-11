@@ -141,8 +141,8 @@ private class AnnotateSession : PdfPageToolSession() {
                         change.consume()
                         live = live + (pointFraction(change.position.x, box.width.toFloat()) to pointFraction(change.position.y, box.height.toFloat()))
                     },
-                    onDragEnd = { finishStroke() },
-                    onDragCancel = { finishStroke() }
+                    onDragEnd = { finishStroke(cancelled = false) },
+                    onDragCancel = { finishStroke(cancelled = true) }
                 )
             } else {
                 detectTapGestures { p ->
@@ -201,11 +201,11 @@ private class AnnotateSession : PdfPageToolSession() {
         }
     }
 
-    private fun finishStroke() {
-        val pts = live
+    private fun finishStroke(cancelled: Boolean) {
+        val pts = strokeToCommit(live, cancelled)
         live = emptyList()
-        if (pts.isEmpty()) return
-        // Consecutive strokes of the same colour/width on one page stay one annotation (undone together).
+        // Each stroke is its own annotation, so "Deshacer" removes one stroke at a time; a cancelled drag is discarded.
+        if (pts == null) return
         items.add(AnnotItem.Ink(page, color, pen.pt, listOf(pts)))
     }
 
