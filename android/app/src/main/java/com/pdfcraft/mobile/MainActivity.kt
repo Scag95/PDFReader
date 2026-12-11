@@ -31,6 +31,8 @@ import com.pdfcraft.mobile.model.RecentPdfEntry
 import com.pdfcraft.mobile.nativebridge.PdfCraftBridge
 import com.pdfcraft.mobile.ui.AppShell
 import com.pdfcraft.mobile.ui.AppTab
+import com.pdfcraft.mobile.ui.tabAfterBack
+import androidx.activity.viewModels
 import com.pdfcraft.mobile.ui.tools.ToolDef
 import com.pdfcraft.mobile.ui.tools.ToolFlowScreen
 import com.pdfcraft.mobile.ui.tools.ToolRegistry
@@ -51,8 +53,7 @@ class MainActivity : ComponentActivity() {
     private var openDoc by mutableStateOf<OpenPdfDocument?>(null)
     private var recents by mutableStateOf<List<RecentPdfEntry>>(emptyList())
     private var isBusy by mutableStateOf(false)
-    private var tab by mutableStateOf(AppTab.HOME)
-    private var activeTool by mutableStateOf<ToolDef?>(null)
+    private val shell: com.pdfcraft.mobile.ui.ShellViewModel by viewModels()
 
     private var pendingPasswordFile by mutableStateOf<Pair<File, String>?>(null)
     private var exportedFilePrompt by mutableStateOf<Pair<File, String>?>(null)
@@ -77,7 +78,7 @@ class MainActivity : ComponentActivity() {
                     }
                     Toast.makeText(this@MainActivity, "PDF guardado correctamente", Toast.LENGTH_SHORT).show()
                 } catch (e: Exception) {
-                    Toast.makeText(this@MainActivity, "Error al guardar: ${e.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@MainActivity, "Error al guardar: ${com.pdfcraft.mobile.util.friendlyError(e)}", Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -102,28 +103,30 @@ class MainActivity : ComponentActivity() {
                             screen = AppScreen.HOME
                         }
                     }
+                    // System Back from Herramientas/Archivos/Ajustes returns to Inicio; on Inicio it exits.
+                    BackHandler(enabled = screen == AppScreen.HOME && shell.flow == null && tabAfterBack(shell.tab) != null) {
+                        tabAfterBack(shell.tab)?.let { shell.tab = it }
+                    }
                     when (screen) {
                         AppScreen.HOME -> {
-                            val tool = activeTool
-                            val runner = tool?.let { ToolRegistry.runnerFor(it) }
-                            if (tool != null && runner != null) {
+                            val flow = shell.flow
+                            if (flow != null) {
                                 ToolFlowScreen(
-                                    tool = tool,
-                                    runner = runner,
-                                    onBack = { activeTool = null },
+                                    state = flow,
+                                    onBack = { shell.closeTool() },
                                     onOpenOutput = { openOutput(it) }
                                 )
                             } else {
                                 AppShell(
-                                    tab = tab,
-                                    onTabChange = { tab = it },
+                                    tab = shell.tab,
+                                    onTabChange = { shell.tab = it },
                                     recents = recents,
                                     onPickPdf = { pickPdfLauncher.launch(arrayOf("application/pdf")) },
                                     onOpenRecent = { entry -> openLocalPdf(File(entry.filePath), entry.displayName) },
                                     onOpenOutput = { openOutput(it) },
                                     onToolClick = { t ->
                                         if (ToolRegistry.runnerFor(t) != null) {
-                                            activeTool = t
+                                            ToolRegistry.runnerFor(t)?.let { r -> shell.openTool(t, r) }
                                             true
                                         } else false
                                     },
@@ -245,7 +248,7 @@ class MainActivity : ComponentActivity() {
                 openLocalPdf(file, name)
             } catch (e: Exception) {
                 isBusy = false
-                Toast.makeText(this@MainActivity, "Error abriendo archivo: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@MainActivity, "Error abriendo archivo: ${com.pdfcraft.mobile.util.friendlyError(e)}", Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -272,8 +275,9 @@ class MainActivity : ComponentActivity() {
                 recents = PdfFileHelper.loadRecents(this@MainActivity)
                 screen = AppScreen.VIEWER
             } catch (e: Exception) {
-                val msg = e.message ?: "Error desconocido"
-                if (msg.contains("password", ignoreCase = true)) {
+                val raw = e.message.orEmpty()
+                val msg = com.pdfcraft.mobile.util.friendlyError(e)
+                if (raw.contains("password", ignoreCase = true) || raw.contains("encrypt", ignoreCase = true)) {
                     pendingPasswordFile = file to displayName
                 } else {
                     Toast.makeText(this@MainActivity, msg, Toast.LENGTH_LONG).show()
@@ -307,7 +311,7 @@ class MainActivity : ComponentActivity() {
                 val title = if (openAfter) "PDF reorganizado listo" else "Páginas extraídas (${items.size})"
                 exportedFilePrompt = outFile to title
             } catch (e: Exception) {
-                Toast.makeText(this@MainActivity, "Error: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@MainActivity, "Error: ${com.pdfcraft.mobile.util.friendlyError(e)}", Toast.LENGTH_LONG).show()
             } finally {
                 isBusy = false
             }

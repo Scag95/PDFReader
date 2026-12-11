@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pdfcraft.mobile.nativebridge.PdfCraftBridge
 import com.pdfcraft.mobile.util.OutputEntry
+import com.pdfcraft.mobile.util.friendlyMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -105,10 +106,8 @@ private class MergeSession : ToolSession {
         if (sourceInputs != inputs) {
             sourceInputs = inputs
             // Keep state (password, thumbnail, order) of files already in the list; append the new ones.
-            val known = entries.associateBy { it.file.uri }
-            val kept = entries.filter { e -> inputs.any { it.uri == e.file.uri } }
-            entries = if (known.isEmpty()) inputs.map { MergeEntry(it) }
-            else kept + inputs.filter { it.uri !in known }.map { MergeEntry(it) }
+            val byUri = entries.associateBy { it.file.uri }
+            entries = syncEntries(entries.map { it.file }, inputs) { it.uri }.map { byUri[it.uri] ?: MergeEntry(it) }
         }
         // (Re)load page counts for entries that are not resolved yet or got a new password.
         LaunchedEffect(entries.map { Triple(it.file.uri, it.password, it.local == null) }) {
@@ -118,7 +117,7 @@ private class MergeSession : ToolSession {
                     val local = try {
                         e.local ?: ToolRunContext(context) {}.copyToCache(e.file)
                     } catch (ex: Exception) {
-                        return@withContext e.copy(error = ex.message ?: "No se pudo leer el archivo")
+                        return@withContext e.copy(error = friendlyMessage(ex.message))
                     }
                     when (val r = tryOpenPdf(local.absolutePath, e.password)) {
                         is OpenResult.Ok -> {
@@ -181,6 +180,10 @@ private class MergeSession : ToolSession {
         }
     }
 
+    override fun release() { entries.forEach { it.local?.delete() } }
+
+    override fun currentInputs(inputs: List<PickedFile>): List<PickedFile> = entries.map { it.file }
+
     override fun validate(inputs: List<PickedFile>): String? = when {
         entries.size < 2 -> "Selecciona al menos 2 PDF para unir"
         entries.any { it.error != null || it.needsPassword || it.pages == null } -> "Revisa los PDF marcados: no se pueden leer o falta su contraseña"
@@ -189,13 +192,20 @@ private class MergeSession : ToolSession {
 
     override suspend fun run(ctx: ToolRunContext, inputs: List<PickedFile>): List<OutputEntry> {
         val list = entries
-        val paths = list.map { (it.local?.takeIf(File::exists) ?: ctx.copyToCache(it.file)).absolutePath }
+        val extra = ArrayList<File>()
+        val paths = try {
+            list.map { (it.local?.takeIf(File::exists) ?: ctx.copyToCache(it.file).also { f -> extra += f }).absolutePath }
+        } catch (e: Throwable) {
+            extra.forEach { it.delete() }
+            throw e
+        }
         val tmp = ctx.newTempFile("pdf")
         try {
             PdfCraftBridge.merge(paths, list.map { it.password }, tmp.absolutePath)
             return listOf(ctx.saveOutput(tmp, list.first().file.name, "unido"))
         } finally {
             tmp.delete()
+            extra.forEach { it.delete() }
         }
     }
 }
