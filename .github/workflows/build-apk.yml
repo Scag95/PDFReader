@@ -23,15 +23,6 @@ jobs:
           git -C third_party/pdfcraft fetch --depth 1 origin 1c13cd68e97bca1b777a2c3c4c1f345999f141a5
           git -C third_party/pdfcraft checkout FETCH_HEAD
 
-      - name: Install PdfCraft launcher icon for personal APK
-        run: |
-          ICON_SRC="third_party/pdfcraft/assets/app-icon/hicolor/256x256/apps/ai.storyteller.pdfcraft.png"
-          for dir in mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
-            mkdir -p "android/app/src/main/res/$dir"
-            cp "$ICON_SRC" "android/app/src/main/res/$dir/ic_launcher.png"
-            cp "$ICON_SRC" "android/app/src/main/res/$dir/ic_launcher_round.png"
-          done
-
       - name: Setup Rust toolchain (Android arm64)
         uses: dtolnay/rust-toolchain@stable
         with:

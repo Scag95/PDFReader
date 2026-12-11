@@ -1,55 +1,86 @@
-# PDFReader (Android)
+<p align="center">
+  <img src="docs/assets/icon.png" width="112" alt="PDFReader icon">
+</p>
 
-Free, ad-free and tracking-free PDF reader and toolbox for Android (personal use), built with **Kotlin + Jetpack Compose (Material 3)** on top of the **[storytold/pdfcraft](https://github.com/storytold/pdfcraft)** engine compiled from **Rust**. Everything runs on the phone; nothing is uploaded.
+<h1 align="center">PDFReader</h1>
+
+<p align="center">
+  <b>Read, edit and organize your PDFs. No ads, no accounts, nothing leaves your phone.</b><br>
+  Free PDF reader and editor for Android.
+</p>
+
+<p align="center">
+  <a href="https://github.com/Scag95/PDFReader/releases/latest"><img src="https://img.shields.io/github/v/release/Scag95/PDFReader?label=download&color=black" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B-black" alt="Android 8.0+">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-black" alt="License Apache-2.0"></a>
+</p>
+
+<p align="center">
+  English · <a href="README.es.md">Español</a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/home.png" width="22%" alt="Home">
+  <img src="docs/screenshots/reader.png" width="22%" alt="Reader">
+  <img src="docs/screenshots/tools.png" width="22%" alt="Tools">
+  <img src="docs/screenshots/settings-dark.png" width="22%" alt="Settings in dark mode">
+</p>
+
+## Why PDFReader
+
+- **Private by design.** The app has no internet permission. Your documents are processed on your phone and never uploaded.
+- **No ads, no subscriptions, no sign-up.** Every tool is free.
+- **Fast native engine.** PDF processing runs on the [pdfcraft](https://github.com/storytold/pdfcraft) engine, compiled from Rust.
 
 ## Features
 
-**App shell:** Inicio, Herramientas (tool catalog with search and category filters), Archivos (recent files and outputs, sort by date/name, filter PDF/Imágenes) and Ajustes. Arena light and dark theme following the system setting. Tool outputs are saved under `Download/PDFReader`.
+### Reader
+- Smooth continuous scroll or one page at a time, pinch to zoom.
+- Reading modes: **Normal**, **Night** and **Sepia**.
+- Table of contents, bookmarks and page thumbnails.
+- Search, copy text, go to page.
+- Open PDFs straight from Files, WhatsApp, email or any app; share or open with another app.
+- Password-protected PDFs.
 
-**Viewer:** continuous vertical scroll, pinch-to-zoom and double tap, go to page, password-protected PDFs, open directly from Files, WhatsApp or Mail (`ACTION_VIEW`), share via the Android share sheet (`FileProvider`).
+### 22 PDF tools
+| Organize | Convert | Edit | Security |
+|---|---|---|---|
+| Merge PDF | Compress | Watermark | Protect with password |
+| Split | Image to PDF | Page numbers | Unlock |
+| Rotate pages | PDF to image (JPG/PNG) | Crop | Redact (permanent removal) |
+| Delete pages | Extract images | Resize | Edit metadata |
+| Reorder pages | Grayscale | Flatten | |
+| Extract pages | | Sign | |
+| Organize pages | | Annotate | |
 
-**Tools available**
+Open any tool from the reader with the **Edit** button and the current document is already loaded. Results are saved in `Download/PDFReader`.
 
-| Group | Tools |
-|---|---|
-| Organizar | Unir PDF, Dividir, Rotar, Eliminar páginas, Reordenar páginas, Extraer páginas |
-| Convertir | Comprimir, Imagen a PDF, PDF a imagen (JPG/PNG), Extraer imágenes, Escala de grises |
+### Make it yours
+- Light and dark theme, following the system or your choice.
+- 7 color palettes, including Material You dynamic color.
+- Available in English, Spanish, Portuguese (Brazil) and French.
 
-**Coming soon** (shown as "Próximamente" in the catalog): Marca de agua, Numerar páginas, Firmar, Anotar, Recortar, Redimensionar, Aplanar, Proteger, Desbloquear, Censurar, Metadatos; reader modes (Normal/Noche/Sepia), single page, table of contents and bookmarks.
+## Download
 
-## Building locally
+- **GitHub:** get the APK from the [latest release](https://github.com/Scag95/PDFReader/releases/latest) and open it on your phone (allow installing from your browser or file manager when Android asks).
+- **Google Play:** coming soon.
 
-Builds are local only (the GitHub Actions workflow in `.github/workflows/build-apk.yml` is kept but not used for now).
+Requires Android 8.0 or newer.
 
-Requirements: `rustup` targets `aarch64-linux-android` / `x86_64-linux-android`, `cargo-ndk`, Android SDK + NDK (`ANDROID_HOME`, `ANDROID_NDK_ROOT` autodetected under `$ANDROID_HOME/ndk`), JDK 17 and Gradle 8.11.1 (via `mise`: `java@temurin-17`, `gradle@8.11.1`).
+## Privacy
 
-```bash
-./scripts/build-local.sh                # arm64-v8a + x86_64
-./scripts/build-local.sh x86_64         # emulator only
-./scripts/build-local.sh arm64-v8a      # phone only
-```
+PDFReader does not collect, store or share any personal data. It has no internet access, analytics or ads. Read the full [privacy policy](docs/PRIVACY.md).
 
-The script fetches the pinned pdfcraft source into `third_party/pdfcraft`, builds `libpdfcraft_bridge.so` with `cargo-ndk` and then `android/app/build/outputs/apk/release/app-release.apk`.
+## Feedback
 
-Install:
+Found a bug or have an idea? [Open an issue](https://github.com/Scag95/PDFReader/issues).
 
-```bash
-emulator -avd PdfCraft_API35 -gpu host &
-adb -e install -r android/app/build/outputs/apk/release/app-release.apk   # emulator
-adb -d install -r android/app/build/outputs/apk/release/app-release.apk   # USB phone
-```
+## For developers
 
-## Tests
+Build instructions, signing and project layout: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
-```bash
-cd rust/pdfcraft-bridge && cargo test
-cd android && JAVA_HOME=$(mise where java@temurin-17) gradle testReleaseUnitTest -Ppdfcraft.abis=x86_64
-```
+## License
 
-## Project layout
+PDFReader is released under the [Apache License 2.0](LICENSE). It includes the [pdfcraft](https://github.com/storytold/pdfcraft) engine (MIT OR Apache-2.0); see [NOTICE](NOTICE).
 
-- `android/` — Kotlin/Compose app (`ui/` screens and tools, `nativebridge/` JNI bindings, `util/` file helpers).
-- `rust/pdfcraft-bridge/` — JNI bridge over the pdfcraft crates.
-- `scripts/build-local.sh` — local build.
-- `design/` — HTML design artboards (direction "Nativo tonal", Arena palette).
-- `odd/tasks/pdfcraft-libre.md` — feature specification, task list and log.
+Made by ATR.
