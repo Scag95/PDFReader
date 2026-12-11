@@ -3,6 +3,7 @@ package com.pdfcraft.mobile.ui
 import android.graphics.Bitmap
 import android.util.LruCache
 import android.widget.Toast
+import com.pdfcraft.mobile.util.OutputStore
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -127,6 +128,7 @@ import com.pdfcraft.mobile.model.OpenPdfDocument
 import com.pdfcraft.mobile.nativebridge.PdfCraftBridge
 import com.pdfcraft.mobile.nativebridge.PdfPageSize
 import com.pdfcraft.mobile.nativebridge.PdfTextSelection
+import com.pdfcraft.mobile.ui.reader.ReaderMenuSheet
 import com.pdfcraft.mobile.reader.BookmarkStore
 import com.pdfcraft.mobile.reader.OutlineItem
 import com.pdfcraft.mobile.reader.ReaderBookmark
@@ -548,28 +550,6 @@ fun PdfViewerScreen(
                                     IconButton(onClick = { menuOpen = true }) {
                                         Icon(Icons.Default.MoreVert, contentDescription = "Más opciones")
                                     }
-                                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                                        DropdownMenuItem(text = { Text("Índice") }, onClick = { menuOpen = false; showOutline = true })
-                                        DropdownMenuItem(text = { Text("Marcadores") }, onClick = { menuOpen = false; showBookmarks = true })
-                                        DropdownMenuItem(text = { Text("Miniaturas") }, onClick = { menuOpen = false; showThumbs = true })
-                                        DropdownMenuItem(text = { Text("Ir a página") }, onClick = { menuOpen = false; showJumpDialog = true })
-                                        HorizontalDivider()
-                                        for (m in ReadingMode.values()) {
-                                            DropdownMenuItem(
-                                                text = { Text((if (m == mode) "✓ " else "    ") + m.label) },
-                                                onClick = { menuOpen = false; reader.chooseMode(m) }
-                                            )
-                                        }
-                                        HorizontalDivider()
-                                        for (l in ReaderLayout.values()) {
-                                            DropdownMenuItem(
-                                                text = { Text((if (l == layout) "✓ " else "    ") + l.label) },
-                                                onClick = { menuOpen = false; reader.chooseLayout(l) }
-                                            )
-                                        }
-                                        HorizontalDivider()
-                                        DropdownMenuItem(text = { Text("Abrir con…") }, onClick = { menuOpen = false; onOpenWith() })
-                                    }
                                 }
                             }
                         }
@@ -743,6 +723,43 @@ fun PdfViewerScreen(
                 }
             }
         }
+    }
+
+    if (menuOpen) {
+        ReaderMenuSheet(
+            file = document.file,
+            fileName = document.displayName,
+            pageCount = pageCount,
+            mode = mode,
+            layout = layout,
+            bookmarkCount = bookmarks.size,
+            onDismiss = { menuOpen = false },
+            onChooseMode = { reader.chooseMode(it) },
+            onChooseLayout = { reader.chooseLayout(it) },
+            onThumbnails = { menuOpen = false; showThumbs = true },
+            onOutline = { menuOpen = false; showOutline = true },
+            onBookmarks = { menuOpen = false; showBookmarks = true },
+            onGoToPage = { menuOpen = false; showJumpDialog = true },
+            onShare = { menuOpen = false; onShare() },
+            onOpenWith = { menuOpen = false; onOpenWith() },
+            onDownload = {
+                menuOpen = false
+                // Descargar: a copy straight into Download/PdfCraft (the top-bar Guardar keeps "Guardar como").
+                scope.launch {
+                    val msg = try {
+                        val entry = withContext(Dispatchers.IO) {
+                            OutputStore.save(context, document.file, document.displayName, "copia")
+                        }
+                        "Guardado en ${OutputStore.DISPLAY_LOCATION}: ${entry.name}"
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        "No se pudo guardar la copia"
+                    }
+                    Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                }
+            }
+        )
     }
 
     if (showJumpDialog) {
