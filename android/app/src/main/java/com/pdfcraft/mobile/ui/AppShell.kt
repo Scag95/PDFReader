@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.pdfcraft.mobile.model.RecentPdfEntry
+import com.pdfcraft.mobile.settings.ThemeMode
 import com.pdfcraft.mobile.ui.tools.ToolDef
 import com.pdfcraft.mobile.util.OutputEntry
 import kotlinx.coroutines.launch
@@ -47,7 +48,9 @@ fun AppShell(
     onOpenRecent: (RecentPdfEntry) -> Unit,
     onOpenOutput: (OutputEntry) -> Unit,
     onToolClick: (ToolDef) -> Boolean,
-    onRecentsChanged: () -> Unit
+    onRecentsChanged: () -> Unit,
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    onThemeModeChange: (ThemeMode) -> Unit = {}
 ) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -93,7 +96,7 @@ fun AppShell(
                 AppTab.HOME -> HomeScreen(recents, onOpenRecent, handleTool, onSeeAllTools = { onTabChange(AppTab.TOOLS) })
                 AppTab.TOOLS -> ToolsScreen(handleTool)
                 AppTab.FILES -> FilesScreen(recents, onOpenRecent, onOpenOutput, onRecentsChanged)
-                AppTab.SETTINGS -> SettingsScreen()
+                AppTab.SETTINGS -> SettingsScreen(themeMode, onThemeModeChange)
             }
         }
     }

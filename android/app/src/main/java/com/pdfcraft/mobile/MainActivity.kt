@@ -31,6 +31,12 @@ import com.pdfcraft.mobile.model.PageOrganizeItem
 import com.pdfcraft.mobile.model.RecentPdfEntry
 import com.pdfcraft.mobile.nativebridge.PdfCraftBridge
 import com.pdfcraft.mobile.reader.ReaderViewModel
+import com.pdfcraft.mobile.settings.ThemeMode
+import com.pdfcraft.mobile.settings.ThemeStore
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
+import androidx.activity.SystemBarStyle
+import android.graphics.Color
 import com.pdfcraft.mobile.ui.AppShell
 import com.pdfcraft.mobile.ui.AppTab
 import com.pdfcraft.mobile.ui.tabAfterBack
@@ -49,6 +55,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
+private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
+private val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+
 class MainActivity : ComponentActivity() {
 
     // Screen + open document live in the ViewModel so they survive Activity recreation (theme change).
@@ -59,6 +68,7 @@ class MainActivity : ComponentActivity() {
     private val openDoc: OpenPdfDocument? get() = reader.openDoc
     private var recents by mutableStateOf<List<RecentPdfEntry>>(emptyList())
     private var isBusy by mutableStateOf(false)
+    private var themeMode by mutableStateOf(ThemeMode.SYSTEM)
     private val shell: com.pdfcraft.mobile.ui.ShellViewModel by viewModels()
 
     private var pendingPasswordFile by mutableStateOf<Pair<File, String>?>(null)
@@ -94,11 +104,21 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         recents = PdfFileHelper.loadRecents(this)
+        themeMode = ThemeStore.load(this)
         // Only on a fresh start: a recreation must not reopen the VIEW intent's document.
         if (savedInstanceState == null) handleIncomingIntent(intent)
 
         setContent {
-            PdfCraftTheme {
+            val darkTheme = themeMode.isDark(isSystemInDarkTheme())
+            // System bar icons follow the app theme, not the system one (Oscuro forced on a light system).
+            DisposableEffect(darkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme },
+                    navigationBarStyle = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { darkTheme }
+                )
+                onDispose {}
+            }
+            PdfCraftTheme(darkTheme = darkTheme) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     val doc = openDoc
                     // System Back: Organize -> viewer, viewer -> the tab it was opened from (`tab` is kept).
@@ -137,7 +157,9 @@ class MainActivity : ComponentActivity() {
                                             true
                                         } else false
                                     },
-                                    onRecentsChanged = { recents = PdfFileHelper.loadRecents(this@MainActivity) }
+                                    onRecentsChanged = { recents = PdfFileHelper.loadRecents(this@MainActivity) },
+                                    themeMode = themeMode,
+                                    onThemeModeChange = { themeMode = it; ThemeStore.save(this@MainActivity, it) }
                                 )
                             }
                         }
