@@ -13,7 +13,7 @@
     <string name="chooser_share">Compartir</string>
     <string name="chooser_share_pdf">Compartir PDF</string>
     <string name="no_app_to_open">No hay ninguna app para abrir este archivo</string>
-    <string name="save_location">Descargas/PdfCraft</string>
+    <string name="save_location">Descargas/PDFReader</string>
     <string name="default_file_base">documento</string>
     <string name="default_file_name">documento.pdf</string>
     <string name="err_generic">Ha ocurrido un error inesperado al procesar el archivo</string>
@@ -189,7 +189,7 @@
     <string name="files_delete_title">Eliminar archivo</string>
     <string name="files_delete_confirm">¿Eliminar \"%1$s\"? Esta acción no se puede deshacer.</string>
     <string name="files_delete_failed">No se pudo eliminar el archivo</string>
-    <string name="settings_subtitle">Personaliza tu experiencia en PdfCraft</string>
+    <string name="settings_subtitle">Personaliza tu experiencia en PDFReader</string>
     <string name="settings_tagline">Sin anuncios · todo en tu teléfono</string>
     <string name="settings_appearance">Apariencia</string>
     <string name="settings_theme">Tema</string>

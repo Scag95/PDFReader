@@ -81,7 +81,7 @@ private data class FileItem(
 private enum class TypeFilter(@StringRes val labelRes: Int) { ALL(R.string.files_filter_all), PDF(R.string.file_kind_pdf), IMAGES(R.string.files_filter_images) }
 private enum class SortBy(@StringRes val labelRes: Int) { DATE(R.string.files_sort_date), NAME(R.string.files_sort_name) }
 
-/** Archivos: tool outputs (Download/PdfCraft) plus recently opened PDFs. */
+/** Archivos: tool outputs (Download/PDFReader) plus recently opened PDFs. */
 @Composable
 fun FilesScreen(
     recents: List<RecentPdfEntry>,

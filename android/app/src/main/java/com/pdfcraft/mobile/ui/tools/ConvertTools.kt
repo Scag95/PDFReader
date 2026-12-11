@@ -125,7 +125,7 @@ private class PdfToImageSession : PdfPageToolSession() {
         sel.error?.let { userError(it) }
         val sizes = PdfCraftBridge.pageSizes(handle)
         val ext = if (png) "png" else "jpg"
-        // Pages are encoded to temp files; nothing reaches Download/PdfCraft unless every page succeeded.
+        // Pages are encoded to temp files; nothing reaches Download/PDFReader unless every page succeeded.
         val staged = ArrayList<StagedOutput>()
         try {
             renderAll(ctx, handle, sizes, sel.pages, ext, baseName, staged)

@@ -766,7 +766,7 @@ fun PdfViewerScreen(
             onOpenWith = { menuOpen = false; onOpenWith() },
             onDownload = {
                 menuOpen = false
-                // Descargar: a copy straight into Download/PdfCraft (the top-bar Guardar keeps "Guardar como").
+                // Descargar: a copy straight into Download/PDFReader (the top-bar Guardar keeps "Guardar como").
                 scope.launch {
                     val msg = try {
                         val entry = withContext(Dispatchers.IO) {

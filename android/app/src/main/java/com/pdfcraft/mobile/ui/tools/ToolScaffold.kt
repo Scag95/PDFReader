@@ -167,7 +167,7 @@ class ToolRunContext(val context: Context, private val onProgress: (Float?) -> U
         mapOrCleanup(files.withIndex().toList(), { (i, f) -> onEach(i); copyToCache(f) }) { it.delete() }
 
     /**
-     * Publishes all [staged] files to Download/PdfCraft only when every one succeeds; if publishing
+     * Publishes all [staged] files to Download/PDFReader only when every one succeeds; if publishing
      * fails midway, outputs already published are deleted. Staged files are not deleted here.
      */
     fun publishAll(staged: List<StagedOutput>, onEach: (Int) -> Unit = {}): List<OutputEntry> =
@@ -179,7 +179,7 @@ class ToolRunContext(val context: Context, private val onProgress: (Float?) -> U
     fun newTempFile(extension: String = "pdf"): File =
         File(File(context.cacheDir, "tool_tmp").apply { mkdirs() }, "${System.nanoTime()}.$extension")
 
-    /** Stores [source] in Download/PdfCraft as `<base>_<suffix>.<extension>` and returns the entry. */
+    /** Stores [source] in Download/PDFReader as `<base>_<suffix>.<extension>` and returns the entry. */
     fun saveOutput(source: File, baseName: String, suffix: String, extension: String = "pdf"): OutputEntry =
         OutputStore.save(context, source, baseName, suffix, extension)
 }

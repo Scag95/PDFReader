@@ -61,14 +61,14 @@ class TranslationsTest {
     }
 
     @Test fun saveFolderLabelFollowsTheLanguage() {
-        assertEquals("Descargas/PdfCraft", OutputStore.displayLocation(TestStrings.es))
-        assertEquals("Downloads/PdfCraft", OutputStore.displayLocation(TestStrings.en))
-        assertEquals("Downloads/PdfCraft", OutputStore.displayLocation(TestStrings.pt))
-        assertEquals("Téléchargements/PdfCraft", OutputStore.displayLocation(TestStrings.fr))
+        assertEquals("Descargas/PDFReader", OutputStore.displayLocation(TestStrings.es))
+        assertEquals("Downloads/PDFReader", OutputStore.displayLocation(TestStrings.en))
+        assertEquals("Downloads/PDFReader", OutputStore.displayLocation(TestStrings.pt))
+        assertEquals("Téléchargements/PDFReader", OutputStore.displayLocation(TestStrings.fr))
     }
 
     @Test fun physicalSaveFolderIsUnchanged() {
-        assertEquals("PdfCraft", OutputStore.FOLDER)
+        assertEquals("PDFReader", OutputStore.FOLDER)
     }
 
     @Test fun numbersUseTheDecimalSeparatorOfTheLanguage() {

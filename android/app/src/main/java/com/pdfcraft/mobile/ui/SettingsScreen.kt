@@ -262,10 +262,11 @@ private fun AppHeaderCard() {
             .background(MaterialTheme.colorScheme.primaryContainer).padding(20.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Image(
-            painterResource(R.mipmap.ic_launcher), contentDescription = null,
-            modifier = Modifier.size(56.dp).clip(RoundedCornerShape(14.dp))
-        )
+        // The launcher icon is an adaptive XML icon, which painterResource cannot load: draw its layers.
+        Box(Modifier.size(56.dp).clip(RoundedCornerShape(14.dp))) {
+            Image(painterResource(R.drawable.ic_launcher_background), contentDescription = null, modifier = Modifier.matchParentSize())
+            Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.matchParentSize())
+        }
         Spacer(Modifier.width(16.dp))
         Column {
             Text(

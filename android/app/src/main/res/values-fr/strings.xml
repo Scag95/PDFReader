@@ -13,7 +13,7 @@
     <string name="chooser_share">Partager</string>
     <string name="chooser_share_pdf">Partager le PDF</string>
     <string name="no_app_to_open">Aucune appli ne peut ouvrir ce fichier</string>
-    <string name="save_location">Téléchargements/PdfCraft</string>
+    <string name="save_location">Téléchargements/PDFReader</string>
     <string name="default_file_base">document</string>
     <string name="default_file_name">document.pdf</string>
     <string name="err_generic">Une erreur inattendue s’est produite pendant le traitement du fichier</string>
@@ -189,7 +189,7 @@
     <string name="files_delete_title">Supprimer le fichier</string>
     <string name="files_delete_confirm">Supprimer « %1$s » ? Cette action est irréversible.</string>
     <string name="files_delete_failed">Impossible de supprimer le fichier</string>
-    <string name="settings_subtitle">Personnalisez votre expérience PdfCraft</string>
+    <string name="settings_subtitle">Personnalisez votre expérience PDFReader</string>
     <string name="settings_tagline">Sans publicité · tout reste sur votre téléphone</string>
     <string name="settings_appearance">Apparence</string>
     <string name="settings_theme">Thème</string>

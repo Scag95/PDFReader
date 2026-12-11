@@ -26,11 +26,11 @@ data class OutputEntry(
 /**
  * Persists tool outputs.
  *
- * - API 29+: `Download/PdfCraft` via MediaStore.Downloads (no permission needed).
- * - API 26-28: app-specific external dir `Android/data/<pkg>/files/PdfCraft` (no permission needed).
+ * - API 29+: `Download/PDFReader` via MediaStore.Downloads (no permission needed).
+ * - API 26-28: app-specific external dir `Android/data/<pkg>/files/PDFReader` (no permission needed).
  */
 object OutputStore {
-    const val FOLDER = "PdfCraft"
+    const val FOLDER = "PDFReader"
     /** Name of the save folder as shown to the user (translated; the physical folder is always Download/[FOLDER]). */
     fun displayLocation(strings: Strings = AppText): String = strings.get(R.string.save_location)
 

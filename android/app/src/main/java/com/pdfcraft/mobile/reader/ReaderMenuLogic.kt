@@ -33,7 +33,7 @@ fun metadataValue(raw: String?, key: String): String? {
 
 /**
  * Where the open file lives, for the properties dialog: the folder relative to shared storage
- * ("Download/PdfCraft"), "Copia privada de la app" for the app's own copies of picked files
+ * ("Download/PDFReader"), "Copia privada de la app" for the app's own copies of picked files
  * (their internal path means nothing to the user), or the absolute folder otherwise.
  */
 fun locationLabel(path: String, appDirs: List<String>, externalRoot: String?, strings: Strings = AppText): String {
