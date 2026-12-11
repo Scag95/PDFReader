@@ -57,7 +57,9 @@ fun AppShell(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     onThemeModeChange: (ThemeMode) -> Unit = {},
     language: AppLanguage = AppLanguage.SYSTEM,
-    onLanguageChange: (AppLanguage) -> Unit = {}
+    onLanguageChange: (AppLanguage) -> Unit = {},
+    palette: com.pdfcraft.mobile.settings.AppPalette = com.pdfcraft.mobile.settings.AppPalette.DEFAULT,
+    onPaletteChange: (com.pdfcraft.mobile.settings.AppPalette) -> Unit = {}
 ) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -103,7 +105,7 @@ fun AppShell(
                 AppTab.HOME -> HomeScreen(recents, onOpenRecent, handleTool, onSeeAllTools = { onTabChange(AppTab.TOOLS) })
                 AppTab.TOOLS -> ToolsScreen(handleTool)
                 AppTab.FILES -> FilesScreen(recents, onOpenRecent, onOpenOutput, onRecentsChanged)
-                AppTab.SETTINGS -> SettingsScreen(themeMode, onThemeModeChange, language, onLanguageChange)
+                AppTab.SETTINGS -> SettingsScreen(themeMode, onThemeModeChange, language, onLanguageChange, palette, onPaletteChange)
             }
         }
     }

@@ -36,6 +36,8 @@ import com.pdfcraft.mobile.nativebridge.PdfCraftBridge
 import com.pdfcraft.mobile.reader.ReaderViewModel
 import com.pdfcraft.mobile.settings.AppLanguage
 import com.pdfcraft.mobile.settings.LanguageStore
+import com.pdfcraft.mobile.settings.AppPalette
+import com.pdfcraft.mobile.settings.PaletteStore
 import com.pdfcraft.mobile.settings.ThemeMode
 import com.pdfcraft.mobile.settings.ThemeStore
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -77,6 +79,7 @@ class MainActivity : ComponentActivity() {
     private var recents by mutableStateOf<List<RecentPdfEntry>>(emptyList())
     private var isBusy by mutableStateOf(false)
     private var themeMode by mutableStateOf(ThemeMode.SYSTEM)
+    private var palette by mutableStateOf(AppPalette.DEFAULT)
     private var language by mutableStateOf(AppLanguage.SYSTEM)
     private val shell: com.pdfcraft.mobile.ui.ShellViewModel by viewModels()
 
@@ -121,6 +124,7 @@ class MainActivity : ComponentActivity() {
         recents = PdfFileHelper.loadRecents(this)
         themeMode = ThemeStore.load(this)
         language = LanguageStore.load(this)
+        palette = PaletteStore.load(this)
         // Only on a fresh start: a recreation must not reopen the VIEW intent's document.
         if (savedInstanceState == null) handleIncomingIntent(intent)
 
@@ -134,7 +138,7 @@ class MainActivity : ComponentActivity() {
                 )
                 onDispose {}
             }
-            PdfCraftTheme(darkTheme = darkTheme) {
+            PdfCraftTheme(darkTheme = darkTheme, palette = palette) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     val doc = openDoc
                     // System Back: Organize -> viewer, viewer -> the tab it was opened from (`tab` is kept).
@@ -177,7 +181,9 @@ class MainActivity : ComponentActivity() {
                                     themeMode = themeMode,
                                     onThemeModeChange = { themeMode = it; ThemeStore.save(this@MainActivity, it) },
                                     language = language,
-                                    onLanguageChange = { language = it; LanguageStore.set(this@MainActivity, it) }
+                                    onLanguageChange = { language = it; LanguageStore.set(this@MainActivity, it) },
+                                    palette = palette,
+                                    onPaletteChange = { palette = it; PaletteStore.save(this@MainActivity, it) }
                                 )
                             }
                         }

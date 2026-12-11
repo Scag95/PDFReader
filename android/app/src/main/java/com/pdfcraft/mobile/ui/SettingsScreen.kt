@@ -1,6 +1,18 @@
 package com.pdfcraft.mobile.ui
 
+import android.os.Build
 import android.widget.Toast
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import com.pdfcraft.mobile.settings.AppPalette
+import com.pdfcraft.mobile.ui.theme.appColorScheme
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -69,7 +81,9 @@ fun SettingsScreen(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     onThemeModeChange: (ThemeMode) -> Unit = {},
     language: AppLanguage = AppLanguage.SYSTEM,
-    onLanguageChange: (AppLanguage) -> Unit = {}
+    onLanguageChange: (AppLanguage) -> Unit = {},
+    palette: AppPalette = AppPalette.DEFAULT,
+    onPaletteChange: (AppPalette) -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -111,6 +125,28 @@ fun SettingsScreen(
                     ThemeMode.entries.forEach { mode ->
                         ThemeChoice(stringResource(mode.labelRes), mode == themeMode, Modifier.weight(1f)) { onThemeModeChange(mode) }
                     }
+                }
+                Spacer(Modifier.height(16.dp))
+                Text(stringResource(R.string.settings_palette), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    stringResource(R.string.settings_palette_hint), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(10.dp))
+                val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppPalette.entries.forEach { pal ->
+                        val scheme = appColorScheme(context, pal, dark)
+                        PaletteChip(stringResource(pal.labelRes), scheme.primary, scheme.primaryContainer, pal == palette) { onPaletteChange(pal) }
+                    }
+                }
+                if (!AppPalette.isDynamicSupported(Build.VERSION.SDK_INT)) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        stringResource(R.string.settings_palette_dynamic_note), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 Spacer(Modifier.height(16.dp))
                 Text(stringResource(R.string.settings_language), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
@@ -214,6 +250,26 @@ private fun AppHeaderCard() {
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
         }
+    }
+}
+
+/** Selectable swatch chip: primary + container colour dots and the palette name. */
+@Composable
+private fun PaletteChip(label: String, primary: Color, container: Color, selected: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        Modifier.clip(shape)
+            .background(if (selected) scheme.secondaryContainer else scheme.surfaceContainerHighest)
+            .border(if (selected) 2.dp else 1.dp, if (selected) scheme.primary else scheme.outlineVariant, shape)
+            .semantics { this.selected = selected; role = Role.RadioButton }
+            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(20.dp).clip(CircleShape).background(primary).border(1.dp, scheme.outlineVariant, CircleShape))
+        Box(Modifier.offset(x = (-6).dp).size(20.dp).clip(CircleShape).background(container).border(1.dp, scheme.outlineVariant, CircleShape))
+        Spacer(Modifier.width(2.dp))
+        Text(label, color = scheme.onSurface, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
     }
 }
 

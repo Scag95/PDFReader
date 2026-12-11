@@ -195,6 +195,16 @@
     <string name="theme_system">Sistema</string>
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Escuro</string>
+    <string name="settings_palette">Paleta</string>
+    <string name="settings_palette_hint">Aplica na hora, no claro e no escuro</string>
+    <string name="settings_palette_dynamic_note">A cor dinâmica exige Android 12 ou superior; neste dispositivo é usada a Arena.</string>
+    <string name="palette_arena">Arena</string>
+    <string name="palette_salvia">Sálvia</string>
+    <string name="palette_azul_niebla">Azul névoa</string>
+    <string name="palette_arcilla">Argila</string>
+    <string name="palette_mora">Amora</string>
+    <string name="palette_grafito_turquesa">Grafite turquesa</string>
+    <string name="palette_dynamic">Cor dinâmica</string>
     <string name="settings_language">Idioma</string>
     <string name="settings_language_hint">Aplica-se na hora; Sistema segue o idioma do celular</string>
     <string name="language_system">Sistema</string>
