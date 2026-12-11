@@ -91,6 +91,8 @@
     <string name="bridge_mark_zone">Could not mark the area</string>
     <string name="bridge_metadata_clear">Could not erase the metadata</string>
     <string name="bridge_metadata_name">The metadata name isn’t valid</string>
+    <string name="bridge_metadata_invalid">The metadata isn’t valid</string>
+    <string name="bridge_redact_zones_read">Could not read the areas to redact</string>
     <string name="bridge_metadata_set">Could not save a metadata field</string>
     <string name="bridge_random">Could not get secure randomness from the system</string>
     <string name="bridge_page_number_invalid">The page number isn’t valid</string>

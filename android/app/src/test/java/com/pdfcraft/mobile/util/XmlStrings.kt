@@ -48,8 +48,14 @@ class XmlStrings(valuesDir: String, override val locale: Locale) : Strings {
 
     override fun plural(id: Int, count: Int, vararg args: Any): String {
         val items = plurals.getValue(nameOf(R.plurals::class.java, id))
-        val template = if (count == 1) items["one"] ?: items.getValue("other") else items.getValue("other")
+        val template = if (isOne(count)) items["one"] ?: items.getValue("other") else items.getValue("other")
         return String.format(locale, template, *args)
+    }
+
+    // CLDR integer rule for "one": fr and pt (incl. pt-BR) use i = 0..1; en and es use n = 1.
+    private fun isOne(count: Int): Boolean = when (locale.language) {
+        "fr", "pt" -> count == 0 || count == 1
+        else -> count == 1
     }
 }
 

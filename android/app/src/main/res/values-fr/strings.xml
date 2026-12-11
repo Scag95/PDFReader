@@ -79,6 +79,8 @@
     <string name="bridge_mark_zone">Impossible de marquer la zone</string>
     <string name="bridge_metadata_clear">Impossible d’effacer les métadonnées</string>
     <string name="bridge_metadata_name">Le nom de la métadonnée n’est pas valide</string>
+    <string name="bridge_metadata_invalid">Les métadonnées ne sont pas valides</string>
+    <string name="bridge_redact_zones_read">Impossible de lire les zones à caviarder</string>
     <string name="bridge_metadata_set">Impossible d’enregistrer une métadonnée</string>
     <string name="bridge_random">Impossible d’obtenir un aléa sécurisé du système</string>
     <string name="bridge_page_number_invalid">Le numéro de page n’est pas valide</string>

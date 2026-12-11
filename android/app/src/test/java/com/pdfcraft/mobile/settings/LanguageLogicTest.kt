@@ -3,6 +3,7 @@ package com.pdfcraft.mobile.settings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.util.Locale
 
 class LanguageLogicTest {
     @Test fun storedValuesParse() {
@@ -57,5 +58,39 @@ class LanguageLogicTest {
 
     @Test fun systemHasNoForcedTag() {
         assertNull(AppLanguage.SYSTEM.tag)
+    }
+
+    // API 26-32 (R3-004/R4-001): a forced language sets the process default; Sistema restores the system one.
+    @Test fun forcedLanguageBecomesTheDefaultLocale() {
+        val system = Locale.forLanguageTag("de-DE")
+        assertEquals(Locale.forLanguageTag("fr"), defaultLocaleFor(AppLanguage.FRENCH, system))
+        assertEquals(Locale.forLanguageTag("pt-BR"), defaultLocaleFor(AppLanguage.PORTUGUESE_BR, system))
+    }
+
+    @Test fun systemRestoresTheOriginalSystemLocale() {
+        val system = Locale.forLanguageTag("de-DE")
+        Locale.setDefault(Locale.FRENCH) // left over by an earlier forced choice
+        try {
+            assertEquals(system, defaultLocaleFor(AppLanguage.SYSTEM, system))
+        } finally {
+            Locale.setDefault(Locale.ENGLISH)
+        }
+    }
+
+    // LanguageStore.load parsing without Android.
+    @Test fun api33UsesTheFirstApplicationLocale() {
+        assertEquals(AppLanguage.FRENCH, LanguageStore.languageFrom(33, "fr-FR", "es"))
+        assertEquals(AppLanguage.PORTUGUESE_BR, LanguageStore.languageFrom(34, "pt-BR", null))
+        assertEquals(AppLanguage.SYSTEM, LanguageStore.languageFrom(33, null, "es"))
+        assertEquals(AppLanguage.SYSTEM, LanguageStore.languageFrom(33, "", "fr"))
+        assertEquals(AppLanguage.SYSTEM, LanguageStore.languageFrom(35, "de-DE", "fr"))
+    }
+
+    @Test fun olderApisUseTheStoredValue() {
+        assertEquals(AppLanguage.SPANISH, LanguageStore.languageFrom(26, "fr", "es"))
+        assertEquals(AppLanguage.PORTUGUESE_BR, LanguageStore.languageFrom(32, null, "pt-BR"))
+        assertEquals(AppLanguage.SYSTEM, LanguageStore.languageFrom(30, null, null))
+        assertEquals(AppLanguage.SYSTEM, LanguageStore.languageFrom(30, null, "system"))
+        assertEquals(AppLanguage.SYSTEM, LanguageStore.languageFrom(30, null, "xx"))
     }
 }

@@ -40,6 +40,14 @@ fun resolveLanguageTag(language: AppLanguage, systemLanguage: String?): String {
 }
 
 /**
+ * Process default locale for [language] on API 26-32: the forced language, else [systemLocale]
+ * (the system's own locale, read from the unwrapped base configuration) so switching back to
+ * Sistema undoes an earlier forced Locale.setDefault.
+ */
+fun defaultLocaleFor(language: AppLanguage, systemLocale: Locale): Locale =
+    language.tag?.let { Locale.forLanguageTag(it) } ?: systemLocale
+
+/**
  * Persists the language and applies it. API 33+: the platform's per-app locale (LocaleManager,
  * declared in res/xml/locales_config.xml) which also recreates the Activity. API 26-32: stored in
  * SharedPreferences, applied by [wrap] in MainActivity.attachBaseContext, followed by recreate().
@@ -51,10 +59,21 @@ object LanguageStore {
     fun load(context: Context): AppLanguage {
         if (Build.VERSION.SDK_INT >= 33) {
             val locales = context.getSystemService(LocaleManager::class.java).applicationLocales
-            return if (locales.isEmpty) AppLanguage.SYSTEM else AppLanguage.fromLocaleTag(locales[0].toLanguageTag())
+            return languageFrom(Build.VERSION.SDK_INT, if (locales.isEmpty) null else locales[0].toLanguageTag(), null)
         }
-        return AppLanguage.fromStored(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null))
+        return languageFrom(Build.VERSION.SDK_INT, null, context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null))
     }
+
+    /**
+     * Pure part of [load]: API 33+ reads the first per-app locale tag (null when none is set),
+     * older APIs the persisted value.
+     */
+    fun languageFrom(sdk: Int, applicationLocaleTag: String?, stored: String?): AppLanguage =
+        if (sdk >= 33) {
+            if (applicationLocaleTag.isNullOrEmpty()) AppLanguage.SYSTEM else AppLanguage.fromLocaleTag(applicationLocaleTag)
+        } else {
+            AppLanguage.fromStored(stored)
+        }
 
     fun set(activity: Activity, language: AppLanguage) {
         activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, language.stored).apply()
@@ -69,9 +88,11 @@ object LanguageStore {
     /** API 26-32: base context carrying the stored language (unchanged for System and on API 33+). */
     fun wrap(base: Context): Context {
         if (Build.VERSION.SDK_INT >= 33) return base
-        val tag = load(base).tag ?: return base
-        val locale = Locale.forLanguageTag(tag)
+        val language = load(base)
+        // The base context is not wrapped yet: its configuration carries the system locale.
+        val locale = defaultLocaleFor(language, base.resources.configuration.locales[0])
         Locale.setDefault(locale)
+        if (language.tag == null) return base
         val config = Configuration(base.resources.configuration)
         config.setLocales(LocaleList(locale))
         return base.createConfigurationContext(config)

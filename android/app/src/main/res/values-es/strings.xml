@@ -79,6 +79,8 @@
     <string name="bridge_mark_zone">No se pudo marcar la zona</string>
     <string name="bridge_metadata_clear">No se pudieron borrar los metadatos</string>
     <string name="bridge_metadata_name">El nombre del metadato no es válido</string>
+    <string name="bridge_metadata_invalid">Los metadatos no son válidos</string>
+    <string name="bridge_redact_zones_read">No se pudo leer las zonas a censurar</string>
     <string name="bridge_metadata_set">No se pudo guardar el metadato</string>
     <string name="bridge_random">No se pudo obtener aleatoriedad segura del sistema</string>
     <string name="bridge_page_number_invalid">El número de página no es válido</string>

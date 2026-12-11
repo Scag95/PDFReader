@@ -89,6 +89,8 @@ private val BRIDGE_RULES: List<BridgeRule> = listOf(
     simple("La página no existe", R.string.bridge_page_gone),
     simple("Escribe una contraseña para proteger el PDF", R.string.bridge_protect_password),
     simple("Las zonas a censurar no son válidas", R.string.bridge_redact_zones),
+    simple("No se pudo leer las zonas a censurar", R.string.bridge_redact_zones_read),
+    simple("Los metadatos no son válidos", R.string.bridge_metadata_invalid),
     simple("No se pudo marcar la zona", R.string.bridge_mark_zone),
     simple("No se pudieron borrar los metadatos", R.string.bridge_metadata_clear),
     simple("El nombre del metadato no es válido", R.string.bridge_metadata_name),
