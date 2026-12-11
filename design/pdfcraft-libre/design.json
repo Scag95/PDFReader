@@ -85,6 +85,13 @@
       "tradeoff": "Fiel al logo de ATR Coaching y dice el nombre; el texto no se lee en tamaños chicos del ícono",
       "width": 1564,
       "height": 1500
+    },
+    {
+      "file": "13-logo-propio.html",
+      "title": "PDFReader · logo propio (Hoja rota, Libro abierto, Anillo de lectura)",
+      "tradeoff": "Sin el triángulo de ATR, mismo estilo de contorno grueso con huecos + «PDF / READER»: Hoja rota es la más literal de «documento» y lleva el texto dentro; Libro abierto es la que más dice «leer» y su logo es horizontal (mejor en cabeceras, peor en formatos cuadrados); Anillo de lectura es la más emblemática y llena bien el círculo, pero el documento del ícono queda chico a 48 px",
+      "width": 1564,
+      "height": 5200
     }
   ]
 }
