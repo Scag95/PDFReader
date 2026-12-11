@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D · Nativo tonal — 3 paletas nuevas (claro y oscuro)</title>
+<style>
+:root{--sans:"Google Sans",Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#d9d6d2;font-family:var(--sans);color:#222}
+h1{margin:0;padding:24px 28px 0;font-size:24px}
+.intro{margin:4px 28px 0;font-size:14px;color:#444;max-width:900px}
+.wrap{padding:20px 28px 40px;display:flex;flex-direction:column;gap:36px}
+.ph{background:#fff;border-radius:16px;padding:14px 18px;margin-bottom:14px}
+.ph h2{margin:0;font-size:22px}.ph p{margin:2px 0 0;font-size:14px;color:#444}
+.modes2{display:flex;gap:32px}
+.mode{background:var(--bg);color:var(--text);border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.ml{margin:0 4px;font-size:15px;font-weight:700}
+.pair{display:flex;gap:16px}
+.tk{background:var(--s1);border-radius:16px;padding:12px 14px}
+.tk h3{margin:0 0 8px;font-size:13px}
+.sws{display:flex;gap:8px;flex-wrap:wrap}
+.sw{display:flex;flex-direction:column;align-items:center;font:10.5px ui-monospace,Menlo,monospace;color:var(--text);text-align:center;width:72px}
+.sw i{width:40px;height:40px;border-radius:12px;border:1px solid var(--out);margin-bottom:4px}
+.sw span{color:var(--text)}.sw code{font:inherit}
+table{margin-top:10px;border-collapse:collapse;font-size:12px;width:100%}
+caption{text-align:left;font-weight:600;margin-bottom:4px;color:var(--text)}
+th,td{padding:3px 6px;border-top:1px solid var(--out);text-align:left;font-weight:400;color:var(--text)}
+td{font-variant-numeric:tabular-nums;font-weight:600}td.ok{color:var(--text)}
+.phone{width:360px;height:700px;background:var(--bg);border-radius:28px;overflow:hidden;position:relative;box-shadow:0 14px 30px rgba(0,0,0,.2);display:flex;flex-direction:column;border:1px solid var(--out);flex:none;color:var(--text)}
+.status{height:28px;font-size:12px;display:flex;justify-content:space-between;padding:6px 18px;color:var(--muted)}
+.scroll{flex:1;overflow:hidden;padding:4px 0 0}.pad{padding:0 16px}
+.search{margin:6px 16px 4px;background:var(--s1);border-radius:28px;padding:14px 18px;display:flex;gap:12px;align-items:center;color:var(--muted);font-size:15px}
+.search .av{margin-left:auto;width:30px;height:30px;border-radius:50%;background:var(--pri);color:var(--on-pri);display:grid;place-items:center;font-size:12px;font-weight:700}
+.rowh{display:flex;justify-content:space-between;align-items:center;padding:16px 16px 8px}
+.rowh b{font-size:17px;font-weight:600}.rowh a{font-size:14px;color:var(--pri);text-decoration:none;font-weight:600}
+.carousel{display:flex;gap:10px;padding:0 16px;overflow:hidden}
+.tc{flex:none;width:104px}
+.tc .i{height:84px;border-radius:22px;background:var(--pri-c);display:grid;place-items:center;font-size:30px;color:var(--on-pri-c)}
+.tc b{display:block;font-size:13px;font-weight:500;margin-top:6px}
+.tc.alt .i{background:var(--ter-c);color:var(--text)}
+.doc{flex:none;width:132px}
+.doc .c{height:150px;border-radius:16px;background:var(--paper);border:1px solid var(--out);position:relative}
+.doc .c::before,.page::before{content:"";position:absolute;inset:16px 12px;background:linear-gradient(var(--ink) 0 0) 0 0/70% 9px no-repeat,repeating-linear-gradient(color-mix(in srgb,var(--ink) 22%,transparent) 0 2px,transparent 2px 8px) 0 18px/100% 100% no-repeat}
+.doc b{display:block;font-size:13px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc span{font-size:12px;color:var(--muted)}
+.fab{position:absolute;right:16px;bottom:92px;background:var(--pri-c);color:var(--on-pri-c);border-radius:18px;padding:16px 20px;font-weight:600;font-size:15px;box-shadow:0 6px 14px rgba(0,0,0,.25)}
+nav.bar{background:var(--s1);display:flex;justify-content:space-around;padding:12px 0 18px;margin-top:auto}
+nav.bar a{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--muted);text-decoration:none;font-weight:500}
+nav.bar a i{font-style:normal;width:56px;height:30px;border-radius:15px;display:grid;place-items:center;font-size:16px}
+nav.bar a.on{color:var(--text);font-weight:700}nav.bar a.on i{background:var(--pri-c);color:var(--on-pri-c)}
+.app{display:flex;align-items:center;gap:14px;padding:6px 16px;font-size:20px;color:var(--text)}.app b{font-size:18px;font-weight:500}.app span{font-size:18px;color:var(--muted)}
+.reader{flex:1;background:var(--s2);padding:12px 16px 0;position:relative;overflow:hidden}
+.page{height:100%;background:var(--paper);border-radius:4px;position:relative}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--s1);border-radius:28px 28px 0 0;padding:10px 0 4px;box-shadow:0 -4px 16px rgba(0,0,0,.2)}
+.grab{width:32px;height:4px;border-radius:2px;background:var(--muted);margin:4px auto 10px;opacity:.6}
+.shh{display:flex;gap:12px;align-items:center;padding:4px 16px 10px}
+.shh b{display:block;font-size:15px;font-weight:600}.shh span{font-size:12px;color:var(--muted)}
+.pdfi{width:40px;height:40px;border-radius:12px;background:var(--pri-c);color:var(--on-pri-c)!important;display:grid;place-items:center;font-size:12px!important;font-weight:700}
+.modes{display:flex;gap:8px;padding:0 16px 8px}
+.m{flex:1;text-align:center;border:1px solid var(--out);border-radius:14px;padding:10px 4px;font-size:13px;font-weight:500;line-height:1.5;color:var(--text)}
+.m.on{background:var(--pri-c);border-color:var(--pri);color:var(--on-pri-c);font-weight:700}
+.listitem{display:flex;gap:14px;align-items:center;padding:8px 16px}
+.listitem .i{width:40px;height:40px;border-radius:12px;background:var(--pri-c);color:var(--on-pri-c);display:grid;place-items:center;font-size:18px;flex:none}
+.listitem .i.alt{background:var(--ter-c);color:var(--text)}
+.listitem b{font-size:15px;font-weight:500;display:block}.listitem span{font-size:13px;color:var(--muted)}
+.btn{margin:8px 16px 14px;background:var(--pri);color:var(--on-pri);border-radius:24px;padding:14px;text-align:center;font-weight:600;font-size:15px}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+</style></head><body>
+<h1>D · Nativo tonal — 3 paletas nuevas</h1>
+<p class="intro">Propuestas para elegir (además de Arena, Salvia y Azul niebla). Cada una en claro y oscuro, con la pantalla Inicio y el menú del lector. Valores de token bajo cada modo y contraste calculado según WCAG 2.1.</p>
+<main class="wrap"><section class="pal" aria-labelledby="h-a"><header class="ph"><h2 id="h-a">Arcilla</h2><p>Terracota suave y papel cálido; acogedora, con un toque de oliva</p></header>
+<div class="modes2">
+<div class="mode" style="--bg:#faf5f2;--s1:#f1e8e3;--s2:#e6d6cd;--pri:#8c4a35;--on-pri:#ffffff;--pri-c:#f4d9cd;--on-pri-c:#3a1409;--ter-c:#dfe6d0;--text:#211a17;--muted:#6a5a53;--out:#d3c3ba;--paper:#ffffff;--ink:#2a2320"><h3 class="ml">Claro</h3><div class="pair"><div class="phone"><div class="status"><span>9:41</span><span>100%</span></div><div class="scroll">
+<div class="search">⌕ Buscar PDF o herramienta<span class="av">PC</span></div>
+<div class="rowh"><b>Seguir leyendo</b><a href="#">Ver todo</a></div>
+<div class="carousel"><div class="doc"><div class="c"></div><b>Plataforma de extranjería.pdf</b><span>Pág. 3 de 12</span></div><div class="doc"><div class="c"></div><b>Contrato alquiler 2026.pdf</b><span>Pág. 1 de 8</span></div><div class="doc"><div class="c"></div><b>Factura_Iberdrola.pdf</b><span>Pág. 2 de 2</span></div></div>
+<div class="rowh"><b>Organizar</b><a href="#">6</a></div>
+<div class="carousel"><div class="tc"><div class="i">⧉</div><b>Unir</b></div><div class="tc"><div class="i">✂</div><b>Dividir</b></div><div class="tc"><div class="i">⟳</div><b>Rotar</b></div></div>
+<div class="rowh"><b>Editar</b><a href="#">8</a></div>
+<div class="carousel"><div class="tc alt"><div class="i">✍</div><b>Firmar</b></div><div class="tc alt"><div class="i">💧</div><b>Marca de agua</b></div><div class="tc alt"><div class="i">🖍</div><b>Anotar</b></div></div>
+</div><div class="fab" role="button" tabindex="0">＋ Abrir PDF</div>
+<nav class="bar"><a class="on" href="#"><i>⌂</i>Inicio</a><a href="#"><i>▦</i>Herramientas</a><a href="#"><i>🗀</i>Archivos</a><a href="#"><i>⚙</i>Ajustes</a></nav></div><div class="phone"><div class="status"><span>9:41</span><span>100%</span></div>
+<div class="app pad">← <b style="flex:1">Contrato alquiler…</b><span>⌕ ☆ ⋮</span></div>
+<div class="reader"><div class="page"></div>
+<div class="sheet"><div class="grab"></div>
+<div class="shh"><span class="pdfi">PDF</span><div><b>Contrato alquiler 2026.pdf</b><span>8 páginas</span></div></div>
+<div class="modes"><div class="m on">☀<br>Normal</div><div class="m">☾<br>Noche</div><div class="m">☕<br>Sepia</div></div>
+<div class="listitem"><div class="i">▦</div><div><b>Miniaturas</b><span>Ver las páginas</span></div></div>
+<div class="listitem"><div class="i alt">☰</div><div><b>Índice</b><span>Ver el índice del documento</span></div></div>
+<div class="btn" role="button" tabindex="0">Guardar copia</div></div></div></div></div><div class="tk"><h3>Tokens · claro</h3><div class="sws"><div class="sw"><i style="background:#faf5f2"></i><span>bg<br><code>#faf5f2</code></span></div><div class="sw"><i style="background:#f1e8e3"></i><span>s1<br><code>#f1e8e3</code></span></div><div class="sw"><i style="background:#e6d6cd"></i><span>s2<br><code>#e6d6cd</code></span></div><div class="sw"><i style="background:#8c4a35"></i><span>primary<br><code>#8c4a35</code></span></div><div class="sw"><i style="background:#ffffff"></i><span>on-primary<br><code>#ffffff</code></span></div><div class="sw"><i style="background:#f4d9cd"></i><span>primary container<br><code>#f4d9cd</code></span></div><div class="sw"><i style="background:#3a1409"></i><span>on-primary container<br><code>#3a1409</code></span></div><div class="sw"><i style="background:#dfe6d0"></i><span>tertiary container<br><code>#dfe6d0</code></span></div><div class="sw"><i style="background:#211a17"></i><span>text<br><code>#211a17</code></span></div><div class="sw"><i style="background:#6a5a53"></i><span>muted<br><code>#6a5a53</code></span></div><div class="sw"><i style="background:#d3c3ba"></i><span>outline<br><code>#d3c3ba</code></span></div></div>
+<table><caption>Contraste WCAG (AA ≥ 4.5:1)</caption><tr><th scope="row">texto / bg</th><td>15.8:1</td><td class="ok">AA ✓</td></tr><tr><th scope="row">texto / s1</th><td>14.2:1</td><td class="ok">AA ✓</td></tr><tr><th scope="row">muted / bg</th><td>6.1:1</td><td class="ok">AA ✓</td></tr><tr><th scope="row">on-primary / primary</th><td>6.7:1</td><td class="ok">AA ✓</td></tr><tr><th scope="row">on-primary container / primary container</th><td>12.2:1</td><td class="ok">AA ✓</td></tr></table></div></div>
+<div class="mode" style="--bg:#181210;--s1:#241b18;--s2:#322621;--pri:#f0b9a3;--on-pri:#4a1d0e;--pri-c:#6b3420;--on-pri-c:#ffdbcd;--ter-c:#38402b;--text:#f0e4de;--muted:#bcaaa1;--out:#52443d;--paper:#2a211d;--ink:#e8dcd5"><h3 class="ml">Oscuro</h3><div class="pair"><div class="phone"><div class="status"><span>9:41</span><span>100%</span></div><div class="scroll">
+<div class="search">⌕ Buscar PDF o herramienta<span class="av">PC</span></div>
+<div class="rowh"><b>Seguir leyendo</b><a href="#">Ver todo</a></div>
+<div class="carousel"><div class="doc"><div class="c"></div><b>Plataforma de extranjería.pdf</b><span>Pág. 3 de 12</span></div><div class="doc"><div class="c"></div><b>Contrato alquiler 2026.pdf</b><span>Pág. 1 de 8</span></div><div class="doc"><div class="c"></div><b>Factura_Iberdrola.pdf</b><span>Pág. 2 de 2</span></div></div>
+<div class="rowh"><b>Organizar</b><a href="#">6</a></div>
+<div class="carousel"><div class="tc"><div class="i">⧉</div><b>Unir</b></div><div class="tc"><div class="i">✂</div><b>Dividir</b></div><div class="tc"><div class="i">⟳</div><b>Rotar</b></div></div>
+<div class="rowh"><b>Editar</b><a href="#">8</a></div>
+<div class="carousel"><div class="tc alt"><div class="i">✍</div><b>Firmar</b></div><div class="tc alt"><div class="i">💧</div><b>Marca de agua</b></div><div class="tc alt"><div class="i">🖍</div><b>Anotar</b></div></div>
+</div><div class="fab" role="button" tabindex="0">＋ Abrir PDF</div>
+<nav class="bar"><a class="on" href="#"><i>⌂</i>Inicio</a><a href="#"><i>▦</i>Herramientas</a><a href="#"><i>🗀</i>Archivos</a><a href="#"><i>⚙</i>Ajustes</a></nav></div><div class="phone"><div class="status"><span>9:41</span><span>100%</span></div>
+<div class="app pad">← <b style="flex:1">Contrato alquiler…</b><span>⌕ ☆ ⋮</span></div>
+<div class="reader"><div class="page"></div>
+<div class="sheet"><div class="grab"></div>
+<div class="shh"><span class="pdfi">PDF</span><div><b>Contrato alquiler 2026.pdf</b><span>8 páginas</span></div></div>
+<div class="modes"><div class="m on">☀<br>Normal</div><div class="m">☾<br>Noche</div><div class="m">☕<br>Sepia</div></div>
+<div class="listitem"><div class="i">▦</div><div><b>Miniaturas</b><span>Ver las páginas</span></div></div>
+<div class="listitem"><div class="i alt">☰</div><div><b>Índice</b><span>Ver el índice del documento</span></div></div>
+<div class="btn" role="button" tabindex="0">Guardar copia</div></div></div></div></div><div class="tk"><h3>Tokens · oscuro</h3><div class="sws"><div class="sw"><i style="background:#181210"></i><span>bg<br><code>#181210</code></span></div><div class="sw"><i style="background:#241b18"></i><span>s1<br><code>#241b18</code></span></div><div class="sw"><i style="background:#322621"></i><span>s2<br><code>#322621</code></span></div><div class="sw"><i style="background:#f0b9a3"></i><span>primary<br><code>#f0b9a3</code></span></div><div class="sw"><i style="background:#4a1d0e"></i><span>on-primary<br><code>#4a1d0e</code></span></div><div class="sw"><i style="background:#6b3420"></i><span>primary container<br><code>#6b3420</code></span></div><div class="sw"><i style="background:#ffdbcd"></i><span>on-primary container<br><code>#ffdbcd</code></span></div><div class="sw"><i style="background:#38402b"></i><span>tertiary container<br><code>#38402b</code></span></div><div class="sw"><i style="background:#f0e4de"></i><span>text<br><code>#f0e4de</code></span></div><div class="sw"><i style="background:#bcaaa1"></i><span>muted<br><code>#bcaaa1</code></span></div><div class="sw"><i style="background:#52443d"></i><span>outline<br><code>#52443d</code></span></div></div>
+<table><caption>Contraste WCAG (AA ≥ 4.5:1)</caption><tr><th scope="row">texto / bg</th><td>14.9:1</td><td class="ok">AA ✓</td></tr><tr><th scope="row">texto / s1</th><td>13.5:1</td><td class="ok">AA ✓</td></tr><tr><th scope="row">muted / bg</th><td>8.3:1</td><td class="ok">AA ✓</td></tr><tr><th scope="row">on-primary / primary</th><td>8.3:1</td><td class="ok">AA ✓</td></tr><tr><th scope="row">on-primary container / primary container</th><td>7.6:1</td><td class="ok">AA ✓</td></tr></table></div></div>
+</div></section><section class="pal" aria-labelledby="h-b"><header class="ph"><h2 id="h-b">Mora</h2><p>Ciruela y frutos rojos apagados; elegante y nocturna, con verde salvia de contraste</p></header>
+<div class="modes2">
+<div class="mode" style="--bg:#faf6f9;--s1:#f0e8ee;--s2:#e4d6e0;--pri:#7a3b64;--on-pri:#ffffff;--pri-c:#f3d9ea;--on-pri-c:#35102a;--ter-c:#dbe8df;--text:#1f1a1e;--muted:#645a62;--out:#d0c3cc;--paper:#ffffff;--ink:#2a2228"><h3 class="ml">Claro</h3><div class="pair"><div class="phone"><div class="status"><span>9:41</span><span>100%</span></div><div class="scroll">
+<div class="search">⌕ Buscar PDF o herramienta<span class="av">PC</span></div>
+<div class="rowh"><b>Seguir leyendo</b><a href="#">Ver todo</a></div>
+<div class="carousel"><div class="doc"><div class="c"></div><b>Plataforma de extranjería.pdf</b><span>Pág. 3 de 12</span></div><div class="doc"><div class="c"></div><b>Contrato alquiler 2026.pdf</b><span>Pág. 1 de 8</span></div><div class="doc"><div class="c"></div><b>Factura_Iberdrola.pdf</b><span>Pág. 2 de 2</span></div></div>
+<div class="rowh"><b>Organizar</b><a href="#">6</a></div>
+<div class="carousel"><div class="tc"><div class="i">⧉</div><b>Unir</b></div><div class="tc"><div class="i">✂</div><b>Dividir</b></div><div class="tc"><div class="i">⟳</div><b>Rotar</b></div></div>
+<div class="rowh"><b>Editar</b><a href="#">8</a></div>
+<div class="carousel"><div class="tc alt"><div class="i">✍</div><b>Firmar</b></div><div class="tc alt"><div class="i">💧</div><b>Marca de agua</b></div><div class="tc alt"><div class="i">🖍</div><b>Anotar</b></div></div>
+</div><div class="fab" role="button" tabindex="0">＋ Abrir PDF</div>
+<nav class="bar"><a class="on" href="#"><i>⌂</i>Inicio</a><a href="#"><i>▦</i>Herramientas</a><a href="#"><i>🗀</i>Archivos</a><a href="#"><i>⚙</i>Ajustes</a></nav></div><div class="phone"><div class="status"><span>9:41</span><span>100%</span></div>
+<div class="app pad">← <b style="flex:1">Contrato alquiler…</b><span>⌕ ☆ ⋮</span></div>
+<div class="reader"><div class="page"></div>
+<div class="sheet"><div class="grab"></div>
+<div class="shh"><span class="pdfi">PDF</span><div><b>Contrato alquiler 2026.pdf</b><span>8 páginas</span></div></div>
+<div class="modes"><div class="m on">☀<br>Normal</div><div class="m">☾<br>Noche</div><div class="m">☕<br>Sepia</div></div>
+<div class="listitem"><div class="i">▦</div><div><b>Miniaturas</b><span>Ver las páginas</span></div></div>
+<div class="listitem"><div class="i alt">☰</div><div><b>Índice</b><span>Ver el índice del documento</span></div></div>
+<div class="btn" role="button" tabindex="0">Guardar copia</div></div></div></div></div><div class="tk"><h3>Tokens · claro</h3><div class="sws"><div class="sw"><i style="background:#faf6f9"></i><span>bg<br><code>#faf6f9</code></span></div><div class="sw"><i style="background:#f0e8ee"></i><span>s1<br><code>#f0e8ee</code></span></div><div class="sw"><i style="background:#e4d6e0"></i><span>s2<br><code>#e4d6e0</code></span></div><div class="sw"><i style="background:#7a3b64"></i><span>primary<br><code>#7a3b64</code></span></div><div class="sw"><i style="background:#ffffff"></i><span>on-primary<br><code>#ffffff</code></span></div><div class="sw"><i style="background:#f3d9ea"></i><span>primary container<br><code>#f3d9ea</code></span></div><div class="sw"><i style="background:#35102a"></i><span>on-primary container<br><code>#35102a</code></span></div><div class="sw"><i style="background:#dbe8df"></i><span>tertiary container<br><code>#dbe8df</code></span></div><div class="sw"><i style="background:#1f1a1e"></i><span>text<br><code>#1f1a1e</code></span></div><div class="sw"><i style="background:#645a62"></i><span>muted<br><code>#645a62</code></span></div><div class="sw"><i style="background:#d0c3cc"></i><span>outline<br><code>#d0c3cc</code></span></div></div>
+<table><caption>Contraste WCAG (AA ≥ 4.5:1)</caption><tr><th scope="row">texto / bg</th><td>16.0:1</td><td class="ok">AA ✓</td></tr><tr><th scope="row">texto / s1</th><td>14.3:1</td><td class="ok">AA ✓</td></tr><tr><th scope="row">muted / bg</th><td>6.2:1</td><td class="ok">AA ✓</td></tr><tr><th scope="row">on-primary / primary</th><td>8.0:1</td><td class="ok">AA ✓</td></tr><tr><th scope="row">on-primary container / primary container</th><td>12.6:1</td><td class="ok">AA ✓</td></tr></table></div></div>
+<div class="mode" style="--bg:#161115;--s1:#221b21;--s2:#30262e;--pri:#eab4d4;--on-pri:#4a1b3b;--pri-c:#66304f;--on-pri-c:#ffd8ee;--ter-c:#2f3f37;--text:#eee4ec;--muted:#bdaebb;--out:#514450;--paper:#281f27;--ink:#e6dae3"><h3 class="ml">Oscuro</h3><div class="pair"><div class="phone"><div class="status"><span>9:41</span><span>100%</span></div><div class="scroll">
+<div class="search">⌕ Buscar PDF o herramienta<span class="av">PC</span></div>
+<div class="rowh"><b>Seguir leyendo</b><a href="#">Ver todo</a></div>
+<div class="carousel"><div class="doc"><div class="c"></div><b>Plataforma de extranjería.pdf</b><span>Pág. 3 de 12</span></div><div class="doc"><div class="c"></div><b>Contrato alquiler 2026.pdf</b><span>Pág. 1 de 8</span></div><div class="doc"><div class="c"></div><b>Factura_Iberdrola.pdf</b><span>Pág. 2 de 2</span></div></div>
+<div class="rowh"><b>Organizar</b><a href="#">6</a></div>
+<div class="carousel"><div class="tc"><div class="i">⧉</div><b>Unir</b></div><div class="tc"><div class="i">✂</div><b>Dividir</b></div><div class="tc"><div class="i">⟳</div><b>Rotar</b></div></div>
+<div class="rowh"><b>Editar</b><a href="#">8</a></div>
+<div class="carousel"><div class="tc alt"><div class="i">✍</div><b>Firmar</b></div><div class="tc alt"><div class="i">💧</div><b>Marca de agua</b></div><div class="tc alt"><div class="i">🖍</div><b>Anotar</b></div></div>
+</div><div class="fab" role="button" tabindex="0">＋ Abrir PDF</div>
+<nav class="bar"><a class="on" href="#"><i>⌂</i>Inicio</a><a href="#"><i>▦</i>Herramientas</a><a href="#"><i>🗀</i>Archivos</a><a href="#"><i>⚙</i>Ajustes</a></nav></div><div class="phone"><div class="status"><span>9:41</span><span>100%</span></div>
+<div class="app pad">← <b style="flex:1">Contrato alquiler…</b><span>⌕ ☆ ⋮</span></div>
+<div class="reader"><div class="page"></div>
+<div class="sheet"><div class="grab"></div>
+<div class="shh"><span class="pdfi">PDF</span><div><b>Contrato alquiler 2026.pdf</b><span>8 páginas</span></div></div>
+<div class="modes"><div class="m on">☀<br>Normal</div><div class="m">☾<br>Noche</div><div class="m">☕<br>Sepia</div></div>
+<div class="listitem"><div class="i">▦</div><div><b>Miniaturas</b><span>Ver las páginas</span></div></div>
+<div class="listitem"><div class="i alt">☰</div><div><b>Índice</b><span>Ver el índice del documento</span></div></div>
+<div class="btn" role="button" tabindex="0">Guardar copia</div></div></div></div></div><div class="tk"><h3>Tokens · oscuro</h3><div class="sws"><div class="sw"><i style="background:#161115"></i><span>bg<br><code>#161115</code></span></div><div class="sw"><i style="background:#221b21"></i><span>s1<br><code>#221b21</code></span></div><div class="sw"><i style="background:#30262e"></i><span>s2<br><code>#30262e</code></span></div><div class="sw"><i style="background:#eab4d4"></i><span>primary<br><code>#eab4d4</code></span></div><div class="sw"><i style="background:#4a1b3b"></i><span>on-primary<br><code>#4a1b3b</code></span></div><div class="sw"><i style="background:#66304f"></i><span>primary container<br><code>#66304f</code></span></div><div class="sw"><i style="background:#ffd8ee"></i><span>on-primary container<br><code>#ffd8ee</code></span></div><div class="sw"><i style="background:#2f3f37"></i><span>tertiary container<br><code>#2f3f37</code></span></div><div class="sw"><i style="background:#eee4ec"></i><span>text<br><code>#eee4ec</code></span></div><div class="sw"><i style="background:#bdaebb"></i><span>muted<br><code>#bdaebb</code></span></div><div class="sw"><i style="background:#514450"></i><span>outline<br><code>#514450</code></span></div></div>
+<table><caption>Contraste WCAG (AA ≥ 4.5:1)</caption><tr><th scope="row">texto / bg</th><td>15.1:1</td><td class="ok">AA ✓</td></tr><tr><th scope="row">texto / s1</th><td>13.6:1</td><td class="ok">AA ✓</td></tr><tr><th scope="row">muted / bg</th><td>8.8:1</td><td class="ok">AA ✓</td></tr><tr><th scope="row">on-primary / primary</th><td>7.9:1</td><td class="ok">AA ✓</td></tr><tr><th scope="row">on-primary container / primary container</th><td>7.8:1</td><td class="ok">AA ✓</td></tr></table></div></div>
+</div></section><section class="pal" aria-labelledby="h-c"><header class="ph"><h2 id="h-c">Grafito turquesa</h2><p>Gris pizarra fría con acento turquesa; técnica y limpia, con arena de contraste</p></header>
+<div class="modes2">
+<div class="mode" style="--bg:#f4f6f7;--s1:#e6eaec;--s2:#d6dde0;--pri:#0f6b73;--on-pri:#ffffff;--pri-c:#c5e9ec;--on-pri-c:#00292d;--ter-c:#e8e2d4;--text:#181c1e;--muted:#4e5a5f;--out:#c3cbcf;--paper:#ffffff;--ink:#20262a"><h3 class="ml">Claro</h3><div class="pair"><div class="phone"><div class="status"><span>9:41</span><span>100%</span></div><div class="scroll">
+<div class="search">⌕ Buscar PDF o herramienta<span class="av">PC</span></div>
+<div class="rowh"><b>Seguir leyendo</b><a href="#">Ver todo</a></div>
+<div class="carousel"><div class="doc"><div class="c"></div><b>Plataforma de extranjería.pdf</b><span>Pág. 3 de 12</span></div><div class="doc"><div class="c"></div><b>Contrato alquiler 2026.pdf</b><span>Pág. 1 de 8</span></div><div class="doc"><div class="c"></div><b>Factura_Iberdrola.pdf</b><span>Pág. 2 de 2</span></div></div>
+<div class="rowh"><b>Organizar</b><a href="#">6</a></div>
+<div class="carousel"><div class="tc"><div class="i">⧉</div><b>Unir</b></div><div class="tc"><div class="i">✂</div><b>Dividir</b></div><div class="tc"><div class="i">⟳</div><b>Rotar</b></div></div>
+<div class="rowh"><b>Editar</b><a href="#">8</a></div>
+<div class="carousel"><div class="tc alt"><div class="i">✍</div><b>Firmar</b></div><div class="tc alt"><div class="i">💧</div><b>Marca de agua</b></div><div class="tc alt"><div class="i">🖍</div><b>Anotar</b></div></div>
+</div><div class="fab" role="button" tabindex="0">＋ Abrir PDF</div>
+<nav class="bar"><a class="on" href="#"><i>⌂</i>Inicio</a><a href="#"><i>▦</i>Herramientas</a><a href="#"><i>🗀</i>Archivos</a><a href="#"><i>⚙</i>Ajustes</a></nav></div><div class="phone"><div class="status"><span>9:41</span><span>100%</span></div>
+<div class="app pad">← <b style="flex:1">Contrato alquiler…</b><span>⌕ ☆ ⋮</span></div>
+<div class="reader"><div class="page"></div>
+<div class="sheet"><div class="grab"></div>
+<div class="shh"><span class="pdfi">PDF</span><div><b>Contrato alquiler 2026.pdf</b><span>8 páginas</span></div></div>
+<div class="modes"><div class="m on">☀<br>Normal</div><div class="m">☾<br>Noche</div><div class="m">☕<br>Sepia</div></div>
+<div class="listitem"><div class="i">▦</div><div><b>Miniaturas</b><span>Ver las páginas</span></div></div>
+<div class="listitem"><div class="i alt">☰</div><div><b>Índice</b><span>Ver el índice del documento</span></div></div>
+<div class="btn" role="button" tabindex="0">Guardar copia</div></div></div></div></div><div class="tk"><h3>Tokens · claro</h3><div class="sws"><div class="sw"><i style="background:#f4f6f7"></i><span>bg<br><code>#f4f6f7</code></span></div><div class="sw"><i style="background:#e6eaec"></i><span>s1<br><code>#e6eaec</code></span></div><div class="sw"><i style="background:#d6dde0"></i><span>s2<br><code>#d6dde0</code></span></div><div class="sw"><i style="background:#0f6b73"></i><span>primary<br><code>#0f6b73</code></span></div><div class="sw"><i style="background:#ffffff"></i><span>on-primary<br><code>#ffffff</code></span></div><div class="sw"><i style="background:#c5e9ec"></i><span>primary container<br><code>#c5e9ec</code></span></div><div class="sw"><i style="background:#00292d"></i><span>on-primary container<br><code>#00292d</code></span></div><div class="sw"><i style="background:#e8e2d4"></i><span>tertiary container<br><code>#e8e2d4</code></span></div><div class="sw"><i style="background:#181c1e"></i><span>text<br><code>#181c1e</code></span></div><div class="sw"><i style="background:#4e5a5f"></i><span>muted<br><code>#4e5a5f</code></span></div><div class="sw"><i style="background:#c3cbcf"></i><span>outline<br><code>#c3cbcf</code></span></div></div>
+<table><caption>Contraste WCAG (AA ≥ 4.5:1)</caption><tr><th scope="row">texto / bg</th><td>15.8:1</td><td class="ok">AA ✓</td></tr><tr><th scope="row">texto / s1</th><td>14.2:1</td><td class="ok">AA ✓</td></tr><tr><th scope="row">muted / bg</th><td>6.6:1</td><td class="ok">AA ✓</td></tr><tr><th scope="row">on-primary / primary</th><td>6.2:1</td><td class="ok">AA ✓</td></tr><tr><th scope="row">on-primary container / primary container</th><td>12.0:1</td><td class="ok">AA ✓</td></tr></table></div></div>
+<div class="mode" style="--bg:#101315;--s1:#1a1f22;--s2:#252c30;--pri:#7fd1d9;--on-pri:#00363b;--pri-c:#1f4d53;--on-pri-c:#c5f0f4;--ter-c:#3b3a31;--text:#e3e8ea;--muted:#a9b4b8;--out:#404a4f;--paper:#222a2e;--ink:#dbe2e5"><h3 class="ml">Oscuro</h3><div class="pair"><div class="phone"><div class="status"><span>9:41</span><span>100%</span></div><div class="scroll">
+<div class="search">⌕ Buscar PDF o herramienta<span class="av">PC</span></div>
+<div class="rowh"><b>Seguir leyendo</b><a href="#">Ver todo</a></div>
+<div class="carousel"><div class="doc"><div class="c"></div><b>Plataforma de extranjería.pdf</b><span>Pág. 3 de 12</span></div><div class="doc"><div class="c"></div><b>Contrato alquiler 2026.pdf</b><span>Pág. 1 de 8</span></div><div class="doc"><div class="c"></div><b>Factura_Iberdrola.pdf</b><span>Pág. 2 de 2</span></div></div>
+<div class="rowh"><b>Organizar</b><a href="#">6</a></div>
+<div class="carousel"><div class="tc"><div class="i">⧉</div><b>Unir</b></div><div class="tc"><div class="i">✂</div><b>Dividir</b></div><div class="tc"><div class="i">⟳</div><b>Rotar</b></div></div>
+<div class="rowh"><b>Editar</b><a href="#">8</a></div>
+<div class="carousel"><div class="tc alt"><div class="i">✍</div><b>Firmar</b></div><div class="tc alt"><div class="i">💧</div><b>Marca de agua</b></div><div class="tc alt"><div class="i">🖍</div><b>Anotar</b></div></div>
+</div><div class="fab" role="button" tabindex="0">＋ Abrir PDF</div>
+<nav class="bar"><a class="on" href="#"><i>⌂</i>Inicio</a><a href="#"><i>▦</i>Herramientas</a><a href="#"><i>🗀</i>Archivos</a><a href="#"><i>⚙</i>Ajustes</a></nav></div><div class="phone"><div class="status"><span>9:41</span><span>100%</span></div>
+<div class="app pad">← <b style="flex:1">Contrato alquiler…</b><span>⌕ ☆ ⋮</span></div>
+<div class="reader"><div class="page"></div>
+<div class="sheet"><div class="grab"></div>
+<div class="shh"><span class="pdfi">PDF</span><div><b>Contrato alquiler 2026.pdf</b><span>8 páginas</span></div></div>
+<div class="modes"><div class="m on">☀<br>Normal</div><div class="m">☾<br>Noche</div><div class="m">☕<br>Sepia</div></div>
+<div class="listitem"><div class="i">▦</div><div><b>Miniaturas</b><span>Ver las páginas</span></div></div>
+<div class="listitem"><div class="i alt">☰</div><div><b>Índice</b><span>Ver el índice del documento</span></div></div>
+<div class="btn" role="button" tabindex="0">Guardar copia</div></div></div></div></div><div class="tk"><h3>Tokens · oscuro</h3><div class="sws"><div class="sw"><i style="background:#101315"></i><span>bg<br><code>#101315</code></span></div><div class="sw"><i style="background:#1a1f22"></i><span>s1<br><code>#1a1f22</code></span></div><div class="sw"><i style="background:#252c30"></i><span>s2<br><code>#252c30</code></span></div><div class="sw"><i style="background:#7fd1d9"></i><span>primary<br><code>#7fd1d9</code></span></div><div class="sw"><i style="background:#00363b"></i><span>on-primary<br><code>#00363b</code></span></div><div class="sw"><i style="background:#1f4d53"></i><span>primary container<br><code>#1f4d53</code></span></div><div class="sw"><i style="background:#c5f0f4"></i><span>on-primary container<br><code>#c5f0f4</code></span></div><div class="sw"><i style="background:#3b3a31"></i><span>tertiary container<br><code>#3b3a31</code></span></div><div class="sw"><i style="background:#e3e8ea"></i><span>text<br><code>#e3e8ea</code></span></div><div class="sw"><i style="background:#a9b4b8"></i><span>muted<br><code>#a9b4b8</code></span></div><div class="sw"><i style="background:#404a4f"></i><span>outline<br><code>#404a4f</code></span></div></div>
+<table><caption>Contraste WCAG (AA ≥ 4.5:1)</caption><tr><th scope="row">texto / bg</th><td>15.1:1</td><td class="ok">AA ✓</td></tr><tr><th scope="row">texto / s1</th><td>13.5:1</td><td class="ok">AA ✓</td></tr><tr><th scope="row">muted / bg</th><td>8.8:1</td><td class="ok">AA ✓</td></tr><tr><th scope="row">on-primary / primary</th><td>7.6:1</td><td class="ok">AA ✓</td></tr><tr><th scope="row">on-primary container / primary container</th><td>7.6:1</td><td class="ok">AA ✓</td></tr></table></div></div>
+</div></section></main></body></html>
