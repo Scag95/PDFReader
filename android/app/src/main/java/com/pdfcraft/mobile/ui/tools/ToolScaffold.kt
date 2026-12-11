@@ -175,7 +175,12 @@ object ToolRegistry {
         register(PdfToImageRunner)
         register(ExtractImagesRunner)
         register(GrayscaleRunner)
-        // T5+: further ToolRegistry.register(...) calls go here.
+        register(WatermarkRunner)
+        register(PageNumbersRunner)
+        register(CropRunner)
+        register(ResizeRunner)
+        register(FlattenRunner)
+        // T10+: further ToolRegistry.register(...) calls go here.
     }
 }
 
