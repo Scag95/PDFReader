@@ -1,5 +1,7 @@
 package com.pdfcraft.mobile.ui.tools
 
+import androidx.annotation.StringRes
+import com.pdfcraft.mobile.R
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -77,7 +79,7 @@ fun strokeBounds(strokes: List<List<Pair<Float, Float>>>, strokeWidth: Float, pa
     )
 }
 
-enum class InkColor(val label: String, val argb: Int) {
-    NEGRO("Negro", 0xFF000000.toInt()),
-    AZUL("Azul", 0xFF1A3FA0.toInt())
+enum class InkColor(@StringRes val labelRes: Int, val argb: Int) {
+    NEGRO(R.string.color_black, 0xFF000000.toInt()),
+    AZUL(R.string.color_blue, 0xFF1A3FA0.toInt())
 }

@@ -1,5 +1,9 @@
 package com.pdfcraft.mobile.reader
 
+import androidx.annotation.StringRes
+import com.pdfcraft.mobile.R
+import com.pdfcraft.mobile.util.AppText
+import com.pdfcraft.mobile.util.Strings
 import java.io.File
 import java.io.RandomAccessFile
 import java.security.MessageDigest
@@ -17,7 +21,7 @@ data class OutlineItem(val depth: Int, val page: Int?, val title: String) {
  * Parses the bridge's `depth\tpageIndex\ttitle` lines. `pageIndex` is 0-based or -1 (unresolved);
  * a page outside `0 until pageCount` is treated as unresolved. Malformed lines are skipped.
  */
-fun parseOutline(raw: String?, pageCount: Int): List<OutlineItem> {
+fun parseOutline(raw: String?, pageCount: Int, strings: Strings = AppText): List<OutlineItem> {
     if (raw.isNullOrEmpty()) return emptyList()
     val out = ArrayList<OutlineItem>()
     for (line in raw.split('\n')) {
@@ -26,7 +30,7 @@ fun parseOutline(raw: String?, pageCount: Int): List<OutlineItem> {
         if (parts.size < 3) continue
         val depth = parts[0].trim().toIntOrNull() ?: continue
         val page = parts[1].trim().toIntOrNull() ?: continue
-        val title = parts[2].trim().ifEmpty { "Sin título" }
+        val title = parts[2].trim().ifEmpty { strings.get(R.string.outline_untitled) }
         out += OutlineItem(depth.coerceAtLeast(0), page.takeIf { it in 0 until pageCount }, title)
     }
     return out
@@ -34,10 +38,10 @@ fun parseOutline(raw: String?, pageCount: Int): List<OutlineItem> {
 
 // ---- reading modes / layout ----
 
-enum class ReadingMode(val label: String, val backgroundArgb: Long?) {
-    NORMAL("Normal", null),
-    NIGHT("Noche", 0xFF000000),
-    SEPIA("Sepia", 0xFFE9DCC3);
+enum class ReadingMode(@StringRes val labelRes: Int, val backgroundArgb: Long?) {
+    NORMAL(R.string.mode_normal, null),
+    NIGHT(R.string.mode_night, 0xFF000000),
+    SEPIA(R.string.mode_sepia, 0xFFE9DCC3);
 
     /** 4x5 colour matrix (row-major, Android `ColorMatrix` layout) for the page image, or null. */
     fun colorMatrix(): FloatArray? = when (this) {
@@ -61,9 +65,9 @@ enum class ReadingMode(val label: String, val backgroundArgb: Long?) {
     }
 }
 
-enum class ReaderLayout(val label: String) {
-    CONTINUOUS("Continuo"),
-    SINGLE("Página única");
+enum class ReaderLayout(@StringRes val labelRes: Int) {
+    CONTINUOUS(R.string.layout_continuous),
+    SINGLE(R.string.layout_single);
 
     companion object {
         fun fromName(name: String?): ReaderLayout = values().firstOrNull { it.name == name } ?: CONTINUOUS

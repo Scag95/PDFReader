@@ -17,25 +17,30 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.pdfcraft.mobile.R
 import com.pdfcraft.mobile.model.RecentPdfEntry
+import com.pdfcraft.mobile.settings.AppLanguage
+import com.pdfcraft.mobile.util.AppText
 import com.pdfcraft.mobile.settings.ThemeMode
 import com.pdfcraft.mobile.ui.tools.ToolDef
 import com.pdfcraft.mobile.util.OutputEntry
 import kotlinx.coroutines.launch
 
-enum class AppTab(val label: String, val icon: ImageVector) {
-    HOME("Inicio", Icons.Filled.Home),
-    TOOLS("Herramientas", Icons.Filled.Build),
-    FILES("Archivos", Icons.Filled.Folder),
-    SETTINGS("Ajustes", Icons.Filled.Settings)
+enum class AppTab(@StringRes val labelRes: Int, val icon: ImageVector) {
+    HOME(R.string.tab_home, Icons.Filled.Home),
+    TOOLS(R.string.tab_tools, Icons.Filled.Build),
+    FILES(R.string.tab_files, Icons.Filled.Folder),
+    SETTINGS(R.string.tab_settings, Icons.Filled.Settings)
 }
 
 /** Bottom-navigation shell hosting Inicio / Herramientas / Archivos / Ajustes. */
@@ -50,7 +55,11 @@ fun AppShell(
     onToolClick: (ToolDef) -> Boolean,
     onRecentsChanged: () -> Unit,
     themeMode: ThemeMode = ThemeMode.SYSTEM,
-    onThemeModeChange: (ThemeMode) -> Unit = {}
+    onThemeModeChange: (ThemeMode) -> Unit = {},
+    language: AppLanguage = AppLanguage.SYSTEM,
+    onLanguageChange: (AppLanguage) -> Unit = {},
+    palette: com.pdfcraft.mobile.settings.AppPalette = com.pdfcraft.mobile.settings.AppPalette.DEFAULT,
+    onPaletteChange: (com.pdfcraft.mobile.settings.AppPalette) -> Unit = {}
 ) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -58,7 +67,7 @@ fun AppShell(
         if (!onToolClick(tool)) {
             scope.launch {
                 snackbar.currentSnackbarData?.dismiss()
-                snackbar.showSnackbar("${tool.name} · Próximamente")
+                snackbar.showSnackbar(AppText.get(R.string.coming_soon_named, AppText.get(tool.nameRes)))
             }
         }
     }
@@ -71,7 +80,7 @@ fun AppShell(
                 ExtendedFloatingActionButton(
                     onClick = onPickPdf,
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                    text = { Text("Abrir PDF", fontWeight = FontWeight.SemiBold) },
+                    text = { Text(stringResource(R.string.open_pdf), fontWeight = FontWeight.SemiBold) },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     shape = RoundedCornerShape(16.dp)
@@ -85,7 +94,7 @@ fun AppShell(
                         selected = t == tab,
                         onClick = { onTabChange(t) },
                         icon = { Icon(t.icon, contentDescription = null) },
-                        label = { Text(t.label) }
+                        label = { Text(stringResource(t.labelRes)) }
                     )
                 }
             }
@@ -96,7 +105,7 @@ fun AppShell(
                 AppTab.HOME -> HomeScreen(recents, onOpenRecent, handleTool, onSeeAllTools = { onTabChange(AppTab.TOOLS) })
                 AppTab.TOOLS -> ToolsScreen(handleTool)
                 AppTab.FILES -> FilesScreen(recents, onOpenRecent, onOpenOutput, onRecentsChanged)
-                AppTab.SETTINGS -> SettingsScreen(themeMode, onThemeModeChange)
+                AppTab.SETTINGS -> SettingsScreen(themeMode, onThemeModeChange, language, onLanguageChange, palette, onPaletteChange)
             }
         }
     }

@@ -1,10 +1,10 @@
-# PdfCraft Mobile (Android)
+# PDFReader (Android)
 
 Free, ad-free and tracking-free PDF reader and toolbox for Android (personal use), built with **Kotlin + Jetpack Compose (Material 3)** on top of the **[storytold/pdfcraft](https://github.com/storytold/pdfcraft)** engine compiled from **Rust**. Everything runs on the phone; nothing is uploaded.
 
 ## Features
 
-**App shell:** Inicio, Herramientas (tool catalog with search and category filters), Archivos (recent files and outputs, sort by date/name, filter PDF/Imágenes) and Ajustes. Arena light and dark theme following the system setting. Tool outputs are saved under `Download/PdfCraft`.
+**App shell:** Inicio, Herramientas (tool catalog with search and category filters), Archivos (recent files and outputs, sort by date/name, filter PDF/Imágenes) and Ajustes. Arena light and dark theme following the system setting. Tool outputs are saved under `Download/PDFReader`.
 
 **Viewer:** continuous vertical scroll, pinch-to-zoom and double tap, go to page, password-protected PDFs, open directly from Files, WhatsApp or Mail (`ACTION_VIEW`), share via the Android share sheet (`FileProvider`).
 

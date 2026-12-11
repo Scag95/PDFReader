@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logo PDFReader · 3 propuestas con el triángulo de ATR</title>
+<style>
+:root{--sans:"Google Sans",Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;--bg:#f8f6f3;--s1:#eeeae4;--s2:#e2dcd3;--pri:#5b5046;--text:#1e1b18;--muted:#645d56;--out:#d3cbc1}
+*{box-sizing:border-box}
+body{margin:0;background:#d9d6d2;font-family:var(--sans);color:var(--text)}
+h1{margin:0;padding:24px 28px 0;font-size:26px}
+.intro{margin:6px 28px 0;font-size:14px;color:#444;max-width:1100px;line-height:1.5}
+.src{margin:16px 28px 0;display:flex;gap:20px;align-items:center;background:#fff;border-radius:16px;padding:14px 18px;max-width:1100px}
+.src p{margin:0;font-size:13px;color:#444;line-height:1.5}
+.src code{font:12px ui-monospace,Menlo,monospace;color:#3a2f26}
+.wrap{padding:20px 28px 40px;display:flex;flex-direction:column;gap:28px}
+.concept{background:var(--bg);border-radius:24px;padding:22px 24px 24px;border:1px solid var(--out)}
+.concept>header{display:flex;gap:16px;align-items:center;margin-bottom:16px}
+.concept>header h2{margin:0;font-size:22px}
+.concept>header p{margin:2px 0 0;font-size:14px;color:var(--muted);max-width:1100px;line-height:1.45}
+.num{width:40px;height:40px;border-radius:12px;background:#e7ddd0;color:#3a2f26;display:grid;place-items:center;font-weight:700;font-size:18px;flex:none}
+.grid{display:grid;grid-template-columns:300px 620px 1fr;gap:24px;align-items:start}
+.card{background:var(--s1);border-radius:18px;padding:14px 16px;min-width:0}
+.card h3{margin:0 0 10px;font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--muted);text-transform:uppercase}
+.lay{display:grid;grid-template-columns:repeat(2,126px);gap:12px}
+.cap{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.35}
+.lv{display:block;border-radius:10px;background:repeating-conic-gradient(#fff 0 25%,#ece8e2 0 50%) 0 0/12px 12px;border:1px solid var(--out)}
+.lv.solid{background:none}
+.masks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;align-items:end}
+.mk{display:flex;flex-direction:column;gap:12px;align-items:center}
+.mk b{font-size:12px;color:var(--muted);font-weight:600}
+.ic{overflow:hidden;flex:none;display:block;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.ic svg{display:block;width:100%;height:100%}
+.sz{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.phones{display:flex;gap:12px;justify-content:center}
+.phone{width:232px;height:372px;border-radius:26px;overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--out);flex:none;position:relative}
+.phone.l{background:linear-gradient(170deg,#f1ebe3,#e2dcd3);color:#1e1b18}
+.phone.d{background:linear-gradient(170deg,#241f1b,#151311);color:#ede7e0;border-color:#4b453f}
+.st{display:flex;justify-content:space-between;font-size:11px;padding:8px 16px;opacity:.8}
+.clock{font-size:44px;font-weight:300;text-align:center;margin:14px 0 14px}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 2px;padding:0 6px;justify-items:center}
+.app{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;width:54px;text-align:center;white-space:nowrap}
+.app .ic{box-shadow:none}
+.app .ph{width:42px;height:42px;border-radius:50%;display:grid;place-items:center}
+.app .ph i{width:18px;height:18px;border-radius:5px;background:currentColor;opacity:.55;display:block}
+.l .ph{background:#d9d1c6;color:#5b5046}.d .ph{background:#3a342f;color:#d9c9b6}
+.dock{margin:auto 12px 14px;border-radius:26px;padding:10px;display:flex;justify-content:space-around}
+.l .dock{background:rgba(255,255,255,.45)}.d .dock{background:rgba(255,255,255,.08)}
+.mono-row{display:flex;gap:14px;align-items:flex-end}
+.pal{display:flex;gap:18px;flex-wrap:wrap}
+.pal figure{margin:0;display:flex;gap:12px;align-items:center;background:var(--bg);border-radius:14px;padding:10px 14px 10px 10px;border:1px solid var(--out)}
+.pal figcaption{font-size:13px;font-weight:600;line-height:1.35}
+.pal figcaption span{display:block;font:11px ui-monospace,Menlo,monospace;color:var(--muted);font-weight:400}
+.rowc{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:20px;align-items:stretch}
+.rules{margin:0;font-size:13px;line-height:1.55;color:var(--muted)}
+.store{display:flex;gap:16px;align-items:center;background:#fff;border-radius:16px;padding:14px 16px;border:1px solid var(--out)}
+.store .ic{border-radius:22%;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.store .meta{flex:1;min-width:0}
+.store .t{font-size:22px;font-weight:600;line-height:1.2;color:#1e1b18}
+.store .by{font-size:12px;color:#4f6352;font-weight:600;margin-top:2px}
+.store .chips{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.store .chips span{font-size:11px;color:#3a2f26;background:#e7ddd0;border-radius:8px;padding:3px 8px}
+.store button{font:600 14px var(--sans);background:#5b5046;color:#fff;border:0;border-radius:20px;padding:9px 22px;cursor:pointer}
+.store button:focus-visible{outline:3px solid #1c6b4a;outline-offset:2px}
+.note{margin:12px 28px 0;background:#fff;border-radius:14px;padding:12px 16px;font-size:13px;color:#444;line-height:1.5;max-width:1100px}
+</style></head>
+<body>
+<h1>PDFReader · 3 íconos con el triángulo de ATR</h1>
+<p class="intro">Solo el triángulo quebrado del logo de ATR, sin las letras. Se usa tal cual (mismos trazos, solo escalado y recoloreado) en un lienzo de 108 dp con el contenido dentro de la zona segura de 66 dp. Nombre de la app: «PDFReader»; ATR aparece solo como desarrollador. Paleta por defecto: Arena.</p>
+<div class="src">
+  <svg width="88" height="77" viewBox="0 0 176.223 153.729" role="img" aria-label="Triángulo extraído del logo de ATR">
+    <path fill="#1e1b18" d="M58.779 51.121L88.105 0L121.188 57.741H107.691L87.753 24.027L67.738 58.481Z"/>
+    <path fill="#1e1b18" d="M51.584 63.9L0 153.729H45.355L54.851 142.275H20.386L60.405 71.35Z"/>
+    <path fill="#1e1b18" d="M74.109 142.194L64.47 153.72H176.223L160.299 127.048H146.922L155.846 142.275Z"/>
+  </svg>
+  <p>Triángulo extraído: <code>assets/atr-triangle.svg</code> (176,2 × 153,7). Tres trazos del original (<code>path1</code> vértice, <code>path2</code> pata izquierda, <code>path3</code> base) con las transformaciones de Inkscape aplicadas; se quitaron «ATR» y «COACHING». En los íconos va dentro de un grupo <code>translate(29.33 30.46) scale(0.28)</code>, que en el VectorDrawable es un <code>&lt;group&gt;</code> con los mismos valores.</p>
+</div>
+<p class="note">Las máscaras se aproximan con esquinas redondeadas (círculo 50 %, escuadrículo 38 %, cuadrado redondeado 22 %); cada launcher aplica la suya sobre la ventana central de 72 dp. Los íconos de color no cambian con el modo oscuro; el ícono temático sí.</p>
+
+<main class="wrap" id="root"></main>
+
+<script>
+(function(){
+  // Exact ATR triangle (assets/atr-triangle.svg), placed in the 108dp canvas: 49.3 x 43 dp, every vertex within r=31.5 of the centre.
+  var TRI = ['M58.779 51.121L88.105 0L121.188 57.741H107.691L87.753 24.027L67.738 58.481Z',
+             'M51.584 63.9L0 153.729H45.355L54.851 142.275H20.386L60.405 71.35Z',
+             'M74.109 142.194L64.47 153.72H176.223L160.299 127.048H146.922L155.846 142.275Z'];
+  var G = 'translate(29.33 30.46) scale(0.28)';
+  // Extras are drawn in triangle coordinates, inside the same group. c: 'f' main, 'a' accent; mo: alpha in the monochrome layer.
+  var CONCEPTS = [
+    {
+      id:'solo', name:'Triángulo solo',
+      why:'El triángulo de ATR sin nada más, primario Arena sobre el contenedor primario. Es el más fiel a la marca y el más limpio; no dice «PDF» por sí solo, lo dice el nombre debajo.',
+      layers:'Fondo: 1 rectángulo plano (pri-c). Primer plano: 1 &lt;group&gt; (translate + scale) con los 3 paths del triángulo en primario. Monocromo: el mismo group, 3 paths en un color.',
+      extra:[]
+    },
+    {
+      id:'pagina', name:'Página en el hueco',
+      why:'Una hoja pequeña con la esquina doblada asoma por el hueco abierto del lado derecho del triángulo, como un documento que entra o sale. Usa el hueco que ya tiene el logo, así el triángulo no se toca y el ícono dice «PDF».',
+      layers:'Fondo: 1 rectángulo plano. Primer plano: 1 &lt;group&gt; con 5 paths: 3 del triángulo (primario) + hoja con la esquina cortada (acento) + solapa del pliegue (primario). Monocromo: los mismos 5 paths; la solapa con alfa 0,55 para que el pliegue se siga viendo.',
+      extra:[
+        {c:'a',mo:1,d:'M106 70H130L142 82V118H106Z'},
+        {c:'f',mo:.55,d:'M130 70V82H142Z'}
+      ]
+    },
+    {
+      id:'lineas', name:'Líneas de texto',
+      why:'Tres renglones dentro del triángulo, cada vez más anchos como el propio triángulo: se leen como texto de un documento y a la vez rellenan la forma. Es el que más se parece a un «lector» y aguanta bien a 48 px porque los renglones son gruesos.',
+      layers:'Fondo: 1 rectángulo plano. Primer plano: 1 &lt;group&gt; con 4 paths: 3 del triángulo (primario) + 1 path con los 3 renglones redondeados (acento). Monocromo: los mismos 4 paths en un color.',
+      extra:[
+        {c:'a',mo:1,d:'M78 74H98A5 5 0 0 1 98 84H78A5 5 0 0 1 78 74Z M67 92H109A5 5 0 0 1 109 102H67A5 5 0 0 1 67 92Z M56 110H120A5 5 0 0 1 120 120H56A5 5 0 0 1 56 110Z'}
+      ]
+    }
+  ];
+
+  // Palettes (light tokens from 07-nativo-paletas.html / 09-paletas-nuevas.html).
+  var PAL = {
+    arena:{n:'Arena',bg:'#e7ddd0',fg:'#5b5046',ac:'#8c7560',sub:'pri-c #e7ddd0 · pri #5b5046'},
+    salvia:{n:'Salvia',bg:'#d2e3cf',fg:'#4f6352',ac:'#6b866e',sub:'pri-c #d2e3cf · pri #4f6352'},
+    grafito:{n:'Grafito turquesa',bg:'#c5e9ec',fg:'#0f6b73',ac:'#2f8891',sub:'pri-c #c5e9ec · pri #0f6b73'}
+  };
+  var MONO = { l:{bg:'#e7ddd0',fg:'#5b5046'}, d:{bg:'#4a4036',fg:'#d9c9b6'} };
+  var MASK = { circle:'50%', squircle:'38%', rounded:'22%' };
+  var MASKN = { circle:'Círculo', squircle:'Escuadrículo', rounded:'Cuadrado redondeado' };
+
+  function fgSvg(c, k){
+    var s = TRI.map(function(d){ return '<path d="'+d+'" fill="'+k.fg+'"/>'; }).join('');
+    s += c.extra.map(function(p){
+      var fill = (p.c==='a' && !k.mono) ? k.ac : k.fg;
+      var op = k.mono && p.mo<1 ? ' fill-opacity="'+p.mo+'"' : '';
+      return '<path d="'+p.d+'" fill="'+fill+'"'+op+'/>';
+    }).join('');
+    return '<g transform="'+G+'">'+s+'</g>';
+  }
+  function col(p){ return {bg:p.bg,fg:p.fg,ac:p.ac}; }
+  function mono(m){ return {bg:m.bg,fg:m.fg,ac:m.fg,mono:true}; }
+  function icon(c, size, mask, k, label){
+    return '<div class="ic" role="img" aria-label="'+label+'" style="width:'+size+'px;height:'+size+'px;border-radius:'+MASK[mask]+'"><svg viewBox="18 18 72 72" aria-hidden="true"><rect x="0" y="0" width="108" height="108" fill="'+k.bg+'"/>'+fgSvg(c,k)+'</svg></div>';
+  }
+  function layer(c, which, k, label){
+    var body = '';
+    if(which==='bg' || which==='all') body += '<rect width="108" height="108" fill="'+k.bg+'"/>';
+    if(which!=='bg') body += fgSvg(c,k);
+    var guides = '<rect x="18" y="18" width="72" height="72" fill="none" stroke="#b3261e" stroke-width=".6" stroke-dasharray="2 2"/><circle cx="54" cy="54" r="33" fill="none" stroke="#1c6b4a" stroke-width=".6" stroke-dasharray="2 2"/>';
+    return '<svg class="lv'+(which==='bg'||which==='all'?' solid':'')+'" width="126" height="126" viewBox="0 0 108 108" role="img" aria-label="'+label+'">'+body+guides+'</svg>';
+  }
+  function app(label){ return '<div class="app"><div class="ph"><i></i></div>'+label+'</div>'; }
+  function phone(c, theme, k){
+    return '<div class="phone '+theme+'" role="group" aria-label="Pantalla de inicio '+(theme==='l'?'clara':'oscura')+'"><div class="st"><span>9:41</span><span>100%</span></div><div class="clock">9:41</div><div class="apps">'+
+      app('Cámara')+app('Mensajes')+app('Fotos')+'<div class="app">'+icon(c,46,'circle',k,'Ícono de PDFReader')+'PDFReader</div>'+
+      app('Reloj')+app('Notas')+app('Mapas')+app('Música')+
+      '</div><div class="dock">'+icon(c,46,'circle',k,'Ícono de PDFReader en el dock')+app('Teléfono')+app('Web')+app('Ajustes')+'</div></div>';
+  }
+
+  var html = '';
+  CONCEPTS.forEach(function(c,i){
+    var A = col(PAL.arena);
+    var masks = ['circle','squircle','rounded'].map(function(m){
+      return '<div class="mk"><b>'+MASKN[m]+'</b>'+
+        [192,96,48].map(function(s){return '<div style="text-align:center">'+icon(c,s,m,A,c.name+' en '+MASKN[m]+' a '+s+' píxeles')+'<div class="sz">'+s+' px</div></div>';}).join('')+'</div>';
+    }).join('');
+    var pal = ['salvia','grafito'].map(function(k){
+      var P = PAL[k];
+      return '<figure>'+icon(c,96,'squircle',col(P),c.name+' en '+P.n)+icon(c,48,'circle',col(P),c.name+' en '+P.n+' pequeño')+'<figcaption>'+P.n+'<span>'+P.sub+'</span></figcaption></figure>';
+    }).join('');
+    var store = '<div class="store" role="group" aria-label="Ficha de la tienda">'+icon(c,72,'rounded',A,'Ícono de PDFReader en la tienda')+
+      '<div class="meta"><div class="t">PDFReader</div><div class="by">by ATR</div><div class="chips"><span>Sin anuncios</span><span>Todo en tu teléfono</span><span>22 herramientas PDF</span></div></div>'+
+      '<button type="button">Instalar</button></div>';
+    html += '<section class="concept" aria-labelledby="h-'+c.id+'"><header><div class="num" aria-hidden="true">'+(i+1)+'</div><div><h2 id="h-'+c.id+'">'+c.name+'</h2><p>'+c.why+'</p></div></header>'+
+      '<div class="grid">'+
+        '<div class="card"><h3>Capas (108 dp)</h3><div class="lay">'+
+          '<div>'+layer(c,'bg',A,'Capa de fondo')+'<div class="cap">Fondo<br>color plano</div></div>'+
+          '<div>'+layer(c,'fg',A,'Capa de primer plano')+'<div class="cap">Primer plano<br>triángulo escalado</div></div>'+
+          '<div>'+layer(c,'all',A,'Capas compuestas')+'<div class="cap">Compuesto<br>rojo: ventana 72 dp · verde: zona segura 66 dp</div></div>'+
+          '<div>'+layer(c,'mono',mono(MONO.l),'Capa monocroma')+'<div class="cap">Monocromo<br>alfa, un solo color</div></div>'+
+        '</div></div>'+
+        '<div class="card"><h3>Máscaras · 192 / 96 / 48 px</h3><div class="masks">'+masks+'</div></div>'+
+        '<div class="card"><h3>Pantalla de inicio · clara y oscura</h3><div class="phones">'+phone(c,'l',A)+phone(c,'d',A)+'</div></div>'+
+      '</div>'+
+      '<div class="rowc">'+
+        '<div class="card"><h3>Ícono temático (Android 13) · claro y oscuro</h3><div class="mono-row">'+
+          '<div style="text-align:center">'+icon(c,96,'circle',mono(MONO.l),'Monocromo claro')+'<div class="sz">claro</div></div>'+
+          '<div style="text-align:center">'+icon(c,96,'circle',mono(MONO.d),'Monocromo oscuro')+'<div class="sz">oscuro</div></div>'+
+          '<div style="text-align:center">'+icon(c,48,'circle',mono(MONO.l),'Monocromo claro pequeño')+'<div class="sz">48 px</div></div>'+
+          '<div style="text-align:center">'+icon(c,48,'circle',mono(MONO.d),'Monocromo oscuro pequeño')+'<div class="sz">48 px</div></div>'+
+          '<p class="cap" style="max-width:200px;margin:0 0 0 8px">El sistema recolorea la capa monocroma con la paleta del fondo de pantalla; aquí con tonos Arena.</p>'+
+        '</div></div>'+
+        '<div class="card"><h3>Con otras paletas</h3><div class="pal">'+pal+'</div></div>'+
+        '<div class="card"><h3>Ficha en la tienda</h3>'+store+'</div>'+
+        '<div class="card"><h3>Capas para Android</h3><p class="rules">'+c.layers+'</p></div>'+
+      '</div></section>';
+  });
+  document.getElementById('root').innerHTML = html;
+})();
+</script>
+</body></html>

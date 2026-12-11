@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.core.content.FileProvider
+import com.pdfcraft.mobile.R
 import com.pdfcraft.mobile.model.RecentPdfEntry
 import java.io.File
 import java.io.FileOutputStream
@@ -27,7 +28,7 @@ object PdfFileHelper {
                 }
             }
         }
-        return uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { "documento.pdf" } ?: "documento.pdf"
+        return uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { AppText.get(R.string.default_file_name) } ?: AppText.get(R.string.default_file_name)
     }
 
     fun copyUriToLocalFile(context: Context, uri: Uri, displayName: String): File {
@@ -38,7 +39,7 @@ object PdfFileHelper {
             FileOutputStream(target).use { output ->
                 input.copyTo(output)
             }
-        } ?: error("No se pudo leer el archivo seleccionado")
+        } ?: userError(AppText.get(R.string.err_read_selected))
         return target
     }
 
@@ -47,7 +48,7 @@ object PdfFileHelper {
             source.inputStream().use { input ->
                 input.copyTo(output)
             }
-        } ?: error("No se pudo guardar en el destino seleccionado")
+        } ?: userError(AppText.get(R.string.err_write_dest))
     }
 
     fun createTempOutputFile(context: Context, baseName: String, suffix: String): File {
@@ -69,7 +70,7 @@ object PdfFileHelper {
         }
     }
 
-    fun sharePdf(context: Context, file: File, title: String = "Compartir PDF") {
+    fun sharePdf(context: Context, file: File, title: String = AppText.get(R.string.chooser_share_pdf)) {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "application/pdf"
@@ -150,7 +151,7 @@ object PdfFileHelper {
         return if (kb < 1024.0) {
             "${kb.toInt().coerceAtLeast(1)} KB"
         } else {
-            String.format("%.1f MB", kb / 1024.0)
+            String.format(java.util.Locale.getDefault(), "%.1f MB", kb / 1024.0)
         }
     }
 }

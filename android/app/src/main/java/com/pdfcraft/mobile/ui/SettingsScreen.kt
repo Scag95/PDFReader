@@ -1,6 +1,18 @@
 package com.pdfcraft.mobile.ui
 
+import android.os.Build
 import android.widget.Toast
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import com.pdfcraft.mobile.settings.AppPalette
+import com.pdfcraft.mobile.ui.theme.appColorScheme
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -28,6 +40,14 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material.icons.filled.ChevronRight
+import com.pdfcraft.mobile.ui.settings.PaletteSheet
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,26 +67,37 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.pdfcraft.mobile.R
+import com.pdfcraft.mobile.settings.AppLanguage
 import com.pdfcraft.mobile.settings.ThemeMode
 import com.pdfcraft.mobile.settings.formatCacheSize
 import com.pdfcraft.mobile.ui.tools.TonalIcon
-import com.pdfcraft.mobile.util.OutputStore
+import com.pdfcraft.mobile.util.AppText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Ajustes: Apariencia, Preferencias, Almacenamiento, Acerca de. Arena colours come from MaterialTheme. */
 @Composable
-fun SettingsScreen(themeMode: ThemeMode = ThemeMode.SYSTEM, onThemeModeChange: (ThemeMode) -> Unit = {}) {
+@OptIn(ExperimentalMaterial3Api::class)
+fun SettingsScreen(
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    onThemeModeChange: (ThemeMode) -> Unit = {},
+    language: AppLanguage = AppLanguage.SYSTEM,
+    onLanguageChange: (AppLanguage) -> Unit = {},
+    palette: AppPalette = AppPalette.DEFAULT,
+    onPaletteChange: (AppPalette) -> Unit = {}
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var cacheBytes by remember { mutableLongStateOf(0L) }
     var refresh by remember { mutableIntStateOf(0) }
     var confirmClear by remember { mutableStateOf(false) }
     var showLicenses by remember { mutableStateOf(false) }
+    var showPalettes by remember { mutableStateOf(false) }
     val versionName = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: ""
     }
@@ -77,57 +108,112 @@ fun SettingsScreen(themeMode: ThemeMode = ThemeMode.SYSTEM, onThemeModeChange: (
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         Text(
-            "Ajustes", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold,
+            stringResource(R.string.tab_settings), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(start = 20.dp, top = 20.dp, end = 20.dp)
         )
         Text(
-            "Personaliza tu experiencia en PdfCraft", style = MaterialTheme.typography.bodyMedium,
+            stringResource(R.string.settings_subtitle), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 16.dp)
         )
 
         AppHeaderCard()
 
-        Section(Icons.Default.Palette, "Apariencia") {
+        Section(Icons.Default.Palette, stringResource(R.string.settings_appearance)) {
             Column(Modifier.padding(14.dp)) {
-                Text("Tema", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    "Se aplica al instante en toda la app", style = MaterialTheme.typography.bodySmall,
+                    stringResource(R.string.settings_theme_hint), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ThemeMode.entries.forEach { mode ->
-                        ThemeChoice(mode.label, mode == themeMode, Modifier.weight(1f)) { onThemeModeChange(mode) }
+                        ThemeChoice(stringResource(mode.labelRes), mode == themeMode, Modifier.weight(1f)) { onThemeModeChange(mode) }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                Text(stringResource(R.string.settings_palette), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    stringResource(R.string.settings_palette_hint), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(10.dp))
+                val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                val current = appColorScheme(context, palette, dark)
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
+                        .semantics { role = Role.Button }
+                        .clickable { showPalettes = true }.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.size(22.dp).clip(CircleShape).background(current.primary).border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape))
+                    Box(Modifier.offset(x = (-6).dp).size(22.dp).clip(CircleShape).background(current.primaryContainer).border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        stringResource(palette.labelRes), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Spacer(Modifier.height(16.dp))
+                Text(stringResource(R.string.settings_language), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    stringResource(R.string.settings_language_hint), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(10.dp))
+                var langOpen by remember { mutableStateOf(false) }
+                ExposedDropdownMenuBox(expanded = langOpen, onExpandedChange = { langOpen = it }) {
+                    OutlinedTextField(
+                        value = stringResource(language.labelRes), onValueChange = {}, readOnly = true, singleLine = true,
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = langOpen) },
+                        modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth()
+                    )
+                    ExposedDropdownMenu(expanded = langOpen, onDismissRequest = { langOpen = false }) {
+                        AppLanguage.entries.forEach { l ->
+                            DropdownMenuItem(
+                                text = { Text(stringResource(l.labelRes), fontWeight = if (l == language) FontWeight.Bold else FontWeight.Normal) },
+                                onClick = { langOpen = false; onLanguageChange(l) }
+                            )
+                        }
                     }
                 }
             }
         }
-        Section(Icons.Default.Tune, "Preferencias") {
-            SettingRow(Icons.Default.Folder, "Carpeta de guardado", OutputStore.DISPLAY_LOCATION)
+        Section(Icons.Default.Tune, stringResource(R.string.settings_preferences)) {
+            SettingRow(Icons.Default.Folder, stringResource(R.string.settings_save_folder), stringResource(R.string.save_location))
         }
-        Section(Icons.Default.Storage, "Almacenamiento") {
+        Section(Icons.Default.Storage, stringResource(R.string.settings_storage)) {
             SettingRow(
-                Icons.Default.CleaningServices, "Borrar caché",
-                "Elimina archivos temporales · ${formatCacheSize(cacheBytes)}",
+                Icons.Default.CleaningServices, stringResource(R.string.settings_clear_cache),
+                stringResource(R.string.settings_clear_cache_sub, formatCacheSize(cacheBytes, AppText)),
                 onClick = { confirmClear = true }
             )
         }
-        Section(Icons.Default.Info, "Acerca de") {
-            SettingRow(Icons.Default.Info, "PdfCraft", "Versión $versionName")
+        Section(Icons.Default.Info, stringResource(R.string.settings_about)) {
+            SettingRow(Icons.Default.Info, stringResource(R.string.app_brand), stringResource(R.string.settings_version, versionName))
             SettingRow(
-                Icons.Default.Description, "Licencias", "Código abierto utilizado en la app",
+                Icons.Default.Description, stringResource(R.string.settings_licenses), stringResource(R.string.settings_licenses_sub),
                 onClick = { showLicenses = true }
             )
         }
     }
 
+    if (showPalettes) {
+        PaletteSheet(palette, onSelect = { showPalettes = false; onPaletteChange(it) }, onDismiss = { showPalettes = false })
+    }
+
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
-            title = { Text("¿Borrar caché?") },
-            text = { Text("Se eliminarán los archivos temporales (${formatCacheSize(cacheBytes)}). Tus PDF guardados en ${OutputStore.DISPLAY_LOCATION} no se tocan.") },
+            title = { Text(stringResource(R.string.settings_clear_cache_q)) },
+            text = { Text(stringResource(R.string.settings_clear_cache_body, formatCacheSize(cacheBytes, AppText), stringResource(R.string.save_location))) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmClear = false
@@ -135,28 +221,28 @@ fun SettingsScreen(themeMode: ThemeMode = ThemeMode.SYSTEM, onThemeModeChange: (
                         withContext(Dispatchers.IO) {
                             context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
                         }
-                        Toast.makeText(context, "Caché borrada", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.settings_cache_cleared), Toast.LENGTH_SHORT).show()
                         refresh++
                     }
-                }) { Text("Borrar") }
+                }) { Text(stringResource(R.string.settings_clear)) }
             },
-            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancelar") } }
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.action_cancel)) } }
         )
     }
 
     if (showLicenses) {
         AlertDialog(
             onDismissRequest = { showLicenses = false },
-            title = { Text("Licencias") },
+            title = { Text(stringResource(R.string.settings_licenses)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    LicenseItem("pdfcraft (motor PDF)", "MIT OR Apache-2.0")
-                    LicenseItem("Crates de Rust", "Cada crate usado conserva su licencia (MIT, Apache-2.0 u otras permisivas)")
-                    LicenseItem("AndroidX y Jetpack Compose", "Apache-2.0")
+                    LicenseItem(stringResource(R.string.lic_pdfcraft), "MIT OR Apache-2.0")
+                    LicenseItem(stringResource(R.string.lic_rust), stringResource(R.string.lic_rust_body))
+                    LicenseItem(stringResource(R.string.lic_androidx), "Apache-2.0")
                     LicenseItem("Material Icons", "Apache-2.0")
                 }
             },
-            confirmButton = { TextButton(onClick = { showLicenses = false }) { Text("Cerrar") } }
+            confirmButton = { TextButton(onClick = { showLicenses = false }) { Text(stringResource(R.string.action_close)) } }
         )
     }
 }
@@ -176,18 +262,19 @@ private fun AppHeaderCard() {
             .background(MaterialTheme.colorScheme.primaryContainer).padding(20.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Image(
-            painterResource(R.mipmap.ic_launcher), contentDescription = null,
-            modifier = Modifier.size(56.dp).clip(RoundedCornerShape(14.dp))
-        )
+        // The launcher icon is an adaptive XML icon, which painterResource cannot load: draw its layers.
+        Box(Modifier.size(56.dp).clip(RoundedCornerShape(14.dp))) {
+            Image(painterResource(R.drawable.ic_launcher_background), contentDescription = null, modifier = Modifier.matchParentSize())
+            Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.matchParentSize())
+        }
         Spacer(Modifier.width(16.dp))
         Column {
             Text(
-                "PdfCraft", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                stringResource(R.string.app_brand), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
             Text(
-                "Sin anuncios · todo en tu teléfono", style = MaterialTheme.typography.bodyMedium,
+                stringResource(R.string.settings_tagline), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
         }
@@ -199,7 +286,7 @@ private fun ThemeChoice(label: String, selected: Boolean, modifier: Modifier, on
     val bg = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest
     val fg = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     Box(
-        modifier.clip(RoundedCornerShape(14.dp)).background(bg).clickable(onClick = onClick).padding(vertical = 12.dp),
+        modifier.clip(RoundedCornerShape(14.dp)).background(bg).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(label, color = fg, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)

@@ -5,10 +5,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
+import com.pdfcraft.mobile.util.TestStrings
 import org.junit.Test
 import java.io.File
 
 class ReaderLogicTest {
+    @Before fun spanish() = TestStrings.installEs()
+
     // ---- outline ----
     @Test fun outlineParsesDepthPageAndTitle() {
         val items = parseOutline("0\t0\tCapítulo 1\n1\t4\tSección\n0\t-1\tRoto", pageCount = 10)

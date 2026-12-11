@@ -1,9 +1,12 @@
 package com.pdfcraft.mobile.util
 
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Test
 
 class SeguridadErrorMessagesTest {
+    @Before fun spanish() = TestStrings.installEs()
+
     @Test fun wrongPasswordIsClear() {
         assertEquals("La contraseña no es correcta", friendlyMessage("Cannot open PDF: incorrect password"))
         assertEquals("La contraseña no es correcta", friendlyMessage("Wrong password"))

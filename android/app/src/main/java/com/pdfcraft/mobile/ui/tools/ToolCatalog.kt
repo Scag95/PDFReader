@@ -1,5 +1,6 @@
 package com.pdfcraft.mobile.ui.tools
 
+import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.CallSplit
@@ -24,13 +25,16 @@ import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.pdfcraft.mobile.R
+import com.pdfcraft.mobile.util.AppText
+import com.pdfcraft.mobile.util.Strings
 
 /** Tool categories, in the delivery order ("Por tandas"). */
-enum class ToolCategory(val label: String) {
-    ORGANIZE("Organizar"),
-    CONVERT("Convertir"),
-    EDIT("Editar"),
-    SECURITY("Seguridad")
+enum class ToolCategory(@StringRes val labelRes: Int) {
+    ORGANIZE(R.string.cat_organize),
+    CONVERT(R.string.cat_convert),
+    EDIT(R.string.cat_edit),
+    SECURITY(R.string.cat_security)
 }
 
 /**
@@ -43,8 +47,8 @@ enum class ToolCategory(val label: String) {
  */
 data class ToolDef(
     val id: String,
-    val name: String,
-    val description: String,
+    @StringRes val nameRes: Int,
+    @StringRes val descRes: Int,
     val icon: ImageVector,
     val category: ToolCategory,
     val implemented: Boolean = false
@@ -54,43 +58,43 @@ data class ToolDef(
 object ToolCatalog {
     val all: List<ToolDef> = listOf(
         // Organizar
-        ToolDef("merge", "Unir PDF", "Combina varios PDF en uno solo", Icons.Filled.MergeType, ToolCategory.ORGANIZE, implemented = true),
-        ToolDef("split", "Dividir PDF", "Separa un PDF por rangos o cada N páginas", Icons.Filled.CallSplit, ToolCategory.ORGANIZE, implemented = true),
-        ToolDef("rotate", "Rotar páginas", "Gira todas las páginas o solo las elegidas", Icons.Filled.RotateRight, ToolCategory.ORGANIZE, implemented = true),
-        ToolDef("delete_pages", "Eliminar páginas", "Quita las páginas que no necesitas", Icons.Filled.Delete, ToolCategory.ORGANIZE, implemented = true),
-        ToolDef("reorder_pages", "Reordenar páginas", "Cambia el orden de las páginas", Icons.Filled.SwapVert, ToolCategory.ORGANIZE, implemented = true),
-        ToolDef("extract_pages", "Extraer páginas", "Crea un PDF nuevo con las páginas elegidas", Icons.Filled.ContentCut, ToolCategory.ORGANIZE, implemented = true),
+        ToolDef("merge", R.string.tool_merge_name, R.string.tool_merge_desc, Icons.Filled.MergeType, ToolCategory.ORGANIZE, implemented = true),
+        ToolDef("split", R.string.tool_split_name, R.string.tool_split_desc, Icons.Filled.CallSplit, ToolCategory.ORGANIZE, implemented = true),
+        ToolDef("rotate", R.string.tool_rotate_name, R.string.tool_rotate_desc, Icons.Filled.RotateRight, ToolCategory.ORGANIZE, implemented = true),
+        ToolDef("delete_pages", R.string.tool_delete_pages_name, R.string.tool_delete_pages_desc, Icons.Filled.Delete, ToolCategory.ORGANIZE, implemented = true),
+        ToolDef("reorder_pages", R.string.tool_reorder_pages_name, R.string.tool_reorder_pages_desc, Icons.Filled.SwapVert, ToolCategory.ORGANIZE, implemented = true),
+        ToolDef("extract_pages", R.string.tool_extract_pages_name, R.string.tool_extract_pages_desc, Icons.Filled.ContentCut, ToolCategory.ORGANIZE, implemented = true),
         // Convertir
-        ToolDef("image_to_pdf", "Imagen a PDF", "Convierte fotos e imágenes en un PDF", Icons.Filled.Image, ToolCategory.CONVERT, implemented = true),
-        ToolDef("pdf_to_image", "PDF a imagen", "Exporta las páginas como JPG o PNG", Icons.Filled.PhotoLibrary, ToolCategory.CONVERT, implemented = true),
-        ToolDef("extract_images", "Extraer imágenes", "Saca las imágenes incrustadas en el PDF", Icons.Filled.Collections, ToolCategory.CONVERT, implemented = true),
-        ToolDef("grayscale", "Escala de grises", "Convierte el documento a blanco y negro", Icons.Filled.FilterBAndW, ToolCategory.CONVERT, implemented = true),
-        ToolDef("compress", "Comprimir PDF", "Reduce el tamaño del archivo", Icons.Filled.Compress, ToolCategory.CONVERT, implemented = true),
+        ToolDef("image_to_pdf", R.string.tool_image_to_pdf_name, R.string.tool_image_to_pdf_desc, Icons.Filled.Image, ToolCategory.CONVERT, implemented = true),
+        ToolDef("pdf_to_image", R.string.tool_pdf_to_image_name, R.string.tool_pdf_to_image_desc, Icons.Filled.PhotoLibrary, ToolCategory.CONVERT, implemented = true),
+        ToolDef("extract_images", R.string.tool_extract_images_name, R.string.tool_extract_images_desc, Icons.Filled.Collections, ToolCategory.CONVERT, implemented = true),
+        ToolDef("grayscale", R.string.tool_grayscale_name, R.string.tool_grayscale_desc, Icons.Filled.FilterBAndW, ToolCategory.CONVERT, implemented = true),
+        ToolDef("compress", R.string.tool_compress_name, R.string.tool_compress_desc, Icons.Filled.Compress, ToolCategory.CONVERT, implemented = true),
         // Editar
-        ToolDef("watermark", "Marca de agua", "Añade un texto o sello a cada página", Icons.Filled.WaterDrop, ToolCategory.EDIT, implemented = true),
-        ToolDef("page_numbers", "Numerar páginas", "Añade el número de página", Icons.Filled.Numbers, ToolCategory.EDIT, implemented = true),
-        ToolDef("sign", "Firmar", "Dibuja tu firma y colócala en la página", Icons.Filled.Draw, ToolCategory.EDIT, implemented = true),
-        ToolDef("annotate", "Anotar", "Dibuja, escribe y añade notas en el PDF", Icons.Filled.EditNote, ToolCategory.EDIT, implemented = true),
-        ToolDef("crop", "Recortar", "Ajusta los márgenes de las páginas", Icons.Filled.Crop, ToolCategory.EDIT, implemented = true),
-        ToolDef("resize", "Cambiar tamaño", "Convierte las páginas a otro formato", Icons.Filled.AspectRatio, ToolCategory.EDIT, implemented = true),
-        ToolDef("flatten", "Aplanar", "Fija anotaciones y formularios en la página", Icons.Filled.Layers, ToolCategory.EDIT, implemented = true),
+        ToolDef("watermark", R.string.tool_watermark_name, R.string.tool_watermark_desc, Icons.Filled.WaterDrop, ToolCategory.EDIT, implemented = true),
+        ToolDef("page_numbers", R.string.tool_page_numbers_name, R.string.tool_page_numbers_desc, Icons.Filled.Numbers, ToolCategory.EDIT, implemented = true),
+        ToolDef("sign", R.string.tool_sign_name, R.string.tool_sign_desc, Icons.Filled.Draw, ToolCategory.EDIT, implemented = true),
+        ToolDef("annotate", R.string.tool_annotate_name, R.string.tool_annotate_desc, Icons.Filled.EditNote, ToolCategory.EDIT, implemented = true),
+        ToolDef("crop", R.string.tool_crop_name, R.string.tool_crop_desc, Icons.Filled.Crop, ToolCategory.EDIT, implemented = true),
+        ToolDef("resize", R.string.tool_resize_name, R.string.tool_resize_desc, Icons.Filled.AspectRatio, ToolCategory.EDIT, implemented = true),
+        ToolDef("flatten", R.string.tool_flatten_name, R.string.tool_flatten_desc, Icons.Filled.Layers, ToolCategory.EDIT, implemented = true),
         // Seguridad
-        ToolDef("protect", "Proteger", "Añade una contraseña al PDF", Icons.Filled.Lock, ToolCategory.SECURITY, implemented = true),
-        ToolDef("unlock", "Desbloquear", "Quita la contraseña de un PDF", Icons.Filled.LockOpen, ToolCategory.SECURITY, implemented = true),
-        ToolDef("redact", "Censurar", "Borra de verdad texto e imágenes sensibles", Icons.Filled.VisibilityOff, ToolCategory.SECURITY, implemented = true),
-        ToolDef("metadata", "Metadatos", "Consulta y edita título, autor y más", Icons.Filled.Info, ToolCategory.SECURITY, implemented = true)
+        ToolDef("protect", R.string.tool_protect_name, R.string.tool_protect_desc, Icons.Filled.Lock, ToolCategory.SECURITY, implemented = true),
+        ToolDef("unlock", R.string.tool_unlock_name, R.string.tool_unlock_desc, Icons.Filled.LockOpen, ToolCategory.SECURITY, implemented = true),
+        ToolDef("redact", R.string.tool_redact_name, R.string.tool_redact_desc, Icons.Filled.VisibilityOff, ToolCategory.SECURITY, implemented = true),
+        ToolDef("metadata", R.string.tool_metadata_name, R.string.tool_metadata_desc, Icons.Filled.Info, ToolCategory.SECURITY, implemented = true)
     )
 
     fun byId(id: String): ToolDef? = all.firstOrNull { it.id == id }
     fun byCategory(category: ToolCategory): List<ToolDef> = all.filter { it.category == category }
 
     /** Case-insensitive match on name or description; [category] null means all. */
-    fun search(query: String, category: ToolCategory? = null): List<ToolDef> {
+    fun search(query: String, category: ToolCategory? = null, strings: Strings = AppText): List<ToolDef> {
         val q = query.trim()
         return all.filter { tool ->
             (category == null || tool.category == category) &&
-                (q.isEmpty() || tool.name.contains(q, ignoreCase = true) ||
-                    tool.description.contains(q, ignoreCase = true))
+                (q.isEmpty() || strings.get(tool.nameRes).contains(q, ignoreCase = true) ||
+                    strings.get(tool.descRes).contains(q, ignoreCase = true))
         }
     }
 }

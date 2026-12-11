@@ -2,9 +2,13 @@ package com.pdfcraft.mobile.reader
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Before
+import com.pdfcraft.mobile.util.TestStrings
 import org.junit.Test
 
 class ReaderMenuLogicTest {
+    @Before fun spanish() = TestStrings.installEs()
+
     @Test fun bookmarkSubtitle() {
         assertEquals("Aún no hay marcadores", bookmarksSubtitle(0))
         assertEquals("1 marcador", bookmarksSubtitle(1))
@@ -39,7 +43,7 @@ class ReaderMenuLogicTest {
     @Test fun location() {
         val app = listOf("/data/user/0/com.pdfcraft.mobile", "/storage/emulated/0/Android/data/com.pdfcraft.mobile")
         val ext = "/storage/emulated/0"
-        assertEquals("Download/PdfCraft", locationLabel("/storage/emulated/0/Download/PdfCraft/a.pdf", app, ext))
+        assertEquals("Download/PDFReader", locationLabel("/storage/emulated/0/Download/PDFReader/a.pdf", app, ext))
         assertEquals("Almacenamiento interno", locationLabel("/storage/emulated/0/a.pdf", app, ext))
         assertEquals("Copia privada de la app", locationLabel("/data/user/0/com.pdfcraft.mobile/files/opened_pdfs/1_a.pdf", app, ext))
         assertEquals("Copia privada de la app", locationLabel("/storage/emulated/0/Android/data/com.pdfcraft.mobile/cache/a.pdf", app, ext))

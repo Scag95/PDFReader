@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logos · 3 conceptos de ícono adaptativo (Arena, Salvia, Grafito turquesa)</title>
+<style>
+:root{--sans:"Google Sans",Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;--bg:#f8f6f3;--s1:#eeeae4;--s2:#e2dcd3;--pri:#5b5046;--text:#1e1b18;--muted:#645d56;--out:#d3cbc1}
+*{box-sizing:border-box}
+body{margin:0;background:#d9d6d2;font-family:var(--sans);color:var(--text)}
+h1{margin:0;padding:24px 28px 0;font-size:26px}
+.intro{margin:6px 28px 0;font-size:14px;color:#444;max-width:1100px;line-height:1.5}
+.wrap{padding:20px 28px 40px;display:flex;flex-direction:column;gap:28px}
+.concept{background:var(--bg);border-radius:24px;padding:22px 24px 24px;border:1px solid var(--out)}
+.concept>header{display:flex;gap:16px;align-items:center;margin-bottom:16px}
+.concept>header h2{margin:0;font-size:22px}
+.concept>header p{margin:2px 0 0;font-size:14px;color:var(--muted);max-width:1000px;line-height:1.45}
+.num{width:40px;height:40px;border-radius:12px;background:#e7ddd0;color:#3a2f26;display:grid;place-items:center;font-weight:700;font-size:18px;flex:none}
+.grid{display:grid;grid-template-columns:300px 620px 1fr;gap:24px;align-items:start}
+.card{background:var(--s1);border-radius:18px;padding:14px 16px}
+.card h3{margin:0 0 10px;font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--muted);text-transform:uppercase}
+.lay{display:grid;grid-template-columns:repeat(2,126px);gap:12px}
+.cap{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.35}
+.lv{display:block;border-radius:10px;background:repeating-conic-gradient(#fff 0 25%,#ece8e2 0 50%) 0 0/12px 12px;border:1px solid var(--out)}
+.lv.solid{background:none}
+.masks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;align-items:end}
+.mk{display:flex;flex-direction:column;gap:12px;align-items:center}
+.mk b{font-size:12px;color:var(--muted);font-weight:600}
+.ic{overflow:hidden;flex:none;display:block;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.ic svg{display:block;width:100%;height:100%}
+.sz{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.phones{display:flex;gap:16px;justify-content:center}
+.phone{width:224px;height:372px;border-radius:26px;overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--out);flex:none;position:relative}
+.phone.l{background:linear-gradient(170deg,#f1ebe3,#e2dcd3);color:#1e1b18}
+.phone.d{background:linear-gradient(170deg,#241f1b,#151311);color:#ede7e0;border-color:#4b453f}
+.st{display:flex;justify-content:space-between;font-size:11px;padding:8px 16px;opacity:.8}
+.clock{font-size:44px;font-weight:300;text-align:center;margin:14px 0 14px}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 4px;padding:0 8px;justify-items:center}
+.app{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;width:46px;text-align:center}
+.app .ic{box-shadow:none}
+.app .ph{width:42px;height:42px;border-radius:50%;display:grid;place-items:center}
+.app .ph i{width:18px;height:18px;border-radius:5px;background:currentColor;opacity:.55;display:block}
+.l .ph{background:#d9d1c6;color:#5b5046}.d .ph{background:#3a342f;color:#d9c9b6}
+.dock{margin:auto 12px 14px;border-radius:26px;padding:10px;display:flex;justify-content:space-around}
+.l .dock{background:rgba(255,255,255,.45)}.d .dock{background:rgba(255,255,255,.08)}
+.mono-row{display:flex;gap:14px;align-items:flex-end}
+.pal{display:flex;gap:18px;flex-wrap:wrap}
+.pal figure{margin:0;display:flex;gap:12px;align-items:center;background:var(--bg);border-radius:14px;padding:10px 14px 10px 10px;border:1px solid var(--out)}
+.pal figcaption{font-size:13px;font-weight:600;line-height:1.35}
+.pal figcaption span{display:block;font:11px ui-monospace,Menlo,monospace;color:var(--muted);font-weight:400}
+.rowc{display:flex;gap:24px;margin-top:20px;align-items:stretch}
+.rowc .card{flex:1}
+.rules{margin:0;padding-left:18px;font-size:13px;line-height:1.55;color:var(--muted)}
+.note{margin:20px 28px 0;background:#fff;border-radius:14px;padding:12px 16px;font-size:13px;color:#444;line-height:1.5;max-width:1100px}
+</style></head>
+<body>
+<h1>Logos · 3 conceptos para el ícono adaptativo</h1>
+<p class="intro">Símbolo puro, sin palabra: sirve con cualquier nombre que lleve «PDF». Ninguno se parece al león de ArtCraft, a otra marca de PDF Craft ni al documento rojo de Adobe. Cada concepto son formas geométricas simples en un lienzo de 108 dp con zona segura de 66 dp: una capa de fondo (color plano) y una de primer plano (relleno con huecos), más una capa monocroma para el ícono temático de Android 13. Paleta por defecto: Arena.</p>
+<p class="note">El nombre «PDF Reader» en las maquetas es solo provisional. Las máscaras de las maquetas se aproximan con esquinas redondeadas (círculo 50 %, escuadrículo 38 %, cuadrado redondeado 22 %); cada launcher aplica la suya sobre la ventana central de 72 dp.</p>
+
+<main class="wrap" id="root"></main>
+
+<script>
+(function(){
+  // ---- Foreground layers, 108x108 canvas, content inside the 66dp safe zone (21..87) ----
+  // f = main colour, a = accent colour, o = opacity. Holes are evenodd sub-paths (no masks, so each maps 1:1 to a VectorDrawable <path>).
+  var CONCEPTS = [
+    {
+      id:'hoja', name:'Hoja doblada',
+      why:'Una hoja con la esquina doblada: la forma más directa de «documento» sin recurrir al símbolo rojo de Adobe. El pliegue en tono acento le da un detalle propio y tres líneas de texto vacías la hacen legible incluso a 48 px.',
+      layers:'Fondo: 1 rectángulo plano. Primer plano: 2 paths (hoja con pliegue y líneas como huecos evenodd + solapa del pliegue en color acento). Monocromo: los mismos 2 paths en un solo color.',
+      fg:[
+        {c:'f',d:'M40 24H56L70 38V80A4 4 0 0 1 66 84H40A4 4 0 0 1 36 80V28A4 4 0 0 1 40 24Z M56 26L70 40H56Z M42 50H66V54H42Z M42 58H66V62H42Z M42 66H56V70H42Z',rule:'evenodd'},
+        {c:'a',d:'M58.5 32L64 37.5H58.5Z'}
+      ]
+    },
+    {
+      id:'marcador', name:'Página con marcador',
+      why:'Una página con una cinta de marcador que cae desde arriba: habla de leer y retomar donde quedaste, la parte «Reader» de la app. La cinta en acento da el único punto de color y funciona como la «firma» del ícono.',
+      layers:'Fondo: 1 rectángulo plano. Primer plano: 2 paths (página con ranura para la cinta y dos líneas como huecos evenodd + cinta en color acento). Monocromo: los mismos 2 paths en un solo color.',
+      fg:[
+        {c:'f',d:'M41 24H67A5 5 0 0 1 72 29V79A5 5 0 0 1 67 84H41A5 5 0 0 1 36 79V29A5 5 0 0 1 41 24Z M51 20H67V59.5L59 52L51 59.5Z M42 66H66V70H42Z M42 74H56V78H42Z',rule:'evenodd'},
+        {c:'a',d:'M53 21H65V57L59 51L53 57Z'}
+      ]
+    },
+    {
+      id:'pila', name:'Pila de páginas',
+      why:'Tres hojas escalonadas, la de adelante más oscura: sugiere unir, ordenar y reorganizar, que es lo que hace la mayoría de las 22 herramientas. Es el más abstracto y el que mejor aguanta tamaños pequeños y el modo monocromo.',
+      layers:'Fondo: 1 rectángulo plano. Primer plano: 3 paths (dos hojas traseras como bandas en L con opacidad 35 % y 60 %, y la hoja frontal con tres líneas como huecos evenodd). Monocromo: los mismos 3 paths en un solo color con esas opacidades.',
+      fg:[
+        {c:'f',o:.35,d:'M31 24H61A5 5 0 0 1 66 29V30H32V68H31A5 5 0 0 1 26 63V29A5 5 0 0 1 31 24Z'},
+        {c:'f',o:.6,d:'M39 32H69A5 5 0 0 1 74 37V38H40V76H39A5 5 0 0 1 34 71V37A5 5 0 0 1 39 32Z'},
+        {c:'f',d:'M47 40H77A5 5 0 0 1 82 45V79A5 5 0 0 1 77 84H47A5 5 0 0 1 42 79V45A5 5 0 0 1 47 40Z M49 52H75V56H49Z M49 60H75V64H49Z M49 68H63V72H49Z',rule:'evenodd'}
+      ]
+    }
+  ];
+
+  // ---- Palettes (tokens from 07-nativo-paletas.html / 09-paletas-nuevas.html, light) ----
+  var PAL = {
+    arena:{n:'Arena',bg:'#e7ddd0',fg:'#5b5046',ac:'#8c7560',sub:'pri-c #e7ddd0 · pri #5b5046'},
+    salvia:{n:'Salvia',bg:'#d2e3cf',fg:'#4f6352',ac:'#6b866e',sub:'pri-c #d2e3cf · pri #4f6352'},
+    grafito:{n:'Grafito turquesa',bg:'#c5e9ec',fg:'#0f6b73',ac:'#2f8891',sub:'pri-c #c5e9ec · pri #0f6b73'}
+  };
+  var MONO = { l:{bg:'#e7ddd0',fg:'#5b5046'}, d:{bg:'#4a4036',fg:'#d9c9b6'} }; // Arena pri-c/pri, light and dark
+  var MASK = { circle:'50%', squircle:'38%', rounded:'22%' };
+  var MASKN = { circle:'Círculo', squircle:'Escuadrículo', rounded:'Cuadrado redondeado' };
+
+  function fgSvg(c, col){
+    return c.fg.map(function(p){
+      var fill = p.c==='a' ? col.ac : col.fg;
+      return '<path d="'+p.d+'" fill="'+fill+'"'+(p.o?' fill-opacity="'+p.o+'"':'')+(p.rule?' fill-rule="'+p.rule+'"':'')+'/>';
+    }).join('');
+  }
+  function col(p){ return {bg:p.bg,fg:p.fg,ac:p.ac}; }
+  function mono(m){ return {bg:m.bg,fg:m.fg,ac:m.fg}; }
+  // Masked icon: only the 72dp window (18..90) of the 108dp canvas is visible.
+  function icon(c, size, mask, k, label){
+    return '<div class="ic" role="img" aria-label="'+label+'" style="width:'+size+'px;height:'+size+'px;border-radius:'+MASK[mask]+'"><svg viewBox="18 18 72 72" aria-hidden="true"><rect x="0" y="0" width="108" height="108" fill="'+k.bg+'"/>'+fgSvg(c,k)+'</svg></div>';
+  }
+  // Layer view: full 108dp canvas with 72dp window and 66dp safe zone guides.
+  function layer(c, which, k, label){
+    var body = '';
+    if(which==='bg' || which==='all') body += '<rect width="108" height="108" fill="'+k.bg+'"/>';
+    if(which==='fg' || which==='all' || which==='mono') body += fgSvg(c,k);
+    var guides = '<rect x="18" y="18" width="72" height="72" fill="none" stroke="#b3261e" stroke-width=".6" stroke-dasharray="2 2"/><circle cx="54" cy="54" r="33" fill="none" stroke="#1c6b4a" stroke-width=".6" stroke-dasharray="2 2"/>';
+    return '<svg class="lv'+(which==='bg'||which==='all'?' solid':'')+'" width="126" height="126" viewBox="0 0 108 108" role="img" aria-label="'+label+'">'+body+guides+'</svg>';
+  }
+  function app(label){ return '<div class="app"><div class="ph"><i></i></div>'+label+'</div>'; }
+  function phone(c, theme, k, mk){
+    var others = theme==='l' ? ['Cámara','Mensajes','Fotos','Reloj','Notas','Mapas','Música'] : ['Cámara','Mensajes','Fotos','Reloj','Notas','Mapas','Música'];
+    var cells = [app(others[0]),app(others[1]),app(others[2]),
+      '<div class="app">'+icon(c,46,'circle',k,'Ícono de la app')+'PDF Reader</div>'];
+    // second row: squircle mask for this theme variety
+    var row2 = [app(others[3]),app(others[4]),app(others[5]),app(others[6])];
+    return '<div class="phone '+theme+'" role="group" aria-label="Pantalla de inicio '+(theme==='l'?'clara':'oscura')+'"><div class="st"><span>9:41</span><span>100%</span></div><div class="clock">9:41</div><div class="apps">'+cells.join('')+row2.join('')+'</div><div class="dock">'+icon(c,46,'circle',k,'Ícono de la app en el dock')+app('Teléfono')+app('Web')+app('Ajustes')+'</div></div>';
+  }
+  function themedPhone(c, theme){
+    var m = MONO[theme];
+    return '<div class="phone '+theme+'" role="group" aria-label="Ícono temático '+(theme==='l'?'claro':'oscuro')+'"><div class="st"><span>9:41</span><span>100%</span></div><div class="clock">9:41</div><div class="apps">'+
+      app('Cámara')+app('Mensajes')+app('Fotos')+'<div class="app">'+icon(c,46,'circle',mono(m),'Ícono monocromo')+'PDF Reader</div>'+app('Reloj')+app('Notas')+app('Mapas')+app('Música')+'</div></div>';
+  }
+
+  var html = '';
+  CONCEPTS.forEach(function(c,i){
+    var A = col(PAL.arena);
+    var masks = ['circle','squircle','rounded'].map(function(m){
+      return '<div class="mk"><b>'+MASKN[m]+'</b>'+
+        [192,96,48].map(function(s){return '<div style="text-align:center">'+icon(c,s,m,A,c.name+' en '+MASKN[m]+' a '+s+' píxeles')+'<div class="sz">'+s+' px</div></div>';}).join('')+'</div>';
+    }).join('');
+    var pal = ['salvia','grafito'].map(function(k){
+      var P = PAL[k];
+      return '<figure>'+icon(c,96,'squircle',col(P),c.name+' en '+P.n)+icon(c,48,'circle',col(P),c.name+' en '+P.n+' pequeño')+'<figcaption>'+P.n+'<span>'+P.sub+'</span></figcaption></figure>';
+    }).join('');
+    html += '<section class="concept" aria-labelledby="h-'+c.id+'"><header><div class="num" aria-hidden="true">'+(i+1)+'</div><div><h2 id="h-'+c.id+'">'+c.name+'</h2><p>'+c.why+'</p></div></header>'+
+      '<div class="grid">'+
+        '<div class="card"><h3>Capas (108 dp)</h3><div class="lay">'+
+          '<div>'+layer(c,'bg',A,'Capa de fondo')+'<div class="cap">Fondo<br>color plano</div></div>'+
+          '<div>'+layer(c,'fg',A,'Capa de primer plano')+'<div class="cap">Primer plano<br>con huecos</div></div>'+
+          '<div>'+layer(c,'all',A,'Capas compuestas')+'<div class="cap">Compuesto<br>rojo: ventana 72 dp · verde: zona segura 66 dp</div></div>'+
+          '<div>'+layer(c,'mono',mono(MONO.l),'Capa monocroma')+'<div class="cap">Monocromo<br>alfa, un solo color</div></div>'+
+        '</div></div>'+
+        '<div class="card"><h3>Máscaras · 192 / 96 / 48 px</h3><div class="masks">'+masks+'</div></div>'+
+        '<div class="card"><h3>Pantalla de inicio · clara y oscura</h3><div class="phones">'+phone(c,'l',A)+phone(c,'d',A)+'</div></div>'+
+      '</div>'+
+      '<div class="rowc">'+
+        '<div class="card"><h3>Ícono temático (Android 13) · claro y oscuro</h3><div class="mono-row">'+
+          '<div style="text-align:center">'+icon(c,96,'circle',mono(MONO.l),'Monocromo claro')+'<div class="sz">claro</div></div>'+
+          '<div style="text-align:center">'+icon(c,96,'circle',mono(MONO.d),'Monocromo oscuro')+'<div class="sz">oscuro</div></div>'+
+          '<div style="text-align:center">'+icon(c,48,'circle',mono(MONO.l),'Monocromo claro pequeño')+'<div class="sz">48 px</div></div>'+
+          '<div style="text-align:center">'+icon(c,48,'circle',mono(MONO.d),'Monocromo oscuro pequeño')+'<div class="sz">48 px</div></div>'+
+          '<p class="cap" style="max-width:240px;margin:0 0 0 8px">El sistema recolorea la capa monocroma con la paleta del fondo de pantalla; aquí con tonos Arena.</p>'+
+        '</div></div>'+
+        '<div class="card"><h3>Con otras paletas (el ícono se adapta)</h3><div class="pal">'+pal+'</div></div>'+
+        '<div class="card"><h3>Capas para Android</h3><p class="rules" style="padding:0;list-style:none">'+c.layers+'</p></div>'+
+      '</div></section>';
+  });
+  document.getElementById('root').innerHTML = html;
+})();
+</script>
+</body></html>

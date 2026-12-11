@@ -57,6 +57,41 @@
       "tradeoff": "Grafito cálido en vez de negro puro: descansa la vista y mantiene el carácter papel; en AMOLED ahorra algo menos que un negro absoluto",
       "width": 1968,
       "height": 860
+    },
+    {
+      "file": "09-paletas-nuevas.html",
+      "title": "Paletas nuevas · Arcilla, Mora y Grafito turquesa (claro y oscuro)",
+      "tradeoff": "Tres opciones extra a Arena, Salvia y Azul niebla; todas AA. Elegí cuáles entran en la app",
+      "width": 1700,
+      "height": 3500
+    },
+    {
+      "file": "10-logos.html",
+      "title": "Logos · 3 conceptos de ícono adaptativo (Hoja doblada, Página con marcador, Pila de páginas)",
+      "tradeoff": "Símbolos puros sin palabra, propios y sin relación con ArtCraft ni Adobe: Hoja doblada es la más literal, Página con marcador la más expresiva de «lector», Pila de páginas la más abstracta y mejor en pequeño/monocromo; todos con capas de fondo, primer plano y monocromo",
+      "width": 1600,
+      "height": 3120
+    },
+    {
+      "file": "11-logo-atr.html",
+      "title": "Logo PDFReader · triángulo de ATR (Triángulo solo, Página en el hueco, Líneas de texto)",
+      "tradeoff": "Mismo triángulo de ATR sin letras: Triángulo solo es el más fiel a la marca pero no dice «PDF»; Página en el hueco usa el hueco abierto para mostrar un documento; Líneas de texto es el más «lector» y llena la forma, a costa de más detalle a 48 px",
+      "width": 1600,
+      "height": 3740
+    },
+    {
+      "file": "12-logo-pdfreader.html",
+      "title": "PDFReader · triángulo + «PDF / READER»",
+      "tradeoff": "Fiel al logo de ATR Coaching y dice el nombre; el texto no se lee en tamaños chicos del ícono",
+      "width": 1564,
+      "height": 1500
+    },
+    {
+      "file": "13-logo-propio.html",
+      "title": "PDFReader · logo propio (Hoja rota, Libro abierto, Anillo de lectura)",
+      "tradeoff": "Sin el triángulo de ATR, mismo estilo de contorno grueso con huecos + «PDF / READER»: Hoja rota es la más literal de «documento» y lleva el texto dentro; Libro abierto es la que más dice «leer» y su logo es horizontal (mejor en cabeceras, peor en formatos cuadrados); Anillo de lectura es la más emblemática y llena bien el círculo, pero el documento del ícono queda chico a 48 px",
+      "width": 1564,
+      "height": 5200
     }
   ]
 }

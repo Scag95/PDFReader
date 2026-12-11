@@ -3,9 +3,13 @@ package com.pdfcraft.mobile.ui.tools
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
+import com.pdfcraft.mobile.util.TestStrings
 import org.junit.Test
 
 class AnnotateHelpersTest {
+    @Before fun spanish() = TestStrings.installEs()
+
     @Test fun fractionIsClampedToThePage() {
         assertEquals(0.25f, pointFraction(50f, 200f), 1e-6f)
         assertEquals(0f, pointFraction(-5f, 200f), 0f)

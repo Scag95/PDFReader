@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Open-book mark (design/pdfcraft-libre/13-logo-propio.html, direction 2), 200x156 fitted inside the 66dp safe zone. -->
+    <group android:translateX="31.62" android:translateY="36.55" android:scaleX="0.2238" android:scaleY="0.2238">
+        <path android:pathData="M92,26L14,12V70M14,88V130L92,144M108,26L186,12V130L156,135.4M138,138.6L108,144" android:strokeColor="#000000" android:strokeWidth="12" android:strokeLineJoin="miter" android:strokeLineCap="butt"/>
+        <path android:pathData="M34,52L76,59M34,78L76,85M126,59L166,52M126,85L166,78M126,111L150,107" android:strokeColor="#000000" android:strokeWidth="9" android:strokeLineCap="butt"/>
+    </group>
+</vector>

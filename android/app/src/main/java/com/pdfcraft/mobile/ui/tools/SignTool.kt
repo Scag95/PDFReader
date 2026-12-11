@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
@@ -48,9 +49,12 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.pdfcraft.mobile.R
 import com.pdfcraft.mobile.nativebridge.PdfCraftBridge
 import com.pdfcraft.mobile.nativebridge.PdfPageSize
+import com.pdfcraft.mobile.util.AppText
 import com.pdfcraft.mobile.util.OutputEntry
+import com.pdfcraft.mobile.util.userError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -61,7 +65,7 @@ private const val PEN_PX = 9f
 object SignRunner : ToolRunner {
     override val toolId = "sign"
     override val input = ToolInput.SINGLE_PDF
-    override val runLabel = "Firmar"
+    override val runLabelRes = R.string.tool_sign_name
     override fun createSession(): ToolSession = SignSession()
 }
 
@@ -110,19 +114,19 @@ private class SignSession : PdfPageToolSession() {
     @Composable
     override fun PageOptions(handle: Long, sizes: List<PdfPageSize>, pageCount: Int) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("1. Dibuja tu firma", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.sign_step1), style = MaterialTheme.typography.titleSmall)
             SignaturePad()
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                ChoiceChips(InkColor.entries.map { it to it.label }, ink) { ink = it; refreshSignature() }
-                OutlinedButton(onClick = { strokes.clear(); rect = null; refreshSignature() }, enabled = strokes.isNotEmpty()) { Text("Borrar") }
+                ChoiceChips(InkColor.entries.map { it to stringResource(it.labelRes) }, ink) { ink = it; refreshSignature() }
+                OutlinedButton(onClick = { strokes.clear(); rect = null; refreshSignature() }, enabled = strokes.isNotEmpty()) { Text(stringResource(R.string.action_erase)) }
             }
-            Text("2. Elige la página", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.sign_step2), style = MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = { page = (page - 1).coerceAtLeast(0); rect = null }, enabled = page > 0) { Text("Anterior") }
-                Text("Página ${page + 1} de $pageCount", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                OutlinedButton(onClick = { page = (page + 1).coerceAtMost(pageCount - 1); rect = null }, enabled = page < pageCount - 1) { Text("Siguiente") }
+                OutlinedButton(onClick = { page = (page - 1).coerceAtLeast(0); rect = null }, enabled = page > 0) { Text(stringResource(R.string.action_previous)) }
+                Text(stringResource(R.string.page_x_of_y, page + 1, pageCount), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                OutlinedButton(onClick = { page = (page + 1).coerceAtMost(pageCount - 1); rect = null }, enabled = page < pageCount - 1) { Text(stringResource(R.string.action_next)) }
             }
-            Text("3. Colócala en la página", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.sign_step3), style = MaterialTheme.typography.titleSmall)
             PagePreview(handle, sizes.getOrNull(page) ?: PdfPageSize(595f, 842f))
         }
     }
@@ -162,7 +166,7 @@ private class SignSession : PdfPageToolSession() {
             }
             if (strokes.isEmpty()) {
                 Text(
-                    "Firma aquí con el dedo", color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    stringResource(R.string.sign_here), color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.align(Alignment.Center), style = MaterialTheme.typography.bodyMedium
                 )
             }
@@ -179,7 +183,7 @@ private class SignSession : PdfPageToolSession() {
         }
         val sig = sigBitmap
         if (sig == null) {
-            Text("Dibuja tu firma para poder colocarla.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.sign_draw_first), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             return
         }
         val bmp = preview
@@ -208,10 +212,10 @@ private class SignSession : PdfPageToolSession() {
                     }
                 }
         ) {
-            Image(bmp.asImageBitmap(), contentDescription = "Vista previa de la página", contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxWidth().aspectRatio(bmp.width.toFloat() / bmp.height))
+            Image(bmp.asImageBitmap(), contentDescription = stringResource(R.string.preview_cd), contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxWidth().aspectRatio(bmp.width.toFloat() / bmp.height))
             if (box.width > 0) {
                 Image(
-                    sig.asImageBitmap(), contentDescription = "Firma", filterQuality = FilterQuality.Medium,
+                    sig.asImageBitmap(), contentDescription = stringResource(R.string.signature_cd), filterQuality = FilterQuality.Medium,
                     contentScale = ContentScale.FillBounds,
                     modifier = Modifier
                         .offset { IntOffset((r.left * box.width).roundToInt(), (r.top * box.height).roundToInt()) }
@@ -223,7 +227,7 @@ private class SignSession : PdfPageToolSession() {
                 )
             }
         }
-        Text("Arrastra para mover y pellizca para cambiar el tamaño.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.sign_drag_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Slider(
             value = r.width,
             onValueChange = { rect = resizeSignRect(r, it, aspect, size.widthPt, size.heightPt) },
@@ -232,12 +236,12 @@ private class SignSession : PdfPageToolSession() {
     }
 
     override fun validatePages(): String? =
-        if (strokes.none { it.isNotEmpty() }) "Dibuja tu firma antes de firmar" else null
+        if (strokes.none { it.isNotEmpty() }) AppText.get(R.string.err_sign_first) else null
 
     override fun process(ctx: ToolRunContext, handle: Long, pageCount: Int, baseName: String): List<OutputEntry> {
-        val src = inputFile ?: error("No se pudo leer el archivo")
-        val sig = renderSignature(strokes.toList(), ink.argb) ?: error("Dibuja tu firma antes de firmar")
-        val size = PdfCraftBridge.pageSizes(handle).getOrNull(page) ?: error("La página ${page + 1} no existe")
+        val src = inputFile ?: userError(AppText.get(R.string.err_read_file))
+        val sig = renderSignature(strokes.toList(), ink.argb) ?: userError(AppText.get(R.string.err_sign_first))
+        val size = PdfCraftBridge.pageSizes(handle).getOrNull(page) ?: userError(AppText.get(R.string.err_page_n_missing, page + 1))
         val aspect = sig.width.toFloat() / sig.height
         val base = rect ?: defaultSignRect(aspect, size.widthPt, size.heightPt)
         val r = resizeSignRect(base, base.width, aspect, size.widthPt, size.heightPt)
@@ -246,7 +250,7 @@ private class SignSession : PdfPageToolSession() {
         try {
             png.outputStream().use { sig.compress(Bitmap.CompressFormat.PNG, 100, it) }
             PdfCraftBridge.sign(src.absolutePath, inputPassword, png.absolutePath, page, r.left, r.top, r.width, r.height, tmp.absolutePath)
-            resultNote = "Firma añadida en la página ${page + 1}"
+            resultNote = AppText.get(R.string.sign_added, page + 1)
             return listOf(ctx.saveOutput(tmp, baseName, "firmado"))
         } finally {
             png.delete()

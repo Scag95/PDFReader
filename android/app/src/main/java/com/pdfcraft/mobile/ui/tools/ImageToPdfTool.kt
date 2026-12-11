@@ -34,6 +34,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -43,17 +45,20 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.pdfcraft.mobile.R
 import com.pdfcraft.mobile.nativebridge.PdfCraftBridge
 import com.pdfcraft.mobile.util.OutputEntry
 import com.pdfcraft.mobile.util.PdfFileHelper
+import com.pdfcraft.mobile.util.AppText
 import com.pdfcraft.mobile.util.friendlyError
+import com.pdfcraft.mobile.util.userError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 object ImageToPdfRunner : ToolRunner {
     override val toolId = "image_to_pdf"
     override val input = ToolInput.IMAGES
-    override val runLabel = "Crear PDF"
+    override val runLabelRes = R.string.run_image_to_pdf
     override fun createSession(): ToolSession = ImageToPdfSession()
 }
 
@@ -108,7 +113,7 @@ private class ImageToPdfSession : ToolSession {
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Orden de las páginas (${entries.size} ${if (entries.size == 1) "imagen" else "imágenes"})", style = MaterialTheme.typography.titleSmall)
+            Text(pluralStringResource(R.plurals.opt_page_order_images, entries.size, entries.size), style = MaterialTheme.typography.titleSmall)
             entries.forEachIndexed { i, e ->
                 Card(
                     shape = RoundedCornerShape(16.dp),
@@ -137,25 +142,25 @@ private class ImageToPdfSession : ToolSession {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        IconButton(onClick = { move(i, -1) }, enabled = i > 0) { Icon(Icons.Default.ArrowUpward, "Subir") }
-                        IconButton(onClick = { move(i, 1) }, enabled = i < entries.size - 1) { Icon(Icons.Default.ArrowDownward, "Bajar") }
-                        IconButton(onClick = { entries = entries.filterIndexed { k, _ -> k != i } }) { Icon(Icons.Default.Close, "Quitar") }
+                        IconButton(onClick = { move(i, -1) }, enabled = i > 0) { Icon(Icons.Default.ArrowUpward, stringResource(R.string.move_up)) }
+                        IconButton(onClick = { move(i, 1) }, enabled = i < entries.size - 1) { Icon(Icons.Default.ArrowDownward, stringResource(R.string.move_down)) }
+                        IconButton(onClick = { entries = entries.filterIndexed { k, _ -> k != i } }) { Icon(Icons.Default.Close, stringResource(R.string.remove)) }
                     }
                 }
             }
-            Text("Tamaño de página", style = MaterialTheme.typography.titleSmall)
-            ScrollChips(PageSizeOption.entries.map { it to it.label }, pageSize) { pageSize = it }
+            Text(stringResource(R.string.opt_page_size), style = MaterialTheme.typography.titleSmall)
+            ScrollChips(PageSizeOption.entries.map { it to stringResource(it.labelRes) }, pageSize) { pageSize = it }
             if (pageSize != PageSizeOption.FIT) {
-                Text("Orientación", style = MaterialTheme.typography.titleSmall)
-                ChoiceChips(OrientationOption.entries.map { it to it.label }, orientation) { orientation = it }
+                Text(stringResource(R.string.opt_orientation), style = MaterialTheme.typography.titleSmall)
+                ChoiceChips(OrientationOption.entries.map { it to stringResource(it.labelRes) }, orientation) { orientation = it }
             }
-            Text("Margen", style = MaterialTheme.typography.titleSmall)
-            ScrollChips(MarginOption.entries.map { it to it.label }, margin) { margin = it }
+            Text(stringResource(R.string.opt_margin), style = MaterialTheme.typography.titleSmall)
+            ScrollChips(MarginOption.entries.map { it to stringResource(it.labelRes) }, margin) { margin = it }
         }
     }
 
     override fun validate(inputs: List<PickedFile>): String? =
-        if (entries.isEmpty()) "Selecciona al menos una imagen" else null
+        if (entries.isEmpty()) AppText.get(R.string.err_select_image) else null
 
     override suspend fun run(ctx: ToolRunContext, inputs: List<PickedFile>): List<OutputEntry> {
         resultNote = null
@@ -168,9 +173,10 @@ private class ImageToPdfSession : ToolSession {
                 PdfCraftBridge.imagesToPdf(paths.map { it.absolutePath }, imageLayout(pageSize, orientation, margin), tmp.absolutePath)
             } catch (e: RuntimeException) {
                 android.util.Log.w("ImageToPdf", "imagesToPdf failed", e)
-                error(friendlyError(e) + if (friendlyError(e).contains("imágenes JPG")) "" else ". Usa imágenes JPG, PNG, TIFF, GIF o BMP.")
+                val msg = friendlyError(e)
+                userError(if (msg == AppText.get(R.string.err_create_pdf)) msg else msg + ". " + AppText.get(R.string.err_image_formats_hint))
             }
-            resultNote = "${list.size} ${if (list.size == 1) "página" else "páginas"}"
+            resultNote = AppText.plural(R.plurals.pages_count, list.size, list.size)
             return listOf(ctx.saveOutput(tmp, list.first().file.name, "imagenes"))
         } finally {
             tmp.delete()

@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
+import com.pdfcraft.mobile.R
 import java.io.File
 
 /** A file produced by a tool (PDF or image). [file] is set only for the API 26-28 fallback. */
@@ -25,12 +26,13 @@ data class OutputEntry(
 /**
  * Persists tool outputs.
  *
- * - API 29+: `Download/PdfCraft` via MediaStore.Downloads (no permission needed).
- * - API 26-28: app-specific external dir `Android/data/<pkg>/files/PdfCraft` (no permission needed).
+ * - API 29+: `Download/PDFReader` via MediaStore.Downloads (no permission needed).
+ * - API 26-28: app-specific external dir `Android/data/<pkg>/files/PDFReader` (no permission needed).
  */
 object OutputStore {
-    const val FOLDER = "PdfCraft"
-    const val DISPLAY_LOCATION = "Descargas/PdfCraft"
+    const val FOLDER = "PDFReader"
+    /** Name of the save folder as shown to the user (translated; the physical folder is always Download/[FOLDER]). */
+    fun displayLocation(strings: Strings = AppText): String = strings.get(R.string.save_location)
 
     /** Copies [source] to the output folder as `<base>_<suffix>.<ext>` (unique, `_2`, `_3`… if taken). */
     fun save(
@@ -42,7 +44,7 @@ object OutputStore {
         mimeType: String = mimeForExtension(extension)
     ): OutputEntry {
         val clean = baseName.substringBeforeLast('.', baseName)
-            .replace(Regex("[^\\p{L}\\p{N}._-]"), "_").trim('_').ifEmpty { "documento" }
+            .replace(Regex("[^\\p{L}\\p{N}._-]"), "_").trim('_').ifEmpty { AppText.get(R.string.default_file_base) }
         val taken = list(context).map { it.name }.toSet()
         var name = "${clean}_$suffix.$extension"
         var n = 2
@@ -57,10 +59,10 @@ object OutputStore {
                 put(MediaStore.Downloads.IS_PENDING, 1)
             }
             val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                ?: error("No se pudo crear el archivo en Descargas")
+                ?: userError(AppText.get(R.string.err_create_download_file))
             try {
                 resolver.openOutputStream(uri)?.use { out -> source.inputStream().use { it.copyTo(out) } }
-                    ?: error("No se pudo escribir el archivo")
+                    ?: userError(AppText.get(R.string.err_write_file))
                 resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
             } catch (e: Exception) {
                 resolver.delete(uri, null, null)

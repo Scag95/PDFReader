@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176.223 153.729" width="176.223" height="153.729" role="img" aria-label="ATR triangle">
+  <title>ATR triangle</title>
+  <!-- Broken triangle from atr-logo-source.svg (paths path1, path2, path3 of group g18); letters removed.
+       Coordinates = source transforms flattened (layer translate(-18.189767,-56.858141) x g18 matrix(1,0,0,0.92792929,0,15.94156)), origin moved to the bounding box. -->
+  <path id="apex" fill="#000000" d="M58.779 51.121L88.105 0L121.188 57.741H107.691L87.753 24.027L67.738 58.481Z"/>
+  <path id="left" fill="#000000" d="M51.584 63.9L0 153.729H45.355L54.851 142.275H20.386L60.405 71.35Z"/>
+  <path id="base" fill="#000000" d="M74.109 142.194L64.47 153.72H176.223L160.299 127.048H146.922L155.846 142.275Z"/>
+</svg>

@@ -41,15 +41,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.pdfcraft.mobile.R
 import com.pdfcraft.mobile.model.RecentPdfEntry
 import com.pdfcraft.mobile.ui.tools.TonalIcon
 import com.pdfcraft.mobile.ui.tools.ToolCatalog
 import com.pdfcraft.mobile.ui.tools.ToolCategory
 import com.pdfcraft.mobile.ui.tools.ToolDef
+import com.pdfcraft.mobile.util.AppText
 import com.pdfcraft.mobile.util.PdfFileHelper
 
 /** Inicio: search bar, "Seguir leyendo" carousel and one tool carousel per category. */
@@ -65,7 +68,7 @@ fun HomeScreen(
     val filteredRecents = remember(recents, q) {
         if (q.isEmpty()) recents else recents.filter { it.displayName.contains(q, ignoreCase = true) }
     }
-    val filteredTools = remember(q) { if (q.isEmpty()) emptyList() else ToolCatalog.search(q) }
+    val filteredTools = remember(q) { if (q.isEmpty()) emptyList() else ToolCatalog.search(q, null, AppText) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -74,46 +77,46 @@ fun HomeScreen(
     ) {
         item {
             Text(
-                "PdfCraft",
+                stringResource(R.string.app_brand),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 20.dp, top = 16.dp, end = 20.dp)
             )
         }
         item {
-            SearchField(query, { query = it }, "Buscar archivos y herramientas",
+            SearchField(query, { query = it }, stringResource(R.string.home_search),
                 Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         }
 
         if (q.isNotEmpty()) {
             if (filteredRecents.isEmpty() && filteredTools.isEmpty()) {
                 item {
-                    Text("Sin resultados para \"$query\".", color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Text(stringResource(R.string.home_no_results, query), color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(20.dp))
                 }
             }
             if (filteredRecents.isNotEmpty()) {
-                item { SectionTitle("Archivos") }
+                item { SectionTitle(stringResource(R.string.tab_files)) }
                 item { RecentCarousel(filteredRecents, onOpenRecent) }
             }
             if (filteredTools.isNotEmpty()) {
-                item { SectionTitle("Herramientas") }
+                item { SectionTitle(stringResource(R.string.tab_tools)) }
                 item { ToolCarousel(filteredTools, onToolClick) }
             }
             return@LazyColumn
         }
 
-        item { SectionTitle("Seguir leyendo") }
+        item { SectionTitle(stringResource(R.string.home_continue)) }
         if (recents.isEmpty()) {
             item {
                 Column(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(20.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainer).padding(20.dp)
                 ) {
-                    Text("Aún no has abierto ningún PDF", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.home_empty_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Toca \"Abrir PDF\" o abre cualquier PDF desde otra app.",
+                        stringResource(R.string.home_empty_hint),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -130,9 +133,9 @@ fun HomeScreen(
                         Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(cat.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                        Text(stringResource(cat.labelRes), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f))
-                        TextButton(onClick = onSeeAllTools) { Text("Ver todo") }
+                        TextButton(onClick = onSeeAllTools) { Text(stringResource(R.string.home_see_all)) }
                     }
                     ToolCarousel(ToolCatalog.byCategory(cat), onToolClick)
                 }
@@ -160,7 +163,7 @@ internal fun SearchField(value: String, onChange: (String) -> Unit, placeholder:
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
         trailingIcon = {
             if (value.isNotEmpty()) {
-                IconButton(onClick = { onChange("") }) { Icon(Icons.Default.Close, contentDescription = "Limpiar") }
+                IconButton(onClick = { onChange("") }) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_clear)) }
             }
         },
         singleLine = true,
@@ -201,7 +204,7 @@ private fun RecentCarousel(items: List<RecentPdfEntry>, onOpen: (RecentPdfEntry)
                 Text(entry.displayName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val meta = listOfNotNull(
-                    entry.pageCount.takeIf { it > 0 }?.let { "$it págs" },
+                    entry.pageCount.takeIf { it > 0 }?.let { stringResource(R.string.pages_short, it) },
                     PdfFileHelper.formatFileSize(entry.fileSizeBytes).ifEmpty { null }
                 ).joinToString(" · ")
                 Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
@@ -226,7 +229,7 @@ private fun ToolCarousel(tools: List<ToolDef>, onClick: (ToolDef) -> Unit) {
             ) {
                 ToolTonalIcon(tool, 44)
                 Spacer(Modifier.height(8.dp))
-                Text(tool.name, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                Text(stringResource(tool.nameRes), style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center, minLines = 2)
             }
         }

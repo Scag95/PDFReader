@@ -5,9 +5,13 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
+import com.pdfcraft.mobile.util.TestStrings
 import org.junit.Test
 
 class SecurityHelpersTest {
+    @Before fun spanish() = TestStrings.installEs()
+
     // ---- preview -> displayed-page points (top-left origin; Rust maps them to user space) ----
 
     @Test fun rectMapsToDisplayedPointsWithoutFlip() {
@@ -87,13 +91,13 @@ class SecurityHelpersTest {
         val p = Permissions()
         assertTrue(p.print && p.copy && p.modify)
         assertEquals(false, p.restricts)
-        assertEquals(emptyList<String>(), p.blocked)
+        assertEquals(emptyList<String>(), p.blocked())
     }
 
     @Test fun togglesReportWhatIsBlocked() {
         val p = Permissions(print = false, copy = true, modify = false)
         assertTrue(p.restricts)
-        assertEquals(listOf("imprimir", "modificar"), p.blocked)
+        assertEquals(listOf("imprimir", "modificar"), p.blocked())
     }
 
     // ---- metadata ----

@@ -1,5 +1,9 @@
 package com.pdfcraft.mobile.ui.tools
 
+import androidx.annotation.StringRes
+import com.pdfcraft.mobile.R
+import com.pdfcraft.mobile.util.AppText
+import com.pdfcraft.mobile.util.Strings
 import kotlin.math.sqrt
 
 /*
@@ -12,35 +16,37 @@ import kotlin.math.sqrt
  * MEDIA = `Preset::Standard` (150 ppi above 225, JPEG 60);
  * ALTA  = Mobile geometry (96 ppi above 144) with JPEG 45 — smallest file.
  */
-enum class CompressLevel(val label: String, val nativeLevel: Int, val hint: String) {
-    BAJA("Baja", 0, "Baja compresión: imágenes a 200 ppi y calidad alta. Casi sin pérdida."),
-    MEDIA("Media", 1, "Compresión media: imágenes a 150 ppi. Buen equilibrio."),
-    ALTA("Alta", 2, "Alta compresión: imágenes a 96 ppi. Archivo lo más pequeño posible.")
+enum class CompressLevel(@StringRes val labelRes: Int, val nativeLevel: Int, @StringRes val hintRes: Int) {
+    BAJA(R.string.comp_low, 0, R.string.comp_low_hint),
+    MEDIA(R.string.comp_medium, 1, R.string.comp_medium_hint),
+    ALTA(R.string.comp_high, 2, R.string.comp_high_hint)
 }
 
 /** Percentage saved (negative when the file grew). 0 when [before] is unknown. */
 fun savedPercent(before: Long, after: Long): Int =
     if (before <= 0L) 0 else Math.round((before - after) * 100.0 / before).toInt()
 
-fun compressSummary(before: Long, after: Long, formatSize: (Long) -> String): String =
-    if (after < before) "De ${formatSize(before)} a ${formatSize(after)}: ahorras un ${savedPercent(before, after)} %"
-    else "No se ha podido reducir el tamaño (${formatSize(before)} → ${formatSize(after)}); se guarda igualmente."
+fun compressSummary(before: Long, after: Long, strings: Strings = AppText, formatSize: (Long) -> String): String =
+    if (after < before) strings.get(R.string.comp_summary_saved, formatSize(before), formatSize(after), savedPercent(before, after))
+    else strings.get(R.string.comp_summary_none, formatSize(before), formatSize(after))
 
-enum class MarginOption(val label: String, val mm: Float) {
-    NONE("Sin margen", 0f),
-    SMALL("Pequeño (10 mm)", 10f),
-    LARGE("Grande (20 mm)", 20f);
+enum class MarginOption(@StringRes val labelRes: Int, val mm: Float) {
+    NONE(R.string.margin_none, 0f),
+    SMALL(R.string.margin_small, 10f),
+    LARGE(R.string.margin_large, 20f);
 
     val points: Float get() = mm * 72f / 25.4f
 }
 
-enum class PageSizeOption(val label: String, val widthPt: Float, val heightPt: Float) {
-    FIT("Ajustar a la imagen", 0f, 0f),
-    A4("A4", 595.276f, 841.89f),
-    LETTER("Carta", 612f, 792f)
+enum class PageSizeOption(@StringRes val labelRes: Int, val widthPt: Float, val heightPt: Float) {
+    FIT(R.string.size_fit, 0f, 0f),
+    A4(R.string.size_a4, 595.276f, 841.89f),
+    LETTER(R.string.size_letter, 612f, 792f)
 }
 
-enum class OrientationOption(val label: String) { AUTO("Auto"), VERTICAL("Vertical"), HORIZONTAL("Horizontal") }
+enum class OrientationOption(@StringRes val labelRes: Int) {
+    AUTO(R.string.orient_auto), VERTICAL(R.string.orient_vertical), HORIZONTAL(R.string.orient_horizontal)
+}
 
 /** Arguments of `PdfCraftBridge.imagesToPdf` (mode 0 = page fits the image, 1 = fixed size). */
 data class ImageLayout(val mode: Int, val widthPt: Float, val heightPt: Float, val turn: Boolean, val marginPt: Float)
@@ -99,19 +105,13 @@ fun parseExtractManifest(lines: List<String>): ExtractManifest {
 
 private const val JPX_REASON = "JPEG 2000"
 
-/** Spanish lines describing skipped images, grouped by reason (JPEG 2000 gets its own wording). */
-fun summarizeSkipped(reasons: List<String>): List<String> =
+/** Lines describing skipped images, grouped by reason (JPEG 2000 gets its own wording). */
+fun summarizeSkipped(reasons: List<String>, strings: Strings = AppText): List<String> =
     reasons.groupingBy { it }.eachCount().map { (reason, n) ->
-        if (reason.contains(JPX_REASON)) {
-            if (n == 1) "1 imagen JPEG 2000 no se puede extraer" else "$n imágenes JPEG 2000 no se pueden extraer"
-        } else {
-            if (n == 1) "1 imagen omitida: $reason" else "$n imágenes omitidas: $reason"
-        }
+        if (reason.contains(JPX_REASON)) strings.plural(R.plurals.skipped_jpx, n, n)
+        else strings.plural(R.plurals.skipped_other, n, n, reason)
     }
 
 /** Note about images that stayed in colour, or null when none did. */
-fun grayscaleNote(imagesLeft: Int): String? = when {
-    imagesLeft <= 0 -> null
-    imagesLeft == 1 -> "1 imagen sigue en color (formato no compatible)"
-    else -> "$imagesLeft imágenes siguen en color (formato no compatible)"
-}
+fun grayscaleNote(imagesLeft: Int, strings: Strings = AppText): String? =
+    if (imagesLeft <= 0) null else strings.plural(R.plurals.gray_left, imagesLeft, imagesLeft)

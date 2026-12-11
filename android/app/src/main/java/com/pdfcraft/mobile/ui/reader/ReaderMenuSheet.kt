@@ -54,9 +54,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.pdfcraft.mobile.R
 import com.pdfcraft.mobile.nativebridge.PdfCraftBridge
 import com.pdfcraft.mobile.reader.ReaderLayout
 import com.pdfcraft.mobile.reader.ReadingMode
@@ -65,13 +67,13 @@ import com.pdfcraft.mobile.reader.formatBytes
 import com.pdfcraft.mobile.reader.locationLabel
 import com.pdfcraft.mobile.reader.metadataValue
 import com.pdfcraft.mobile.reader.pagesLabel
+import com.pdfcraft.mobile.util.AppText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
-import java.util.Locale
 
 /** "Más opciones" sheet of the reader. Every action closes the sheet first (via [onDismiss]). */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -126,17 +128,17 @@ fun ReaderMenuSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = "Cerrar") }
+                IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_close)) }
             }
 
-            SectionLabel("Modo de lectura")
+            SectionLabel(stringResource(R.string.menu_reading_mode))
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 for (m in ReadingMode.values()) {
                     ChoiceCard(
-                        label = m.label,
+                        label = stringResource(m.labelRes),
                         icon = when (m) {
                             ReadingMode.NORMAL -> Icons.Default.WbSunny
                             ReadingMode.NIGHT -> Icons.Default.DarkMode
@@ -149,14 +151,14 @@ fun ReaderMenuSheet(
                 }
             }
 
-            SectionLabel("Disposición")
+            SectionLabel(stringResource(R.string.menu_layout))
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 for (l in ReaderLayout.values()) {
                     ChoiceCard(
-                        label = l.label,
+                        label = stringResource(l.labelRes),
                         icon = if (l == ReaderLayout.CONTINUOUS) Icons.Default.ViewAgenda else Icons.Default.CropPortrait,
                         selected = l == layout,
                         onClick = { onChooseLayout(l) },
@@ -168,18 +170,18 @@ fun ReaderMenuSheet(
             Spacer(Modifier.height(16.dp))
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Spacer(Modifier.height(6.dp))
-            MenuRow(Icons.Default.GridView, Tile.PRIMARY, "Miniaturas", "Ver las páginas", onThumbnails)
-            MenuRow(Icons.Default.MenuBook, Tile.TERTIARY, "Índice", "Ver el índice del documento", onOutline)
-            MenuRow(Icons.Default.Bookmarks, Tile.SECONDARY, "Mis marcadores", bookmarksSubtitle(bookmarkCount), onBookmarks)
-            MenuRow(Icons.Default.FindInPage, Tile.PRIMARY, "Ir a página", "Saltar a una página", onGoToPage)
+            MenuRow(Icons.Default.GridView, Tile.PRIMARY, stringResource(R.string.menu_thumbnails), stringResource(R.string.menu_thumbnails_sub), onThumbnails)
+            MenuRow(Icons.Default.MenuBook, Tile.TERTIARY, stringResource(R.string.menu_outline), stringResource(R.string.menu_outline_sub), onOutline)
+            MenuRow(Icons.Default.Bookmarks, Tile.SECONDARY, stringResource(R.string.menu_bookmarks), bookmarksSubtitle(bookmarkCount, AppText), onBookmarks)
+            MenuRow(Icons.Default.FindInPage, Tile.PRIMARY, stringResource(R.string.menu_goto), stringResource(R.string.menu_goto_sub), onGoToPage)
             Spacer(Modifier.height(6.dp))
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Spacer(Modifier.height(6.dp))
-            MenuRow(Icons.Default.Share, Tile.TERTIARY, "Compartir", "Enviar con otra app", onShare)
-            MenuRow(Icons.Default.OpenInNew, Tile.SECONDARY, "Abrir con", "Elegir otra app", onOpenWith)
-            MenuRow(Icons.Default.Download, Tile.PRIMARY, "Descargar", "Guardar en Download/PdfCraft", onDownload)
+            MenuRow(Icons.Default.Share, Tile.TERTIARY, stringResource(R.string.action_share), stringResource(R.string.menu_share_sub), onShare)
+            MenuRow(Icons.Default.OpenInNew, Tile.SECONDARY, stringResource(R.string.menu_open_with), stringResource(R.string.menu_open_with_sub), onOpenWith)
+            MenuRow(Icons.Default.Download, Tile.PRIMARY, stringResource(R.string.menu_download), stringResource(R.string.menu_download_sub, stringResource(R.string.save_location)), onDownload)
             MenuRow(
-                Icons.Default.Info, Tile.TERTIARY, "Propiedades del archivo", "Tamaño, páginas, ubicación"
+                Icons.Default.Info, Tile.TERTIARY, stringResource(R.string.menu_properties), stringResource(R.string.menu_properties_sub)
             ) { showProps = true }
         }
     }
@@ -279,20 +281,21 @@ private fun FilePropertiesDialog(file: File, fileName: String, pageCount: Int, o
         listOfNotNull(context.filesDir?.parentFile?.absolutePath, context.dataDir?.absolutePath, context.externalCacheDir?.parentFile?.absolutePath)
     }
     val externalRoot = remember { android.os.Environment.getExternalStorageDirectory()?.absolutePath }
+    val locale = context.resources.configuration.locales[0]
     val rows = buildList {
-        add("Nombre" to fileName)
-        add("Tamaño" to formatBytes(file.length()))
-        add("Páginas" to pageCount.toString())
-        add("Ubicación" to locationLabel(file.absolutePath, appDirs, externalRoot))
+        add(stringResource(R.string.prop_name) to fileName)
+        add(stringResource(R.string.prop_size) to formatBytes(file.length(), AppText))
+        add(stringResource(R.string.prop_pages) to pageCount.toString())
+        add(stringResource(R.string.prop_location) to locationLabel(file.absolutePath, appDirs, externalRoot, AppText))
         if (file.lastModified() > 0L) {
-            add("Modificado" to DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.forLanguageTag("es-ES")).format(Date(file.lastModified())))
+            add(stringResource(R.string.prop_modified) to DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale).format(Date(file.lastModified())))
         }
-        metadataValue(metadata, "Title")?.let { add("Título" to it) }
-        metadataValue(metadata, "Author")?.let { add("Autor" to it) }
+        metadataValue(metadata, "Title")?.let { add(stringResource(R.string.prop_title) to it) }
+        metadataValue(metadata, "Author")?.let { add(stringResource(R.string.prop_author) to it) }
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Propiedades del archivo") },
+        title = { Text(stringResource(R.string.menu_properties)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 for ((k, v) in rows) {
@@ -303,6 +306,6 @@ private fun FilePropertiesDialog(file: File, fileName: String, pageCount: Int, o
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cerrar") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } }
     )
 }

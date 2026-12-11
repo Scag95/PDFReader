@@ -9,7 +9,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.pdfcraft.mobile"
+        applicationId = "com.atrpdf.reader"
         minSdk = 26
         targetSdk = 35
         versionCode = 6

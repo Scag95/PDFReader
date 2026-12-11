@@ -2,9 +2,13 @@ package com.pdfcraft.mobile.ui.tools
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
+import com.pdfcraft.mobile.util.TestStrings
 import org.junit.Test
 
 class ConvertHelpersTest {
+    @Before fun spanish() = TestStrings.installEs()
+
     @Test fun compressLevelsMapToNativeLevels() {
         assertEquals(0, CompressLevel.BAJA.nativeLevel)
         assertEquals(1, CompressLevel.MEDIA.nativeLevel)

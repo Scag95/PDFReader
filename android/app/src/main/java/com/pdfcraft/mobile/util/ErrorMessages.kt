@@ -1,8 +1,18 @@
 package com.pdfcraft.mobile.util
 
 import android.util.Log
+import com.pdfcraft.mobile.R
 
-const val GENERIC_ERROR = "Ha ocurrido un error inesperado al procesar el archivo"
+/** The user-visible "something unexpected happened" text, in the shown language. */
+val GENERIC_ERROR: String get() = AppText.get(R.string.err_generic)
+
+/**
+ * An error whose [message] is already user-facing text in the shown language: [friendlyError]
+ * shows it as is. Throw it (via [userError]) instead of `error(...)` for messages we write ourselves.
+ */
+class UserFacingException(message: String) : Exception(message)
+
+fun userError(message: String): Nothing = throw UserFacingException(message)
 
 // "wrong password" style texts and the engine's real "the password is incorrect" (the bridge wraps
 // it as "No se pudo abrir el PDF: {engine text}"; a missing password is "the document is protected
@@ -12,50 +22,115 @@ private val WRONG_PASSWORD = Regex(
     RegexOption.IGNORE_CASE
 )
 
-private val RULES: List<Pair<(String) -> Boolean, String>> = listOf(
-    { m: String -> WRONG_PASSWORD.containsMatchIn(m) } to "La contraseña no es correcta",
+private val RULES: List<Pair<(String) -> Boolean, Int>> = listOf(
+    { m: String -> WRONG_PASSWORD.containsMatchIn(m) } to R.string.err_wrong_password,
     // "No se pudo censurar:" is the bridge's prefix for an engine refusal (security.rs); the engine detail
     // is logged, the user sees the fail-closed explanation.
-    { m: String -> m.startsWith("No se pudo censurar:") || m.startsWith("Failed to redact", true) } to "No se pudo censurar: se canceló para no dejar contenido sin borrar y no se creó ningún archivo",
-    { m: String -> m.contains("Failed to protect", true) || m.contains("Failed to encrypt", true) } to "No se pudo proteger el PDF",
-    { m: String -> m.contains("Failed to unlock", true) || m.contains("Failed to decrypt", true) } to "No se pudo desbloquear el PDF",
-    { m: String -> m.startsWith("Failed to set metadata", true) || m.startsWith("Failed to read metadata", true) } to "No se pudieron guardar los metadatos",
-    { m: String -> m.contains("password", true) || m.contains("encrypt", true) } to "El PDF está protegido con contraseña",
-    { m: String -> m.startsWith("Internal error") } to "Error interno del motor PDF",
-    { m: String -> m.contains("Cannot open PDF") || m.contains("Cannot parse PDF") } to "No se pudo abrir el PDF: puede estar dañado o no ser un PDF válido",
-    { m: String -> m.contains("Cannot read PDF") } to "No se pudo leer el PDF",
-    { m: String -> m.contains("Cannot read image") } to "No se pudo leer una de las imágenes",
-    { m: String -> m.contains("Failed to compress") } to "No se pudo comprimir el PDF",
-    { m: String -> m.contains("Failed to convert to grayscale") } to "No se pudo convertir el PDF a escala de grises",
-    { m: String -> m.contains("Failed to create PDF") } to "No se pudo crear el PDF: usa imágenes JPG, PNG, TIFF, GIF o BMP",
-    { m: String -> m.contains("Failed to merge") } to "No se pudo unir los PDF",
-    { m: String -> m.contains("Failed to organize") } to "No se pudieron reorganizar las páginas",
-    { m: String -> m.contains("Failed rotating") } to "No se pudo girar una página",
-    { m: String -> m.contains("Failed to set margin") } to "No se pudo aplicar el margen",
-    { m: String -> m.contains("Failed writing PDF bytes") || m.contains("Failed saving PDF") || m.contains("Failed saving file") } to "No se pudo guardar el PDF: comprueba el espacio libre",
-    { m: String -> m.contains("Failed saving image") } to "No se pudo guardar la imagen: comprueba el espacio libre",
-    { m: String -> m.contains("Render error") } to "No se pudo renderizar la página",
-    { m: String -> m.contains("Invalid PDF handle") } to "El documento ya no está abierto; vuelve a abrirlo",
-    { m: String -> m.contains("At least one page must be selected") } to "Selecciona al menos una página",
-    { m: String -> m.contains("Invalid path") || m.contains("Invalid input path") || m.contains("Invalid output path") } to "Ruta de archivo no válida"
+    { m: String -> m.startsWith("No se pudo censurar:") || m.startsWith("Failed to redact", true) } to R.string.err_redact_failed,
+    { m: String -> m.contains("Failed to protect", true) || m.contains("Failed to encrypt", true) } to R.string.err_protect_failed,
+    { m: String -> m.contains("Failed to unlock", true) || m.contains("Failed to decrypt", true) } to R.string.err_unlock_failed,
+    { m: String -> m.startsWith("Failed to set metadata", true) || m.startsWith("Failed to read metadata", true) } to R.string.err_metadata_failed,
+    { m: String -> m.contains("password", true) || m.contains("encrypt", true) } to R.string.err_password_protected,
+    { m: String -> m.startsWith("Internal error") } to R.string.err_internal,
+    { m: String -> m.contains("Cannot open PDF") || m.contains("Cannot parse PDF") } to R.string.err_open_pdf,
+    { m: String -> m.contains("Cannot read PDF") } to R.string.err_read_pdf,
+    { m: String -> m.contains("Cannot read image") } to R.string.err_read_image,
+    { m: String -> m.contains("Failed to compress") } to R.string.err_compress,
+    { m: String -> m.contains("Failed to convert to grayscale") } to R.string.err_grayscale,
+    { m: String -> m.contains("Failed to create PDF") } to R.string.err_create_pdf,
+    { m: String -> m.contains("Failed to merge") } to R.string.err_merge,
+    { m: String -> m.contains("Failed to organize") } to R.string.err_organize,
+    { m: String -> m.contains("Failed rotating") } to R.string.err_rotate,
+    { m: String -> m.contains("Failed to set margin") } to R.string.err_margin,
+    { m: String -> m.contains("Failed writing PDF bytes") || m.contains("Failed saving PDF") || m.contains("Failed saving file") } to R.string.err_save_pdf,
+    { m: String -> m.contains("Failed saving image") } to R.string.err_save_image,
+    { m: String -> m.contains("Render error") } to R.string.err_render,
+    { m: String -> m.contains("Invalid PDF handle") } to R.string.err_handle,
+    { m: String -> m.contains("At least one page must be selected") } to R.string.err_select_page,
+    { m: String -> m.contains("Invalid path") || m.contains("Invalid input path") || m.contains("Invalid output path") } to R.string.err_invalid_path
 )
+
+/**
+ * The Rust bridge words its own validation errors in Spanish (rust/ is not translated). For the
+ * other languages each known message maps to a translated resource (engine detail after the colon
+ * is logged, not shown); Spanish passes through untouched. Returns null when [m] is not one of them.
+ */
+private class BridgeRule(val pattern: Regex, val build: (MatchResult, Strings) -> String)
+
+private fun simple(prefix: String, id: Int) =
+    BridgeRule(Regex("^" + Regex.escape(prefix))) { _, s -> s.get(id) }
+
+private val BRIDGE_RULES: List<BridgeRule> = listOf(
+    BridgeRule(Regex("^La página (\\d+) no existe: el PDF tiene (\\d+)")) { m, s ->
+        val count = m.groupValues[2].toIntOrNull() ?: 0
+        s.plural(R.plurals.err_page_missing, count, m.groupValues[1], count)
+    },
+    BridgeRule(Regex("^La página (\\d+) ya tiene marcas de censura")) { m, s -> s.get(R.string.bridge_redact_existing, m.groupValues[1]) },
+    BridgeRule(Regex("^El carácter «(.*?)» no se puede dibujar en la marca de agua")) { m, s -> s.get(R.string.bridge_watermark_char, m.groupValues[1]) },
+    BridgeRule(Regex("^El carácter «(.*?)» no se puede dibujar en el número de página")) { m, s -> s.get(R.string.bridge_pagenum_char, m.groupValues[1]) },
+    BridgeRule(Regex("^Los márgenes son demasiado grandes: la página (\\d+)")) { m, s -> s.get(R.string.bridge_margins_large, m.groupValues[1]) },
+    BridgeRule(Regex("^Anotación (\\d+) no válida")) { m, s -> s.get(R.string.bridge_annot_invalid, m.groupValues[1]) },
+    BridgeRule(Regex("^No se pudo añadir la anotación (\\d+)")) { m, s -> s.get(R.string.bridge_annot_add, m.groupValues[1]) },
+    BridgeRule(Regex("^La zona (\\d+) no es válida")) { m, s -> s.get(R.string.bridge_zone_invalid, m.groupValues[1]) },
+    BridgeRule(Regex("^No se pudo leer la geometría de la página (\\d+)")) { m, s -> s.get(R.string.bridge_geometry, m.groupValues[1]) },
+    simple("No hay páginas seleccionadas", R.string.bridge_no_pages),
+    simple("Los márgenes deben ser cero o más", R.string.bridge_margins_negative),
+    simple("La posición de la firma no es válida", R.string.bridge_sign_position),
+    simple("No se pudo leer la imagen de la firma", R.string.bridge_sign_image),
+    simple("No se pudo añadir la firma", R.string.bridge_sign_add),
+    simple("No se pudo añadir la marca de agua", R.string.bridge_watermark_add),
+    simple("No se pudo numerar las páginas", R.string.bridge_numbering),
+    simple("No se pudo recortar", R.string.bridge_crop),
+    simple("No se pudo aplanar", R.string.bridge_flatten),
+    simple("No se pudo cambiar el tamaño", R.string.bridge_resize),
+    simple("No se pudo reposicionar una anotación", R.string.bridge_annot_move),
+    simple("El tamaño de página no es válido", R.string.bridge_page_size_invalid),
+    simple("No hay anotaciones que guardar", R.string.bridge_no_annots),
+    simple("La página no existe", R.string.bridge_page_gone),
+    simple("Escribe una contraseña para proteger el PDF", R.string.bridge_protect_password),
+    simple("Las zonas a censurar no son válidas", R.string.bridge_redact_zones),
+    simple("No se pudo leer las zonas a censurar", R.string.bridge_redact_zones_read),
+    simple("Los metadatos no son válidos", R.string.bridge_metadata_invalid),
+    simple("No se pudo marcar la zona", R.string.bridge_mark_zone),
+    simple("No se pudieron borrar los metadatos", R.string.bridge_metadata_clear),
+    simple("El nombre del metadato no es válido", R.string.bridge_metadata_name),
+    simple("No se pudo guardar el metadato", R.string.bridge_metadata_set),
+    simple("No se pudo obtener aleatoriedad segura", R.string.bridge_random),
+    simple("El número de página no es válido", R.string.bridge_page_number_invalid),
+    simple("No se pudo leer la lista de páginas", R.string.bridge_page_list),
+    simple("No se pudo proteger el PDF", R.string.err_protect_failed),
+    simple("No se pudo guardar el PDF", R.string.err_save_pdf),
+    simple("No se pudo abrir el PDF", R.string.err_open_pdf),
+    simple("El PDF está protegido: introduce la contraseña", R.string.err_pdf_locked)
+)
+
+private fun translateBridge(m: String, s: Strings): String? {
+    if (s.locale.language == "es") return null
+    for (rule in BRIDGE_RULES) {
+        val match = rule.pattern.find(m) ?: continue
+        return rule.build(match, s)
+    }
+    return null
+}
 
 private val SPANISH_HINT = Regex("[áéíóúñ¿¡]|^(No |Se |El |La |Selecciona|Elige|Introduce|Espera|Revisa|Usa|Escribe|Dibuja|Indica|Activa|Añade|Anotación|Ha |Error al|Error abriendo)")
 
-/** Spanish text for an engine/English [message]; Spanish messages pass through; unknown English -> generic. */
-fun friendlyMessage(message: String?): String {
+/** User-facing text for an engine/English [message]; our own messages pass through; unknown English -> generic. */
+fun friendlyMessage(message: String?, strings: Strings = AppText): String {
     val m = message?.trim().orEmpty()
-    if (m.isEmpty()) return GENERIC_ERROR
-    RULES.firstOrNull { it.first(m) }?.let { return it.second }
-    return if (SPANISH_HINT.containsMatchIn(m)) m else GENERIC_ERROR
+    if (m.isEmpty()) return strings.get(R.string.err_generic)
+    RULES.firstOrNull { it.first(m) }?.let { return strings.get(it.second) }
+    translateBridge(m, strings)?.let { return it }
+    return if (SPANISH_HINT.containsMatchIn(m)) m else strings.get(R.string.err_generic)
 }
 
-fun friendlyError(t: Throwable): String = when {
-    t is OutOfMemoryError -> "No hay memoria suficiente para completar la operación"
-    else -> friendlyMessage(t.message)
+fun friendlyError(t: Throwable, strings: Strings = AppText): String = when {
+    t is OutOfMemoryError -> strings.get(R.string.err_oom)
+    t is UserFacingException && !t.message.isNullOrBlank() -> t.message!!
+    else -> friendlyMessage(t.message, strings)
 }
 
-/** Logs the full detail and returns the Spanish message for the user. */
+/** Logs the full detail and returns the user-facing message. */
 fun reportError(tag: String, t: Throwable): String {
     Log.w(tag, "Tool error: ${t.message}", t)
     return friendlyError(t)

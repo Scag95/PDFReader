@@ -33,6 +33,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -47,9 +50,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.pdfcraft.mobile.R
 import com.pdfcraft.mobile.nativebridge.PdfCraftBridge
 import com.pdfcraft.mobile.nativebridge.PdfPageSize
+import com.pdfcraft.mobile.util.AppText
 import com.pdfcraft.mobile.util.OutputEntry
+import com.pdfcraft.mobile.util.userError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -57,15 +63,15 @@ import kotlin.math.roundToInt
 object AnnotateRunner : ToolRunner {
     override val toolId = "annotate"
     override val input = ToolInput.SINGLE_PDF
-    override val runLabel = "Guardar anotaciones"
+    override val runLabelRes = R.string.run_annotate
     override fun createSession(): ToolSession = AnnotateSession()
 }
 
-private enum class AnnotMode(val label: String) { DRAW("Dibujar"), TEXT("Texto"), NOTE("Nota") }
+private enum class AnnotMode(@StringRes val labelRes: Int) { DRAW(R.string.annot_mode_draw), TEXT(R.string.opt_text), NOTE(R.string.annot_mode_note) }
 
-private enum class PenWidth(val label: String, val pt: Float) { FINO("Fino", 1.5f), MEDIO("Medio", 3f), GRUESO("Grueso", 6f) }
+private enum class PenWidth(@StringRes val labelRes: Int, val pt: Float) { FINO(R.string.pen_thin, 1.5f), MEDIO(R.string.pen_medium, 3f), GRUESO(R.string.pen_thick, 6f) }
 
-private val TEXT_SIZES = listOf(10f to "Pequeño", 14f to "Normal", 20f to "Grande", 28f to "Enorme")
+private val TEXT_SIZES = listOf(10f to R.string.txt_small, 14f to R.string.txt_normal, 20f to R.string.txt_large, 28f to R.string.txt_huge)
 
 /** Where the user tapped and what they are adding there, while the dialog is open. */
 private data class PendingTap(val mode: AnnotMode, val x: Float, val y: Float)
@@ -89,25 +95,25 @@ private class AnnotateSession : PdfPageToolSession() {
     @Composable
     override fun PageOptions(handle: Long, sizes: List<PdfPageSize>, pageCount: Int) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("1. Elige la página", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.annot_step1), style = MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = { page = (page - 1).coerceAtLeast(0) }, enabled = page > 0) { Text("Anterior") }
-                Text("Página ${page + 1} de $pageCount", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                OutlinedButton(onClick = { page = (page + 1).coerceAtMost(pageCount - 1) }, enabled = page < pageCount - 1) { Text("Siguiente") }
+                OutlinedButton(onClick = { page = (page - 1).coerceAtLeast(0) }, enabled = page > 0) { Text(stringResource(R.string.action_previous)) }
+                Text(stringResource(R.string.page_x_of_y, page + 1, pageCount), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                OutlinedButton(onClick = { page = (page + 1).coerceAtMost(pageCount - 1) }, enabled = page < pageCount - 1) { Text(stringResource(R.string.action_next)) }
             }
-            Text("2. Elige qué añadir", style = MaterialTheme.typography.titleSmall)
-            ChoiceChips(AnnotMode.entries.map { it to it.label }, mode) { mode = it }
-            ChoiceChips(AnnotColor.entries.map { it to it.label }, color) { color = it }
+            Text(stringResource(R.string.annot_step2), style = MaterialTheme.typography.titleSmall)
+            ChoiceChips(AnnotMode.entries.map { it to stringResource(it.labelRes) }, mode) { mode = it }
+            ChoiceChips(AnnotColor.entries.map { it to stringResource(it.labelRes) }, color) { color = it }
             when (mode) {
-                AnnotMode.DRAW -> ChoiceChips(PenWidth.entries.map { it to it.label }, pen) { pen = it }
-                AnnotMode.TEXT -> ChoiceChips(TEXT_SIZES.map { it.first to it.second }, fontSize) { fontSize = it }
+                AnnotMode.DRAW -> ChoiceChips(PenWidth.entries.map { it to stringResource(it.labelRes) }, pen) { pen = it }
+                AnnotMode.TEXT -> ChoiceChips(TEXT_SIZES.map { it.first to stringResource(it.second) }, fontSize) { fontSize = it }
                 AnnotMode.NOTE -> {}
             }
             Text(
                 when (mode) {
-                    AnnotMode.DRAW -> "Dibuja con el dedo sobre la página."
-                    AnnotMode.TEXT -> "Toca la página donde quieras el texto."
-                    AnnotMode.NOTE -> "Toca la página donde quieras la nota."
+                    AnnotMode.DRAW -> stringResource(R.string.annot_hint_draw)
+                    AnnotMode.TEXT -> stringResource(R.string.annot_hint_text)
+                    AnnotMode.NOTE -> stringResource(R.string.annot_hint_note)
                 },
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -157,7 +163,7 @@ private class AnnotateSession : PdfPageToolSession() {
                 .then(gestures)
         ) {
             Image(
-                bmp.asImageBitmap(), contentDescription = "Vista previa de la página", contentScale = ContentScale.FillBounds,
+                bmp.asImageBitmap(), contentDescription = stringResource(R.string.preview_cd), contentScale = ContentScale.FillBounds,
                 modifier = Modifier.fillMaxWidth().aspectRatio(bmp.width.toFloat() / bmp.height)
             )
             Canvas(Modifier.fillMaxWidth().aspectRatio(bmp.width.toFloat() / bmp.height)) {
@@ -211,17 +217,17 @@ private class AnnotateSession : PdfPageToolSession() {
 
     @Composable
     private fun PendingList() {
-        Text("Anotaciones pendientes: ${items.size}", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.annot_pending, items.size), style = MaterialTheme.typography.titleSmall)
         if (items.isEmpty()) {
-            Text("Aún no has añadido nada.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.annot_none_yet), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             return
         }
         items.forEachIndexed { i, it ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("${i + 1}. ${describeAnnot(it)}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Text("${i + 1}. ${describeAnnot(it, AppText)}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
             }
         }
-        OutlinedButton(onClick = { items.removeAt(items.lastIndex) }) { Text("Deshacer") }
+        OutlinedButton(onClick = { items.removeAt(items.lastIndex) }) { Text(stringResource(R.string.action_undo)) }
     }
 
     @Composable
@@ -231,11 +237,11 @@ private class AnnotateSession : PdfPageToolSession() {
         val isNote = pending.mode == AnnotMode.NOTE
         AlertDialog(
             onDismissRequest = { tap = null },
-            title = { Text(if (isNote) "Texto de la nota" else "Texto en la página") },
+            title = { Text(stringResource(if (isNote) R.string.annot_dialog_note_title else R.string.annot_dialog_text_title)) },
             text = {
                 OutlinedTextField(
                     value = text, onValueChange = { text = it },
-                    label = { Text(if (isNote) "Nota" else "Texto") },
+                    label = { Text(stringResource(if (isNote) R.string.annot_mode_note else R.string.opt_text)) },
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
                 )
             },
@@ -252,22 +258,22 @@ private class AnnotateSession : PdfPageToolSession() {
                         }
                         tap = null
                     }
-                ) { Text("Añadir") }
+                ) { Text(stringResource(R.string.action_add)) }
             },
-            dismissButton = { TextButton(onClick = { tap = null }) { Text("Cancelar") } }
+            dismissButton = { TextButton(onClick = { tap = null }) { Text(stringResource(R.string.action_cancel)) } }
         )
     }
 
-    override fun validatePages(): String? = if (items.isEmpty()) "Añade al menos una anotación" else null
+    override fun validatePages(): String? = if (items.isEmpty()) AppText.get(R.string.err_annot_none) else null
 
     override fun process(ctx: ToolRunContext, handle: Long, pageCount: Int, baseName: String): List<OutputEntry> {
-        val src = inputFile ?: error("No se pudo leer el archivo")
+        val src = inputFile ?: userError(AppText.get(R.string.err_read_file))
         val spec = encodeAnnotations(items.toList())
         val n = items.size
         val tmp = ctx.newTempFile("pdf")
         try {
             PdfCraftBridge.annotate(src.absolutePath, inputPassword, spec, tmp.absolutePath)
-            resultNote = if (n == 1) "1 anotación añadida" else "$n anotaciones añadidas"
+            resultNote = AppText.plural(R.plurals.annots_added, n, n)
             return listOf(ctx.saveOutput(tmp, baseName, "anotado"))
         } finally {
             tmp.delete()
