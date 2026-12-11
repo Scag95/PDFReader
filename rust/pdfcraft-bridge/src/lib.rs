@@ -6,6 +6,7 @@ mod grayscale;
 mod guard;
 mod images_pdf;
 mod merge;
+mod outline;
 mod resize;
 mod security;
 mod tools_jni;
@@ -565,5 +566,37 @@ pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nati
             return std::ptr::null_mut();
         }
         arr.into_raw()
+    })
+}
+
+/// Outline of the document behind a viewer handle: one line per item,
+/// `depth\tpageIndex\ttitle` (see `outline::outline_lines`); `""` without an outline.
+/// Unknown handle or an unreadable document → `null` + `RuntimeException`.
+#[no_mangle]
+pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nativeOutline(
+    mut env: JNIEnv,
+    _class: JClass,
+    handle_id: jlong,
+) -> jstring {
+    guarded!(env, std::ptr::null_mut(), {
+        let Some(handle) = get_handle(handle_id) else {
+            throw_runtime(&mut env, "Invalid handle");
+            return std::ptr::null_mut();
+        };
+        let doc = match Document::open_with_password(handle.bytes.clone(), handle.password.as_deref()) {
+            Ok(d) => d,
+            Err(e) => {
+                throw_runtime(&mut env, &format!("Cannot read outline: {e}"));
+                return std::ptr::null_mut();
+            }
+        };
+        let text = outline::outline_lines(&doc);
+        match env.new_string(text) {
+            Ok(s) => s.into_raw(),
+            Err(e) => {
+                throw_runtime(&mut env, &format!("Cannot read outline: {e}"));
+                std::ptr::null_mut()
+            }
+        }
     })
 }
