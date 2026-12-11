@@ -3,9 +3,13 @@ package com.pdfcraft.mobile.settings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
+import com.pdfcraft.mobile.util.TestStrings
 import org.junit.Test
 
 class SettingsLogicTest {
+    @Before fun spanish() = TestStrings.installEs()
+
     @Test fun systemFollowsSystemFlag() {
         assertTrue(ThemeMode.SYSTEM.isDark(systemDark = true))
         assertFalse(ThemeMode.SYSTEM.isDark(systemDark = false))
@@ -19,7 +23,7 @@ class SettingsLogicTest {
     }
 
     @Test fun labelsAreSpanish() {
-        assertEquals(listOf("Sistema", "Claro", "Oscuro"), ThemeMode.entries.map { it.label })
+        assertEquals(listOf("Sistema", "Claro", "Oscuro"), ThemeMode.entries.map { TestStrings.es.get(it.labelRes) })
     }
 
     @Test fun persistedValueRoundTrips() {

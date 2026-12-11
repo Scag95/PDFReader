@@ -1,5 +1,6 @@
 package com.pdfcraft.mobile
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -18,11 +19,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.lifecycle.lifecycleScope
 import com.pdfcraft.mobile.model.AppScreen
@@ -31,6 +34,8 @@ import com.pdfcraft.mobile.model.PageOrganizeItem
 import com.pdfcraft.mobile.model.RecentPdfEntry
 import com.pdfcraft.mobile.nativebridge.PdfCraftBridge
 import com.pdfcraft.mobile.reader.ReaderViewModel
+import com.pdfcraft.mobile.settings.AppLanguage
+import com.pdfcraft.mobile.settings.LanguageStore
 import com.pdfcraft.mobile.settings.ThemeMode
 import com.pdfcraft.mobile.settings.ThemeStore
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -45,7 +50,9 @@ import com.pdfcraft.mobile.ui.tools.PickedFile
 import com.pdfcraft.mobile.ui.tools.ToolDef
 import com.pdfcraft.mobile.ui.tools.ToolFlowScreen
 import com.pdfcraft.mobile.ui.tools.ToolRegistry
+import com.pdfcraft.mobile.util.AppText
 import com.pdfcraft.mobile.util.OutputEntry
+import com.pdfcraft.mobile.util.userError
 import com.pdfcraft.mobile.util.UriActions
 import com.pdfcraft.mobile.ui.OrganizePagesScreen
 import com.pdfcraft.mobile.ui.PdfViewerScreen
@@ -70,6 +77,7 @@ class MainActivity : ComponentActivity() {
     private var recents by mutableStateOf<List<RecentPdfEntry>>(emptyList())
     private var isBusy by mutableStateOf(false)
     private var themeMode by mutableStateOf(ThemeMode.SYSTEM)
+    private var language by mutableStateOf(AppLanguage.SYSTEM)
     private val shell: com.pdfcraft.mobile.ui.ShellViewModel by viewModels()
 
     private var pendingPasswordFile by mutableStateOf<Pair<File, String>?>(null)
@@ -93,19 +101,26 @@ class MainActivity : ComponentActivity() {
                     withContext(Dispatchers.IO) {
                         PdfFileHelper.copyFileToUri(this@MainActivity, src, destUri)
                     }
-                    Toast.makeText(this@MainActivity, "PDF guardado correctamente", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, AppText.get(R.string.pdf_saved_ok), Toast.LENGTH_SHORT).show()
                 } catch (e: Exception) {
-                    Toast.makeText(this@MainActivity, "Error al guardar: ${com.pdfcraft.mobile.util.friendlyError(e)}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@MainActivity, AppText.get(R.string.error_saving, com.pdfcraft.mobile.util.friendlyError(e)), Toast.LENGTH_LONG).show()
                 }
             }
         }
     }
 
+    /** API 26-32: apply the stored app language to this Activity's resources (API 33+ does it in the system). */
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LanguageStore.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppText.attach(this)
         enableEdgeToEdge()
         recents = PdfFileHelper.loadRecents(this)
         themeMode = ThemeStore.load(this)
+        language = LanguageStore.load(this)
         // Only on a fresh start: a recreation must not reopen the VIEW intent's document.
         if (savedInstanceState == null) handleIncomingIntent(intent)
 
@@ -240,14 +255,14 @@ class MainActivity : ComponentActivity() {
                         AlertDialog(
                             onDismissRequest = { exportedFilePrompt = null },
                             title = { Text(label) },
-                            text = { Text("¿Qué quieres hacer con el nuevo PDF?") },
+                            text = { Text(stringResource(R.string.export_prompt)) },
                             confirmButton = {
                                 TextButton(onClick = {
                                     exportedFilePrompt = null
                                     pendingSaveAsFile = file
                                     saveAsLauncher.launch(file.name)
                                 }) {
-                                    Text("Guardar en dispositivo")
+                                    Text(stringResource(R.string.export_save_device))
                                 }
                             },
                             dismissButton = {
@@ -255,7 +270,7 @@ class MainActivity : ComponentActivity() {
                                     exportedFilePrompt = null
                                     PdfFileHelper.sharePdf(this@MainActivity, file, label)
                                 }) {
-                                    Text("Compartir")
+                                    Text(stringResource(R.string.action_share))
                                 }
                             }
                         )
@@ -295,7 +310,7 @@ class MainActivity : ComponentActivity() {
                 openLocalPdf(file, name)
             } catch (e: Exception) {
                 isBusy = false
-                Toast.makeText(this@MainActivity, "Error abriendo archivo: ${com.pdfcraft.mobile.util.friendlyError(e)}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@MainActivity, AppText.get(R.string.error_opening_file, com.pdfcraft.mobile.util.friendlyError(e)), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -306,7 +321,7 @@ class MainActivity : ComponentActivity() {
             try {
                 val (newDoc, thumbPath) = withContext(Dispatchers.IO) {
                     val handle = PdfCraftBridge.open(file.absolutePath, password)
-                    if (handle == 0L) error("No se pudo abrir el PDF")
+                    if (handle == 0L) userError(AppText.get(R.string.err_open_simple))
                     val sizes = PdfCraftBridge.pageSizes(handle)
                     val firstSize = sizes.firstOrNull()
                     val thumb = if (firstSize != null) {
@@ -348,16 +363,16 @@ class MainActivity : ComponentActivity() {
                     val indices = items.map { it.originalIndex }.toIntArray()
                     val rotations = items.map { it.extraRotationDeg }.toIntArray()
                     val ok = PdfCraftBridge.saveReorganized(doc.handle, indices, rotations, target.absolutePath)
-                    if (!ok || !target.exists()) error("No se pudo generar el PDF")
+                    if (!ok || !target.exists()) userError(AppText.get(R.string.err_generate_pdf))
                     target
                 }
                 if (openAfter) {
                     openLocalPdf(outFile, outFile.name)
                 }
-                val title = if (openAfter) "PDF reorganizado listo" else "Páginas extraídas (${items.size})"
+                val title = if (openAfter) AppText.get(R.string.export_ready_reorganized) else AppText.get(R.string.export_extracted, items.size)
                 exportedFilePrompt = outFile to title
             } catch (e: Exception) {
-                Toast.makeText(this@MainActivity, "Error: ${com.pdfcraft.mobile.util.friendlyError(e)}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@MainActivity, AppText.get(R.string.error_prefixed, com.pdfcraft.mobile.util.friendlyError(e)), Toast.LENGTH_LONG).show()
             } finally {
                 isBusy = false
             }
@@ -375,24 +390,24 @@ private fun PasswordPromptDialog(
     onDismiss: () -> Unit,
     onSubmit: (String) -> Unit
 ) {
-    var pwd by mutableStateOf("")
+    var pwd by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("PDF protegido") },
+        title = { Text(stringResource(R.string.pdf_protected)) },
         text = {
             OutlinedTextField(
                 value = pwd,
                 onValueChange = { pwd = it },
-                label = { Text("Contraseña para $fileName") },
+                label = { Text(stringResource(R.string.password_for, fileName)) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation()
             )
         },
         confirmButton = {
-            TextButton(onClick = { onSubmit(pwd) }) { Text("Abrir") }
+            TextButton(onClick = { onSubmit(pwd) }) { Text(stringResource(R.string.action_open)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         }
     )
 }

@@ -2,9 +2,12 @@ package com.pdfcraft.mobile.util
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Before
 import org.junit.Test
 
 class ErrorMessagesTest {
+    @Before fun spanish() = TestStrings.installEs()
+
     @Test fun mapsKnownEnglishEngineErrors() {
         assertEquals("No se pudo abrir el PDF: puede estar dañado o no ser un PDF válido", friendlyMessage("Cannot open PDF: xref broken"))
         assertEquals("No se pudo comprimir el PDF", friendlyMessage("Failed to compress PDF: boom"))
@@ -49,6 +52,8 @@ class ErrorMessagesTest {
 }
 
 class EditarErrorMessagesTest {
+    @Before fun spanish() = TestStrings.installEs()
+
     private val ownMessages = listOf(
         "No se pudo abrir el PDF: xref roto",
         "No hay páginas seleccionadas",
