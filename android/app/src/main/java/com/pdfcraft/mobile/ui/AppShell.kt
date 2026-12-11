@@ -98,3 +98,6 @@ fun AppShell(
         }
     }
 }
+
+/** Tab to show when System Back is pressed on [tab]; null means "exit the app" (only from Inicio). */
+fun tabAfterBack(tab: AppTab): AppTab? = if (tab == AppTab.HOME) null else AppTab.HOME
