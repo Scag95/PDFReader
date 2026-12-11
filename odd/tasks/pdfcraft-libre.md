@@ -15,6 +15,8 @@ Design: design/pdfcraft-libre/ (chosen: 07-nativo-paletas.html → Arena, 08-are
 - S10: Unir PDF: "cuando seleccionas un documento, se activa el boton de Elegir Otros PDF, pero aparece del mismo color por lo que es dificil de ver, cambialo por un botoón alineado a la derecha con un más y el mismo color del boton unir"
 - S11: Unir PDF: "genera una pequeña prevusialización de los documentos seleccionados."
 - S12: "si hay algo que no esté implementado en el motor de pdfcraft, dimelo antes de escribirlo y te o autorizo o no." — any PDF capability not provided by pdfcraft needs explicit user authorization before writing our own implementation.
+- S13: Redimensionar páginas: "Autorizo código propio" — set MediaBox to the target size (A4/Carta/…) and prepend a scale/translate matrix to each page's content (pdfcraft has no content-scaling resize).
+- S14: Anotar scope for T5: "Básico: mano alzada + texto + nota" — freehand ink, text box and sticky note placed by tapping the page; text highlight/underline/strike deferred.
 
 ## Tasks
 - [x] T1 (S2, S3) Arena light/dark Material 3 theme following the system setting — inline — commit 63e0c6e (design + plan: c771ffa)
@@ -23,7 +25,9 @@ Design: design/pdfcraft-libre/ (chosen: 07-nativo-paletas.html → Arena, 08-are
 - [x] T3b (S10, S11) Unir PDF UI: right-aligned "+" add button with the same color as the Unir button; small preview (first-page thumbnail) per selected document — worker
 - [x] T4 (S5, S8, S12) Tanda Convertir: Compress (pdfcraft-optimize), Image→PDF (pdfcraft-create from_images_with + authorized own margin), PDF→Image (existing render + Android Bitmap.compress), Extract Images (pdfcraft-create extract_images; JPX skipped and reported), Grayscale (pdfcraft-edit convert_colours + pdfcraft-optimize recolour_image, as-is; report images left in colour) — worker
 - [ ] T4b (S5) Fix T4 advisory findings (review-4e9a730a6c7a9887): R3-001 removed images reappear after '+' in Imagen a PDF; R3-002/R4-003 PDF→imagen and Extraer imágenes leave partial outputs on failure (write to temp, publish at end); R3-003/R4-004 cache copies leak if copyToCache fails midway; R3-004/R4-002 extract keeps all images in memory, compress/grayscale double-copy input; R4-001 wrap all JNI entry points in catch_unwind → RuntimeException; R3-005 add a Rust test for the extract manifest format. Also: Spanish messages for engine errors; "Atrás" in Herramientas/Ajustes exits app; tool state lost on theme change
-- [ ] T5 (S5, S6, S8) Tanda Editar: Watermark, Page Numbers, Sign, Annotate, Crop, Resize, Flatten
+- [ ] T5a (S5, S8, S12, S13) Watermark (edit::add_watermark), Page Numbers (edit::add_header_footer, "Página <<1>> de <<n>>"), Crop (organize::set_page_box Margins), Resize (own code, S13), Flatten (edit::flatten) — worker, branch feat/t5-editar
+- [ ] T5b (S5, S6) Sign: draw signature on a canvas → PNG with alpha → create::image_xobject + edit::add_watermark with MarkSource on one chosen page (scale + offset, opacity 1, rotation 0); no pdfcraft-sign (crypto deps) — worker, after T5a
+- [ ] T5c (S5, S14) Annotate basic: ink, text box, note via pdfcraft-annot add_annotation (annot as direct dep, already transitive via edit) — worker, after T5b
 - [ ] T6 (S5, S7, S8) Tanda Seguridad: Protect, Unlock, Redact, Metadata
 - [ ] T7 (S9) Reader: reading modes, single page, TOC, bookmarks
 - [x] T9 Local build (scripts/build-local.sh, -Ppdfcraft.abis; emulator PdfCraft_API35 x86_64) — inline — commits 40b888c + hardening (next)
@@ -47,6 +51,7 @@ Design: design/pdfcraft-libre/ (chosen: 07-nativo-paletas.html → Arena, 08-are
 - L15: pdfcraft coverage for T4 (explorer): all 5 provided; gaps → user decisions: "Autorizo margen propio" (Image→PDF margin, own code authorized), "Codificador de Android" (PDF→image via Bitmap.compress), "Omitirlas y avisar" (JPEG 2000 in extract images), "Usar pdfcraft tal cual" (grayscale partial, report what stays in colour). Do not add pdfcraft-engine (heavy).
 - L16: T4 done (worker): 5 Convertir tools via pdfcraft-optimize/create/edit (+model); own code only the authorized margin, Bitmap.compress and UI glue. cargo test 19/19 (RED 10 failing stubs), JVM 31/31. Android check both ABIs OK; arm64 .so 7.4→12.6 MB. E2E on emulator verified (compress 1.9MB→173KB, image→PDF A4 margins 28.35pt, PDF→image dims, extract 3 imgs + JPX skipped, grayscale saturation 0). Known limits: EXIF orientation ignored by pdfcraft; compress keeps encryption; some engine messages in English.
 - L17: User: "cuando acabes, instala el apk en el cel conectado." / "Luego cierra la sesión. y guarda los pasos siguientes." T4 native review approved with 9 advisory findings → T4b. Session closed after installing the arm64 APK on the S22.
+- L18: T5 coverage (explorer): engine covers Watermark, Page Numbers, Crop, Flatten, Annotate (pdfcraft-annot), Sign via create::image_xobject (keeps PNG alpha as SMask, create tests.rs:71) + edit::add_watermark picture source; only Resize is a gap. User: Resize → "Autorizo código propio"; Anotar → "Básico: mano alzada + texto + nota". T5 runs in worktree /home/scag/Projects/PdfReader-t5 (branch feat/t5-editar from 201d59c; third_party symlinked to the main checkout) while another session does T4b on feat/t4b-review-fixes. Units run sequentially because they share the registration files (lib.rs, tools_jni.rs, PdfCraftBridge.kt, ToolCatalog.kt).
 
 ## Next steps (resume here)
 1. T4b: fix the T4 review findings listed in Tasks (start with R4-001 catch_unwind and R3-001 Imagen a PDF).
