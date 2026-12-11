@@ -81,10 +81,9 @@ private val ArenaDark = darkColorScheme(
 )
 
 /**
- * App theme. Follows the system light/dark setting for now.
+ * App theme.
  *
- * TODO(theme-selector, odd/tasks/pdfcraft-libre.md T8): a future version lets the user pick
- * System / Light / Dark in Ajustes; persist the choice and pass it as [darkTheme].
+ * The user choice (Sistema / Claro / Oscuro, settings/SettingsLogic.kt) is resolved by the caller into [darkTheme].
  */
 @Composable
 fun PdfCraftTheme(

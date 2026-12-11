@@ -88,6 +88,7 @@ object PdfCraftBridge {
         dragYPt: Float
     ): String?
     private external fun nativeSearchPages(handle: Long, query: String): IntArray?
+    private external fun nativeOutline(handle: Long): String?
 
     fun open(path: String, password: String? = null): Long = nativeOpen(path, password)
 
@@ -227,6 +228,9 @@ object PdfCraftBridge {
         nativeSetMetadata(path, password, keys.toTypedArray(), values.toTypedArray(), removeAll, outputPath)
             .also { if (it < 0) error("No se pudieron guardar los metadatos") }
     }
+
+    /** Outline lines `depth\tpageIndex\ttitle` ("" when none); throws RuntimeException on error. */
+    fun outline(handle: Long): String = nativeOutline(handle) ?: ""
 
     fun pageText(handle: Long, pageIndex: Int): String =
         nativePageText(handle, pageIndex).orEmpty()

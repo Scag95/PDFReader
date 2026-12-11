@@ -3,6 +3,7 @@ package com.pdfcraft.mobile.ui
 import android.graphics.Bitmap
 import android.util.LruCache
 import android.widget.Toast
+import com.pdfcraft.mobile.util.OutputStore
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -36,7 +37,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.items as listItems
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,6 +55,13 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Description
@@ -59,6 +75,8 @@ import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -80,6 +98,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,6 +107,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -107,6 +128,27 @@ import com.pdfcraft.mobile.model.OpenPdfDocument
 import com.pdfcraft.mobile.nativebridge.PdfCraftBridge
 import com.pdfcraft.mobile.nativebridge.PdfPageSize
 import com.pdfcraft.mobile.nativebridge.PdfTextSelection
+import com.pdfcraft.mobile.ui.reader.ReaderMenuSheet
+import com.pdfcraft.mobile.reader.BookmarkStore
+import com.pdfcraft.mobile.reader.OutlineItem
+import com.pdfcraft.mobile.reader.ReaderBookmark
+import com.pdfcraft.mobile.reader.ReaderLayout
+import com.pdfcraft.mobile.reader.ReaderViewModel
+import com.pdfcraft.mobile.reader.ReadingMode
+import com.pdfcraft.mobile.reader.addBookmark
+import com.pdfcraft.mobile.reader.bookmarkKeys
+import com.pdfcraft.mobile.reader.canGoNext
+import com.pdfcraft.mobile.reader.canGoPrevious
+import com.pdfcraft.mobile.reader.clampPage
+import com.pdfcraft.mobile.reader.contentIdOfFile
+import com.pdfcraft.mobile.reader.hasBookmark
+import com.pdfcraft.mobile.reader.nextPage
+import com.pdfcraft.mobile.reader.parseOutline
+import com.pdfcraft.mobile.reader.previousPage
+import com.pdfcraft.mobile.reader.removeBookmark
+import com.pdfcraft.mobile.reader.setBookmarkLabel
+import com.pdfcraft.mobile.reader.toggleBookmark
+import kotlinx.coroutines.CancellationException
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -116,21 +158,46 @@ import kotlinx.coroutines.withContext
 @Composable
 fun PdfViewerScreen(
     document: OpenPdfDocument,
+    reader: ReaderViewModel,
     onBack: () -> Unit,
     onSaveCopy: () -> Unit,
     onShare: () -> Unit,
+    onOpenWith: () -> Unit,
     onOpenOrganize: () -> Unit
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
-    val listState = rememberLazyListState()
+    val pageCount = document.pageCount
+    val mode = reader.mode
+    val layout = reader.layout
+    val startPage = clampPage(reader.currentPage, pageCount)
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = startPage)
+    val pagerState = rememberPagerState(initialPage = startPage) { pageCount.coerceAtLeast(1) }
     val scope = rememberCoroutineScope()
+    val colorFilter = remember(mode) {
+        mode.colorMatrix()?.let { ColorFilter.colorMatrix(ColorMatrix(it)) }
+    }
+    val viewerBackground = mode.backgroundArgb?.let { Color(it) } ?: MaterialTheme.colorScheme.background
+    val pageBackground = if (mode == ReadingMode.NIGHT) Color.Black else Color.White
 
     var barsVisible by remember(document.handle) { mutableStateOf(true) }
     var zoom by remember(document.handle) { mutableFloatStateOf(1f) }
     var offsetX by remember(document.handle) { mutableFloatStateOf(0f) }
     var offsetY by remember(document.handle) { mutableFloatStateOf(0f) }
     var showJumpDialog by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
+    var showOutline by remember { mutableStateOf(false) }
+    var showBookmarks by remember { mutableStateOf(false) }
+    var showThumbs by remember { mutableStateOf(false) }
+    var editLabelPage by remember { mutableStateOf<Int?>(null) }
+
+    // Outline (null = not loaded yet) and bookmarks (per document, keyed by content id)
+    var outline by remember(document.handle) { mutableStateOf<List<OutlineItem>?>(null) }
+    var outlineFailed by remember(document.handle) { mutableStateOf(false) }
+    var bookmarks by remember(document.handle) { mutableStateOf<List<ReaderBookmark>>(emptyList()) }
+    var bookmarksLoaded by remember(document.handle) { mutableStateOf(false) }
+    var bookmarkKeyList by remember(document.handle) { mutableStateOf(bookmarkKeys(null, document.file.absolutePath)) }
+    val thumbCache = remember(document.handle) { object : LruCache<Int, Bitmap>(48) {} }
 
     // Text selection & copy state
     var selectedSpan by remember(document.handle) { mutableStateOf<PdfTextSelection?>(null) }
@@ -145,8 +212,68 @@ fun PdfViewerScreen(
     var searchMatchPos by remember(document.handle) { mutableIntStateOf(0) }
     var isSearching by remember(document.handle) { mutableStateOf(false) }
 
-    val currentPage by remember {
-        derivedStateOf { (listState.firstVisibleItemIndex + 1).coerceIn(1, document.pageCount.coerceAtLeast(1)) }
+    val currentIndex = clampPage(
+        if (layout == ReaderLayout.SINGLE) pagerState.currentPage else listState.firstVisibleItemIndex,
+        pageCount
+    )
+    val currentPage = currentIndex + 1
+
+    suspend fun goToPage(index: Int) {
+        val target = clampPage(index, pageCount)
+        if (layout == ReaderLayout.SINGLE) pagerState.scrollToPage(target) else listState.scrollToItem(target)
+    }
+
+    // Zoom is kept per page in single-page layout (page -> zoom, offsetX, offsetY).
+    val savedViews = remember(document.handle) { HashMap<Int, Triple<Float, Float, Float>>() }
+
+    // Keep the ViewModel's page in sync with the active layout; on a layout switch, land on the same page.
+    LaunchedEffect(layout) {
+        goToPage(reader.currentPage)
+        zoom = 1f; offsetX = 0f; offsetY = 0f
+        var prev = pagerState.currentPage
+        snapshotFlow {
+            if (layout == ReaderLayout.SINGLE) pagerState.currentPage else listState.firstVisibleItemIndex
+        }.collect { p ->
+            reader.currentPage = clampPage(p, pageCount)
+            if (layout == ReaderLayout.SINGLE && p != prev) {
+                savedViews[prev] = Triple(zoom, offsetX, offsetY)
+                val s = savedViews[p]
+                zoom = s?.first ?: 1f
+                offsetX = s?.second ?: 0f
+                offsetY = s?.third ?: 0f
+                prev = p
+            }
+        }
+    }
+
+    // Bookmarks: content id is computed off the main thread; storage falls back to the path.
+    LaunchedEffect(document.handle) {
+        val (keys, list) = withContext(Dispatchers.IO) {
+            val k = bookmarkKeys(contentIdOfFile(document.file), document.file.absolutePath)
+            k to BookmarkStore.load(context, k)
+        }
+        bookmarkKeyList = keys
+        bookmarks = list
+        bookmarksLoaded = true
+    }
+
+    fun updateBookmarks(newList: List<ReaderBookmark>) {
+        bookmarks = newList
+        BookmarkStore.save(context, bookmarkKeyList, newList)
+    }
+
+    LaunchedEffect(showOutline) {
+        if (showOutline && outline == null) {
+            try {
+                val raw = withContext(Dispatchers.IO) { PdfCraftBridge.outline(document.handle) }
+                outline = parseOutline(raw, pageCount)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                outlineFailed = true
+                outline = emptyList()
+            }
+        }
     }
 
     val bitmapCache = remember(document.handle) {
@@ -168,7 +295,7 @@ fun PdfViewerScreen(
             searchMatches = found
             searchMatchPos = 0
             if (found.isNotEmpty()) {
-                listState.scrollToItem(found[0])
+                goToPage(found[0])
             } else {
                 Toast.makeText(context, "Sin coincidencias para \"$q\"", Toast.LENGTH_SHORT).show()
             }
@@ -189,7 +316,7 @@ fun PdfViewerScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(viewerBackground)
     ) {
         // FULL-BLEED PDF READING CANVAS (respects status & nav bars so pages never overlap notifications)
         BoxWithConstraints(
@@ -217,81 +344,104 @@ fun PdfViewerScreen(
             val density = LocalDensity.current
             val targetWidthPx = with(density) { (maxWidth - 12.dp).toPx() }.coerceAtLeast(360f)
 
-            LazyColumn(
-                state = listState,
-                userScrollEnabled = zoom <= 1.05f && !isDraggingHandle,
-                contentPadding = PaddingValues(
-                    top = if (barsVisible) 60.dp else 6.dp,
-                    bottom = if (barsVisible) 68.dp else 8.dp,
-                    start = 6.dp,
-                    end = 6.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer(
-                        scaleX = zoom,
-                        scaleY = zoom,
-                        translationX = offsetX,
-                        translationY = offsetY
-                    )
-            ) {
-                items(
-                    count = document.pageCount,
-                    key = { idx -> "${document.handle}_$idx" }
-                ) { pageIndex ->
-                    val pageSize = document.pageSizes.getOrElse(pageIndex) { PdfPageSize(595f, 842f) }
-                    PdfPageCard(
-                        handle = document.handle,
-                        pageIndex = pageIndex,
-                        pageSize = pageSize,
-                        targetWidthPx = targetWidthPx,
-                        bitmapCache = bitmapCache,
-                        selection = selectedSpan?.takeIf { it.pageIndex == pageIndex },
-                        onSingleTap = {
-                            if (selectedSpan != null) {
-                                selectedSpan = null
-                            } else {
-                                barsVisible = !barsVisible
-                            }
-                        },
-                        onDoubleTap = {
-                            if (zoom > 1.05f) {
-                                zoom = 1f
-                                offsetX = 0f
-                                offsetY = 0f
-                            } else {
-                                zoom = 2f
-                            }
-                        },
-                        onLongPressPdfPt = { xPt, yPt ->
-                            scope.launch {
-                                val sel = withContext(Dispatchers.IO) {
-                                    PdfCraftBridge.selectWordAt(document.handle, pageIndex, xPt, yPt)
-                                }
-                                if (sel != null) {
-                                    selectedSpan = sel
-                                } else {
-                                    Toast.makeText(context, "Sin texto seleccionable en este punto", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        },
-                        onUpdateSelection = { anchorGlyph, dragXPt, dragYPt ->
-                            val updated = PdfCraftBridge.updateSelection(
-                                document.handle,
-                                pageIndex,
-                                anchorGlyph,
-                                dragXPt,
-                                dragYPt
-                            )
-                            if (updated != null) {
-                                selectedSpan = updated
-                            }
-                        },
-                        onDraggingHandleChange = { dragging ->
-                            isDraggingHandle = dragging
+            val pageContent: @Composable (Int) -> Unit = { pageIndex ->
+                val pageSize = document.pageSizes.getOrElse(pageIndex) { PdfPageSize(595f, 842f) }
+                PdfPageCard(
+                    handle = document.handle,
+                    pageIndex = pageIndex,
+                    pageSize = pageSize,
+                    targetWidthPx = targetWidthPx,
+                    bitmapCache = bitmapCache,
+                    colorFilter = colorFilter,
+                    pageBackground = pageBackground,
+                    selection = selectedSpan?.takeIf { it.pageIndex == pageIndex },
+                    onSingleTap = {
+                        if (selectedSpan != null) {
+                            selectedSpan = null
+                        } else {
+                            barsVisible = !barsVisible
                         }
-                    )
+                    },
+                    onDoubleTap = {
+                        if (zoom > 1.05f) {
+                            zoom = 1f
+                            offsetX = 0f
+                            offsetY = 0f
+                        } else {
+                            zoom = 2f
+                        }
+                    },
+                    onLongPressPdfPt = { xPt, yPt ->
+                        scope.launch {
+                            val sel = withContext(Dispatchers.IO) {
+                                PdfCraftBridge.selectWordAt(document.handle, pageIndex, xPt, yPt)
+                            }
+                            if (sel != null) {
+                                selectedSpan = sel
+                            } else {
+                                Toast.makeText(context, "Sin texto seleccionable en este punto", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    },
+                    onUpdateSelection = { anchorGlyph, dragXPt, dragYPt ->
+                        val updated = PdfCraftBridge.updateSelection(
+                            document.handle,
+                            pageIndex,
+                            anchorGlyph,
+                            dragXPt,
+                            dragYPt
+                        )
+                        if (updated != null) {
+                            selectedSpan = updated
+                        }
+                    },
+                    onDraggingHandleChange = { dragging ->
+                        isDraggingHandle = dragging
+                    }
+                )
+            }
+            val zoomModifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer(
+                    scaleX = zoom,
+                    scaleY = zoom,
+                    translationX = offsetX,
+                    translationY = offsetY
+                )
+            val barPadding = PaddingValues(
+                top = if (barsVisible) 60.dp else 6.dp,
+                bottom = if (barsVisible) 68.dp else 8.dp,
+                start = 6.dp,
+                end = 6.dp
+            )
+
+            if (layout == ReaderLayout.SINGLE) {
+                HorizontalPager(
+                    state = pagerState,
+                    userScrollEnabled = zoom <= 1.05f && !isDraggingHandle,
+                    contentPadding = barPadding,
+                    pageSpacing = 8.dp,
+                    key = { idx -> "${document.handle}_$idx" },
+                    modifier = zoomModifier
+                ) { pageIndex ->
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        pageContent(pageIndex)
+                    }
+                }
+            } else {
+                LazyColumn(
+                    state = listState,
+                    userScrollEnabled = zoom <= 1.05f && !isDraggingHandle,
+                    contentPadding = barPadding,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = zoomModifier
+                ) {
+                    items(
+                        count = document.pageCount,
+                        key = { idx -> "${document.handle}_$idx" }
+                    ) { pageIndex ->
+                        pageContent(pageIndex)
+                    }
                 }
             }
         }
@@ -349,13 +499,13 @@ fun PdfViewerScreen(
                                 )
                                 IconButton(onClick = {
                                     searchMatchPos = (searchMatchPos - 1 + searchMatches.size) % searchMatches.size
-                                    scope.launch { listState.scrollToItem(searchMatches[searchMatchPos]) }
+                                    scope.launch { goToPage(searchMatches[searchMatchPos]) }
                                 }) {
                                     Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Anterior")
                                 }
                                 IconButton(onClick = {
                                     searchMatchPos = (searchMatchPos + 1) % searchMatches.size
-                                    scope.launch { listState.scrollToItem(searchMatches[searchMatchPos]) }
+                                    scope.launch { goToPage(searchMatches[searchMatchPos]) }
                                 }) {
                                     Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Siguiente")
                                 }
@@ -380,11 +530,26 @@ fun PdfViewerScreen(
                                 IconButton(onClick = { searchOpen = true }) {
                                     Icon(Icons.Default.Search, contentDescription = "Buscar")
                                 }
+                                val marked = hasBookmark(bookmarks, currentIndex)
+                                IconButton(
+                                    enabled = bookmarksLoaded,
+                                    onClick = { updateBookmarks(toggleBookmark(bookmarks, currentIndex)) }
+                                ) {
+                                    Icon(
+                                        if (marked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                                        contentDescription = if (marked) "Quitar marcador" else "Añadir marcador"
+                                    )
+                                }
                                 IconButton(onClick = onSaveCopy) {
                                     Icon(Icons.Default.Save, contentDescription = "Guardar")
                                 }
                                 IconButton(onClick = onShare) {
                                     Icon(Icons.Default.Share, contentDescription = "Compartir")
+                                }
+                                Box {
+                                    IconButton(onClick = { menuOpen = true }) {
+                                        Icon(Icons.Default.MoreVert, contentDescription = "Más opciones")
+                                    }
                                 }
                             }
                         }
@@ -458,6 +623,29 @@ fun PdfViewerScreen(
             ) {
                 Column(modifier = Modifier.navigationBarsPadding()) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    if (layout == ReaderLayout.SINGLE) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            TextButton(
+                                enabled = canGoPrevious(currentIndex),
+                                onClick = { scope.launch { goToPage(previousPage(currentIndex, pageCount)) } }
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null)
+                                Text("Anterior")
+                            }
+                            TextButton(
+                                enabled = canGoNext(currentIndex, pageCount),
+                                onClick = { scope.launch { goToPage(nextPage(currentIndex, pageCount)) } }
+                            ) {
+                                Text("Siguiente")
+                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                            }
+                        }
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -537,6 +725,43 @@ fun PdfViewerScreen(
         }
     }
 
+    if (menuOpen) {
+        ReaderMenuSheet(
+            file = document.file,
+            fileName = document.displayName,
+            pageCount = pageCount,
+            mode = mode,
+            layout = layout,
+            bookmarkCount = bookmarks.size,
+            onDismiss = { menuOpen = false },
+            onChooseMode = { reader.chooseMode(it) },
+            onChooseLayout = { reader.chooseLayout(it) },
+            onThumbnails = { menuOpen = false; showThumbs = true },
+            onOutline = { menuOpen = false; showOutline = true },
+            onBookmarks = { menuOpen = false; showBookmarks = true },
+            onGoToPage = { menuOpen = false; showJumpDialog = true },
+            onShare = { menuOpen = false; onShare() },
+            onOpenWith = { menuOpen = false; onOpenWith() },
+            onDownload = {
+                menuOpen = false
+                // Descargar: a copy straight into Download/PdfCraft (the top-bar Guardar keeps "Guardar como").
+                scope.launch {
+                    val msg = try {
+                        val entry = withContext(Dispatchers.IO) {
+                            OutputStore.save(context, document.file, document.displayName, "copia")
+                        }
+                        "Guardado en ${OutputStore.DISPLAY_LOCATION}: ${entry.name}"
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        "No se pudo guardar la copia"
+                    }
+                    Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                }
+            }
+        )
+    }
+
     if (showJumpDialog) {
         JumpToPageDialog(
             currentPage = currentPage,
@@ -545,10 +770,165 @@ fun PdfViewerScreen(
             onJump = { pageOneBased ->
                 showJumpDialog = false
                 scope.launch {
-                    listState.scrollToItem((pageOneBased - 1).coerceIn(0, document.pageCount - 1))
+                    goToPage(pageOneBased - 1)
                 }
             }
         )
+    }
+
+    if (showOutline) {
+        ModalBottomSheet(
+            onDismissRequest = { showOutline = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            val items = outline
+            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+                Text(
+                    "Índice",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
+                )
+                when {
+                    items == null -> Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                    outlineFailed -> SheetMessage("No se pudo leer el índice de este PDF")
+                    items.isEmpty() -> SheetMessage("Este PDF no tiene índice")
+                    else -> LazyColumn {
+                        listItems(items) { item ->
+                            val page = item.page
+                            Text(
+                                text = item.title,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (item.isResolved) 1f else 0.4f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .then(
+                                        if (page != null) Modifier.clickable {
+                                            showOutline = false
+                                            scope.launch { goToPage(page) }
+                                        } else Modifier
+                                    )
+                                    .padding(start = (18 + item.depth.coerceAtMost(8) * 16).dp, end = 18.dp, top = 12.dp, bottom = 12.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showBookmarks) {
+        ModalBottomSheet(
+            onDismissRequest = { showBookmarks = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Marcadores", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    TextButton(
+                        enabled = bookmarksLoaded && !hasBookmark(bookmarks, currentIndex),
+                        onClick = { updateBookmarks(addBookmark(bookmarks, currentIndex)) }
+                    ) { Text("Añadir página $currentPage") }
+                }
+                if (bookmarks.isEmpty()) {
+                    SheetMessage("Aún no hay marcadores")
+                } else {
+                    LazyColumn {
+                        listItems(bookmarks) { b ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        showBookmarks = false
+                                        scope.launch { goToPage(b.page) }
+                                    }
+                                    .padding(start = 18.dp, end = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f).padding(vertical = 10.dp)) {
+                                    Text("Página ${b.page + 1}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                                    if (b.label.isNotBlank()) {
+                                        Text(b.label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                                IconButton(onClick = { editLabelPage = b.page }) {
+                                    Icon(Icons.Default.Edit, contentDescription = "Editar nota")
+                                }
+                                IconButton(onClick = { updateBookmarks(removeBookmark(bookmarks, b.page)) }) {
+                                    Icon(Icons.Default.Delete, contentDescription = "Quitar marcador")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    val labelPage = editLabelPage
+    if (labelPage != null) {
+        var text by remember(labelPage) { mutableStateOf(bookmarks.firstOrNull { it.page == labelPage }?.label.orEmpty()) }
+        AlertDialog(
+            onDismissRequest = { editLabelPage = null },
+            title = { Text("Nota del marcador · Página ${labelPage + 1}") },
+            text = {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it.replace('\n', ' ') },
+                    label = { Text("Nota (opcional)") },
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    updateBookmarks(setBookmarkLabel(bookmarks, labelPage, text.trim()))
+                    editLabelPage = null
+                }) { Text("Guardar") }
+            },
+            dismissButton = { TextButton(onClick = { editLabelPage = null }) { Text("Cancelar") } }
+        )
+    }
+
+    if (showThumbs) {
+        ModalBottomSheet(
+            onDismissRequest = { showThumbs = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    "Miniaturas",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
+                )
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(3),
+                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    gridItems((0 until pageCount).toList(), key = { it }) { idx ->
+                        PageThumbnail(
+                            handle = document.handle,
+                            pageIndex = idx,
+                            pageSize = document.pageSizes.getOrElse(idx) { PdfPageSize(595f, 842f) },
+                            cache = thumbCache,
+                            current = idx == currentIndex,
+                            onClick = {
+                                showThumbs = false
+                                scope.launch { goToPage(idx) }
+                            }
+                        )
+                    }
+                }
+            }
+        }
     }
 
     val sheetPage = textSheetPage
@@ -620,6 +1000,8 @@ private fun PdfPageCard(
     pageSize: PdfPageSize,
     targetWidthPx: Float,
     bitmapCache: LruCache<Int, Bitmap>,
+    colorFilter: ColorFilter?,
+    pageBackground: Color,
     selection: PdfTextSelection?,
     onSingleTap: () -> Unit,
     onDoubleTap: () -> Unit,
@@ -656,7 +1038,7 @@ private fun PdfPageCard(
             .aspectRatio(ratio)
             .onSizeChanged { cardSize = it }
             .shadow(2.dp, RoundedCornerShape(4.dp))
-            .background(Color.White)
+            .background(pageBackground)
             .pointerInput(handle, pageIndex, pageSize) {
                 detectTapGestures(
                     onTap = { onSingleTap() },
@@ -678,6 +1060,7 @@ private fun PdfPageCard(
                 bitmap = bmp.asImageBitmap(),
                 contentDescription = "Página ${pageIndex + 1}",
                 contentScale = ContentScale.FillBounds,
+                colorFilter = colorFilter,
                 modifier = Modifier.fillMaxSize()
             )
             if (selection != null && selection.rects.isNotEmpty() && cardSize.width > 0 && cardSize.height > 0) {
@@ -856,4 +1239,73 @@ private fun JumpToPageDialog(
             TextButton(onClick = onDismiss) { Text("Cancelar") }
         }
     )
+}
+
+@Composable
+private fun SheetMessage(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 24.dp)
+    )
+}
+
+/** One cell of the thumbnail grid: low-resolution render (preview = true), cached. */
+@Composable
+private fun PageThumbnail(
+    handle: Long,
+    pageIndex: Int,
+    pageSize: PdfPageSize,
+    cache: LruCache<Int, Bitmap>,
+    current: Boolean,
+    onClick: () -> Unit
+) {
+    var bitmap by remember(handle, pageIndex) { mutableStateOf(cache.get(pageIndex)) }
+    LaunchedEffect(handle, pageIndex) {
+        if (bitmap == null) {
+            val rendered = withContext(Dispatchers.IO) {
+                val scale = (240f / pageSize.widthPt.coerceAtLeast(1f)).coerceIn(0.1f, 0.8f)
+                PdfCraftBridge.renderPage(handle, pageIndex, scale, preview = true)
+            }
+            if (rendered != null) {
+                cache.put(pageIndex, rendered)
+                bitmap = rendered
+            }
+        }
+    }
+    val ratio = (pageSize.widthPt / pageSize.heightPt.coerceAtLeast(1f)).coerceIn(0.3f, 3.5f)
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(ratio)
+                .background(Color.White)
+                .border(
+                    if (current) BorderStroke(3.dp, MaterialTheme.colorScheme.primary)
+                    else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                )
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) {
+            val bmp = bitmap
+            if (bmp != null) {
+                Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = "Miniatura de la página ${pageIndex + 1}",
+                    contentScale = ContentScale.FillBounds,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            }
+        }
+        Text(
+            text = "${pageIndex + 1}",
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
+            color = if (current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp)
+        )
+    }
 }

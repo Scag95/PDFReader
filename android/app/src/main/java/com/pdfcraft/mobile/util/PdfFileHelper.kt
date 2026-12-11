@@ -79,6 +79,11 @@ object PdfFileHelper {
         context.startActivity(Intent.createChooser(intent, title))
     }
 
+    fun openPdfWith(context: Context, file: File) {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        UriActions.openWith(context, uri, "application/pdf")
+    }
+
     fun saveRecent(
         context: Context,
         file: File,

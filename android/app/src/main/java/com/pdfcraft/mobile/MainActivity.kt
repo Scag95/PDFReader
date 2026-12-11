@@ -17,6 +17,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -29,6 +30,13 @@ import com.pdfcraft.mobile.model.OpenPdfDocument
 import com.pdfcraft.mobile.model.PageOrganizeItem
 import com.pdfcraft.mobile.model.RecentPdfEntry
 import com.pdfcraft.mobile.nativebridge.PdfCraftBridge
+import com.pdfcraft.mobile.reader.ReaderViewModel
+import com.pdfcraft.mobile.settings.ThemeMode
+import com.pdfcraft.mobile.settings.ThemeStore
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
+import androidx.activity.SystemBarStyle
+import android.graphics.Color
 import com.pdfcraft.mobile.ui.AppShell
 import com.pdfcraft.mobile.ui.AppTab
 import com.pdfcraft.mobile.ui.tabAfterBack
@@ -47,12 +55,20 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
+private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
+private val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+
 class MainActivity : ComponentActivity() {
 
-    private var screen by mutableStateOf(AppScreen.HOME)
-    private var openDoc by mutableStateOf<OpenPdfDocument?>(null)
+    // Screen + open document live in the ViewModel so they survive Activity recreation (theme change).
+    private val reader: ReaderViewModel by viewModels()
+    private var screen: AppScreen
+        get() = reader.screen
+        set(v) { reader.screen = v }
+    private val openDoc: OpenPdfDocument? get() = reader.openDoc
     private var recents by mutableStateOf<List<RecentPdfEntry>>(emptyList())
     private var isBusy by mutableStateOf(false)
+    private var themeMode by mutableStateOf(ThemeMode.SYSTEM)
     private val shell: com.pdfcraft.mobile.ui.ShellViewModel by viewModels()
 
     private var pendingPasswordFile by mutableStateOf<Pair<File, String>?>(null)
@@ -88,10 +104,21 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         recents = PdfFileHelper.loadRecents(this)
-        handleIncomingIntent(intent)
+        themeMode = ThemeStore.load(this)
+        // Only on a fresh start: a recreation must not reopen the VIEW intent's document.
+        if (savedInstanceState == null) handleIncomingIntent(intent)
 
         setContent {
-            PdfCraftTheme {
+            val darkTheme = themeMode.isDark(isSystemInDarkTheme())
+            // System bar icons follow the app theme, not the system one (Oscuro forced on a light system).
+            DisposableEffect(darkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme },
+                    navigationBarStyle = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { darkTheme }
+                )
+                onDispose {}
+            }
+            PdfCraftTheme(darkTheme = darkTheme) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     val doc = openDoc
                     // System Back: Organize -> viewer, viewer -> the tab it was opened from (`tab` is kept).
@@ -130,14 +157,18 @@ class MainActivity : ComponentActivity() {
                                             true
                                         } else false
                                     },
-                                    onRecentsChanged = { recents = PdfFileHelper.loadRecents(this@MainActivity) }
+                                    onRecentsChanged = { recents = PdfFileHelper.loadRecents(this@MainActivity) },
+                                    themeMode = themeMode,
+                                    onThemeModeChange = { themeMode = it; ThemeStore.save(this@MainActivity, it) }
                                 )
                             }
                         }
 
                         AppScreen.VIEWER -> if (doc != null) {
+                            key(doc.handle) {
                             PdfViewerScreen(
                                 document = doc,
+                                reader = reader,
                                 onBack = {
                                     closeCurrentDocument()
                                     screen = AppScreen.HOME
@@ -147,8 +178,10 @@ class MainActivity : ComponentActivity() {
                                     saveAsLauncher.launch(doc.displayName)
                                 },
                                 onShare = { PdfFileHelper.sharePdf(this@MainActivity, doc.file) },
+                                onOpenWith = { PdfFileHelper.openPdfWith(this@MainActivity, doc.file) },
                                 onOpenOrganize = { screen = AppScreen.ORGANIZE }
                             )
+                            }
                         } else {
                             screen = AppScreen.HOME
                         }
@@ -220,11 +253,6 @@ class MainActivity : ComponentActivity() {
         handleIncomingIntent(intent)
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-        closeCurrentDocument()
-    }
-
     private fun handleIncomingIntent(intent: Intent?) {
         if (intent?.action == Intent.ACTION_VIEW) {
             intent.data?.let { openPdfFromUri(it) }
@@ -269,8 +297,7 @@ class MainActivity : ComponentActivity() {
                     } else null
                     OpenPdfDocument(handle, file, displayName, sizes) to thumb
                 }
-                closeCurrentDocument()
-                openDoc = newDoc
+                reader.setDocument(newDoc)
                 PdfFileHelper.saveRecent(this@MainActivity, file, displayName, newDoc.pageCount, thumbPath)
                 recents = PdfFileHelper.loadRecents(this@MainActivity)
                 screen = AppScreen.VIEWER
@@ -319,8 +346,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun closeCurrentDocument() {
-        openDoc?.let { PdfCraftBridge.close(it.handle) }
-        openDoc = null
+        reader.closeDocument()
     }
 }
 
