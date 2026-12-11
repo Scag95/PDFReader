@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,6 +40,14 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material.icons.filled.ChevronRight
+import com.pdfcraft.mobile.ui.settings.PaletteSheet
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -76,7 +82,7 @@ import kotlinx.coroutines.withContext
 
 /** Ajustes: Apariencia, Preferencias, Almacenamiento, Acerca de. Arena colours come from MaterialTheme. */
 @Composable
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 fun SettingsScreen(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     onThemeModeChange: (ThemeMode) -> Unit = {},
@@ -91,6 +97,7 @@ fun SettingsScreen(
     var refresh by remember { mutableIntStateOf(0) }
     var confirmClear by remember { mutableStateOf(false) }
     var showLicenses by remember { mutableStateOf(false) }
+    var showPalettes by remember { mutableStateOf(false) }
     val versionName = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: ""
     }
@@ -135,18 +142,23 @@ fun SettingsScreen(
                 )
                 Spacer(Modifier.height(10.dp))
                 val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppPalette.entries.forEach { pal ->
-                        val scheme = appColorScheme(context, pal, dark)
-                        PaletteChip(stringResource(pal.labelRes), scheme.primary, scheme.primaryContainer, pal == palette) { onPaletteChange(pal) }
-                    }
-                }
-                if (!AppPalette.isDynamicSupported(Build.VERSION.SDK_INT)) {
-                    Spacer(Modifier.height(6.dp))
+                val current = appColorScheme(context, palette, dark)
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
+                        .semantics { role = Role.Button }
+                        .clickable { showPalettes = true }.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.size(22.dp).clip(CircleShape).background(current.primary).border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape))
+                    Box(Modifier.offset(x = (-6).dp).size(22.dp).clip(CircleShape).background(current.primaryContainer).border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape))
+                    Spacer(Modifier.width(6.dp))
                     Text(
-                        stringResource(R.string.settings_palette_dynamic_note), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        stringResource(palette.labelRes), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f)
                     )
+                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Spacer(Modifier.height(16.dp))
                 Text(stringResource(R.string.settings_language), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
@@ -156,9 +168,20 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(10.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppLanguage.entries.forEach { l ->
-                        ThemeChoice(stringResource(l.labelRes), l == language, Modifier) { onLanguageChange(l) }
+                var langOpen by remember { mutableStateOf(false) }
+                ExposedDropdownMenuBox(expanded = langOpen, onExpandedChange = { langOpen = it }) {
+                    OutlinedTextField(
+                        value = stringResource(language.labelRes), onValueChange = {}, readOnly = true, singleLine = true,
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = langOpen) },
+                        modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth()
+                    )
+                    ExposedDropdownMenu(expanded = langOpen, onDismissRequest = { langOpen = false }) {
+                        AppLanguage.entries.forEach { l ->
+                            DropdownMenuItem(
+                                text = { Text(stringResource(l.labelRes), fontWeight = if (l == language) FontWeight.Bold else FontWeight.Normal) },
+                                onClick = { langOpen = false; onLanguageChange(l) }
+                            )
+                        }
                     }
                 }
             }
@@ -180,6 +203,10 @@ fun SettingsScreen(
                 onClick = { showLicenses = true }
             )
         }
+    }
+
+    if (showPalettes) {
+        PaletteSheet(palette, onSelect = { showPalettes = false; onPaletteChange(it) }, onDismiss = { showPalettes = false })
     }
 
     if (confirmClear) {
@@ -250,26 +277,6 @@ private fun AppHeaderCard() {
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
         }
-    }
-}
-
-/** Selectable swatch chip: primary + container colour dots and the palette name. */
-@Composable
-private fun PaletteChip(label: String, primary: Color, container: Color, selected: Boolean, onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(14.dp)
-    Row(
-        Modifier.clip(shape)
-            .background(if (selected) scheme.secondaryContainer else scheme.surfaceContainerHighest)
-            .border(if (selected) 2.dp else 1.dp, if (selected) scheme.primary else scheme.outlineVariant, shape)
-            .semantics { this.selected = selected; role = Role.RadioButton }
-            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(Modifier.size(20.dp).clip(CircleShape).background(primary).border(1.dp, scheme.outlineVariant, CircleShape))
-        Box(Modifier.offset(x = (-6).dp).size(20.dp).clip(CircleShape).background(container).border(1.dp, scheme.outlineVariant, CircleShape))
-        Spacer(Modifier.width(2.dp))
-        Text(label, color = scheme.onSurface, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
     }
 }
 

@@ -198,6 +198,8 @@
     <string name="settings_palette">Palette</string>
     <string name="settings_palette_hint">S’applique instantanément, en clair et en sombre</string>
     <string name="settings_palette_dynamic_note">La couleur dynamique nécessite Android 12 ou plus ; Arena est utilisée sur cet appareil.</string>
+    <string name="settings_palette_sheet_title">Choisir une palette</string>
+    <string name="settings_palette_selected">Sélectionnée</string>
     <string name="palette_arena">Arena</string>
     <string name="palette_salvia">Sauge</string>
     <string name="palette_azul_niebla">Bleu brume</string>

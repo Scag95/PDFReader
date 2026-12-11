@@ -210,6 +210,8 @@
     <string name="settings_palette">Color palette</string>
     <string name="settings_palette_hint">Applies instantly, in light and dark</string>
     <string name="settings_palette_dynamic_note">Dynamic color needs Android 12 or later; Arena is used on this device.</string>
+    <string name="settings_palette_sheet_title">Choose a palette</string>
+    <string name="settings_palette_selected">Selected</string>
     <string name="palette_arena">Arena</string>
     <string name="palette_salvia">Sage</string>
     <string name="palette_azul_niebla">Blue mist</string>

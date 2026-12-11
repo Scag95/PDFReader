@@ -198,6 +198,8 @@
     <string name="settings_palette">Paleta</string>
     <string name="settings_palette_hint">Aplica na hora, no claro e no escuro</string>
     <string name="settings_palette_dynamic_note">A cor dinâmica exige Android 12 ou superior; neste dispositivo é usada a Arena.</string>
+    <string name="settings_palette_sheet_title">Escolha uma paleta</string>
+    <string name="settings_palette_selected">Selecionada</string>
     <string name="palette_arena">Arena</string>
     <string name="palette_salvia">Sálvia</string>
     <string name="palette_azul_niebla">Azul névoa</string>
