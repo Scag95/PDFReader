@@ -61,6 +61,10 @@ object PdfCraftBridge {
         path: String, password: String?, widthPt: Double, heightPt: Double, orientation: Int, outputPath: String
     ): Int
     private external fun nativeFlatten(path: String, password: String?, comments: Boolean, fields: Boolean, outputPath: String): Int
+    private external fun nativeSign(
+        path: String, password: String?, pngPath: String, page: Int, left: Float, top: Float, width: Float, height: Float,
+        outputPath: String
+    ): Int
     private external fun nativePageText(handle: Long, pageIndex: Int): String?
     private external fun nativeSelectWordAt(handle: Long, pageIndex: Int, xPt: Float, yPt: Float): String?
     private external fun nativeUpdateSelection(
@@ -163,6 +167,16 @@ object PdfCraftBridge {
     /** Flattens annotations and/or form fields; returns how many were merged into the pages. */
     fun flatten(path: String, password: String?, comments: Boolean, fields: Boolean, outputPath: String): Int =
         nativeFlatten(path, password, comments, fields, outputPath).also { if (it < 0) error("No se pudo aplanar el PDF") }
+
+    /**
+     * Stamps the PNG at [pngPath] (transparent background) on [page] (0-based). The box is given as fractions of
+     * the page as displayed, origin top-left. Returns the pages stamped (1).
+     */
+    fun sign(
+        path: String, password: String?, pngPath: String, page: Int, left: Float, top: Float, width: Float, height: Float,
+        outputPath: String
+    ): Int = nativeSign(path, password, pngPath, page, left, top, width, height, outputPath)
+        .also { if (it < 0) error("No se pudo añadir la firma") }
 
     fun pageText(handle: Long, pageIndex: Int): String =
         nativePageText(handle, pageIndex).orEmpty()

@@ -327,3 +327,24 @@ pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nati
 ) -> jint {
     run_edit(&mut env, &path, &password, &out_path, |b, p| edit_tools::flatten(b, p, comments != JNI_FALSE, fields != JNI_FALSE))
 }
+
+/// Stamps the PNG signature at `png_path` on one page (0-based); `l`, `t`, `w`, `h` are fractions of
+/// the page as displayed (origin top-left). Returns 1.
+#[no_mangle]
+pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nativeSign(
+    mut env: JNIEnv,
+    _class: JClass,
+    path: JString,
+    password: JString,
+    png_path: JString,
+    page: jint,
+    l: jfloat,
+    t: jfloat,
+    w: jfloat,
+    h: jfloat,
+    out_path: JString,
+) -> jint {
+    let Some(png) = read_input(&mut env, &png_path) else { return -1 };
+    let rect = [l as f64, t as f64, w as f64, h as f64];
+    run_edit(&mut env, &path, &password, &out_path, |b, p| edit_tools::sign(b, p, &png, page.max(0) as usize, rect))
+}

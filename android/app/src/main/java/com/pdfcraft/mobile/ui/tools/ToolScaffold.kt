@@ -180,6 +180,7 @@ object ToolRegistry {
         register(CropRunner)
         register(ResizeRunner)
         register(FlattenRunner)
+        register(SignRunner)
         // T10+: further ToolRegistry.register(...) calls go here.
     }
 }

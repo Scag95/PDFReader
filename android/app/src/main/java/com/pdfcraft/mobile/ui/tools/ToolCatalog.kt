@@ -69,7 +69,7 @@ object ToolCatalog {
         // Editar
         ToolDef("watermark", "Marca de agua", "Añade un texto o sello a cada página", Icons.Filled.WaterDrop, ToolCategory.EDIT, implemented = true),
         ToolDef("page_numbers", "Numerar páginas", "Añade el número de página", Icons.Filled.Numbers, ToolCategory.EDIT, implemented = true),
-        ToolDef("sign", "Firmar", "Dibuja tu firma y colócala en la página", Icons.Filled.Draw, ToolCategory.EDIT),
+        ToolDef("sign", "Firmar", "Dibuja tu firma y colócala en la página", Icons.Filled.Draw, ToolCategory.EDIT, implemented = true),
         ToolDef("annotate", "Anotar", "Resalta, subraya y escribe sobre el PDF", Icons.Filled.EditNote, ToolCategory.EDIT),
         ToolDef("crop", "Recortar", "Ajusta los márgenes de las páginas", Icons.Filled.Crop, ToolCategory.EDIT, implemented = true),
         ToolDef("resize", "Cambiar tamaño", "Convierte las páginas a otro formato", Icons.Filled.AspectRatio, ToolCategory.EDIT, implemented = true),

@@ -1,7 +1,7 @@
 //! Editar tools: watermark, page numbers, crop, flatten (pdfcraft-edit / pdfcraft-organize).
 
 use pdfcraft_cos::{write_full, Document, SaveOptions};
-use pdfcraft_edit::{add_header_footer, add_watermark, Context, HeaderFooter, Watermark};
+use pdfcraft_edit::{add_header_footer, add_watermark, Context, HeaderFooter, MarkSource, Watermark};
 use pdfcraft_organize::{set_page_box, BoxSpec, PageBox};
 use std::sync::Arc;
 
@@ -132,6 +132,35 @@ pub fn flatten(bytes: &[u8], password: Option<&str>, comments: bool, fields: boo
     Ok((save(&doc)?, n))
 }
 
+/// Stamps a signature image (PNG with alpha) on one page (0-based). `rect` is the signature's box
+/// as `[left, top, width, height]`, each a fraction of the page as displayed (origin top-left).
+pub fn sign(bytes: &[u8], password: Option<&str>, png: &[u8], page: usize, rect: [f64; 4]) -> Result<(Vec<u8>, usize), String> {
+    let mut doc = open(bytes, password)?;
+    let pages = select(&doc, Some(&[page]))?;
+    let [l, t, w, h] = rect;
+    if !rect.iter().all(|v| v.is_finite()) || w <= 0.0 || h <= 0.0 || l + w < 0.0 || t + h < 0.0 || l > 1.0 || t > 1.0 {
+        return Err("La posición de la firma no es válida: colócala dentro de la página".into());
+    }
+    let (pw, ph) = pdfcraft_model::pages(&doc)[page].display_size(&doc);
+    let (xobject, size) = pdfcraft_create::image_xobject(&mut doc, "firma", png)
+        .map_err(|_| "No se pudo leer la imagen de la firma: dibújala de nuevo".to_string())?;
+    // The engine fits the picture to the page (`k`) and multiplies by `scale`; the offset is the
+    // distance of its centre from the page centre, in points (right, up) as the page is displayed.
+    let (sw, sh) = (size.0.max(0.01), size.1.max(0.01));
+    let fit = (pw / sw).min(ph / sh);
+    let wm = Watermark {
+        source: Some(MarkSource { xobject, size, image: true }),
+        scale: w * pw / (sw * fit),
+        opacity: 1.0,
+        rotation: 0.0,
+        behind: false,
+        offset: [(l + w / 2.0) * pw - pw / 2.0, ph / 2.0 - (t + h / 2.0) * ph],
+        ..Watermark::default()
+    };
+    add_watermark(&mut doc, &pages, &wm, false).map_err(|e| format!("No se pudo añadir la firma: {e}"))?;
+    Ok((save(&doc)?, 1))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -228,5 +257,60 @@ mod tests {
         let (out, n) = flatten(&src, None, false, false).unwrap();
         assert_eq!(n, 0);
         assert_eq!(annot_counts(&out), vec![1]);
+    }
+
+    fn sign_rect() -> [f64; 4] {
+        // 40 % of the page width; square image so its height is 80 pt of a 300 pt page.
+        [0.55, 0.7, 0.4, 80.0 / 300.0]
+    }
+
+    #[test]
+    fn sign_lands_only_on_the_chosen_page_with_alpha() {
+        let src = text_pdf(3, 200.0, 300.0, "");
+        let before = page_contents(&src);
+        let (out, n) = sign(&src, None, &rgba_png(10, 10), 2, sign_rect()).unwrap();
+        assert_eq!(n, 1);
+        let xo = page_xobjects(&out);
+        assert!(xo[0].0.is_empty() && xo[1].0.is_empty(), "{xo:?}");
+        assert_eq!(xo[2].0.len(), 1, "{xo:?}");
+        assert!(xo[2].1, "the signature keeps its alpha as /SMask");
+        let c = page_contents(&out);
+        assert_eq!(c[0], before[0]);
+        assert_eq!(c[1], before[1]);
+        assert!(c[2].contains(&format!("/{} Do", xo[2].0[0])), "{}", c[2]);
+        assert!(c[2].contains("Hola"));
+    }
+
+    #[test]
+    fn sign_maps_rect_to_cm() {
+        let src = text_pdf(1, 200.0, 300.0, "");
+        let (out, _) = sign(&src, None, &rgba_png(10, 10), 0, sign_rect()).unwrap();
+        let c = &page_contents(&out)[0];
+        // Width 80 pt, centre 150 pt from the left and 50 pt above the bottom.
+        assert!(c.contains("1 0 0 1 150 50 cm"), "{c}");
+        assert!(c.contains("80 0 0 80 -40 -40 cm"), "{c}");
+    }
+
+    #[test]
+    fn sign_maps_rect_in_display_space_on_rotated_page() {
+        // /Rotate 90 shows the 200x300 page as 300 wide x 200 high; the engine's view matrix does the rest.
+        let src = text_pdf(1, 200.0, 300.0, "/Rotate 90");
+        let (out, _) = sign(&src, None, &rgba_png(10, 10), 0, [0.4, 0.35, 0.2, 60.0 / 200.0]).unwrap();
+        let c = &page_contents(&out)[0];
+        // Centre of the displayed page (300x200 -> 150,100); width 0.2 * 300 = 60 pt.
+        assert!(c.contains("1 0 0 1 150 100 cm"), "{c}");
+        assert!(c.contains("60 0 0 60 -30 -30 cm"), "{c}");
+    }
+
+    #[test]
+    fn sign_rejects_bad_png_page_and_rect_in_spanish() {
+        let src = text_pdf(2, 200.0, 300.0, "");
+        let e = sign(&src, None, b"not a png", 0, sign_rect()).unwrap_err();
+        assert!(e.contains("firma") && e.contains("imagen"), "{e}");
+        let e = sign(&src, None, &rgba_png(10, 10), 5, sign_rect()).unwrap_err();
+        assert!(e.contains("no existe"), "{e}");
+        let e = sign(&src, None, &rgba_png(10, 10), 0, [0.1, 0.1, 0.0, 0.1]).unwrap_err();
+        assert!(e.contains("firma"), "{e}");
+        assert!(sign(b"nope", None, &rgba_png(10, 10), 0, sign_rect()).unwrap_err().contains("No se pudo abrir"));
     }
 }
