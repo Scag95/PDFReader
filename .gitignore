@@ -19,3 +19,6 @@ android/.idea/
 
 # Launcher icon copied from third_party at build time (not redistributed)
 android/app/src/main/res/mipmap-*/ic_launcher*.png
+
+# Local agent session notes (not part of the app)
+memory/
