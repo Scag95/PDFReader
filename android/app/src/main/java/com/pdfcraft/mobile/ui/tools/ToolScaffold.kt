@@ -212,6 +212,10 @@ object ToolRegistry {
         register(FlattenRunner)
         register(SignRunner)
         register(AnnotateRunner)
+        register(ProtectRunner)
+        register(UnlockRunner)
+        register(RedactRunner)
+        register(MetadataRunner)
         // T10+: further ToolRegistry.register(...) calls go here.
     }
 }

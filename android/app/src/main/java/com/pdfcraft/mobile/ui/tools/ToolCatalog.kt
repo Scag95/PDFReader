@@ -75,10 +75,10 @@ object ToolCatalog {
         ToolDef("resize", "Cambiar tamaño", "Convierte las páginas a otro formato", Icons.Filled.AspectRatio, ToolCategory.EDIT, implemented = true),
         ToolDef("flatten", "Aplanar", "Fija anotaciones y formularios en la página", Icons.Filled.Layers, ToolCategory.EDIT, implemented = true),
         // Seguridad
-        ToolDef("protect", "Proteger", "Añade una contraseña al PDF", Icons.Filled.Lock, ToolCategory.SECURITY),
-        ToolDef("unlock", "Desbloquear", "Quita la contraseña de un PDF", Icons.Filled.LockOpen, ToolCategory.SECURITY),
-        ToolDef("redact", "Censurar", "Borra de verdad texto e imágenes sensibles", Icons.Filled.VisibilityOff, ToolCategory.SECURITY),
-        ToolDef("metadata", "Metadatos", "Consulta y edita título, autor y más", Icons.Filled.Info, ToolCategory.SECURITY)
+        ToolDef("protect", "Proteger", "Añade una contraseña al PDF", Icons.Filled.Lock, ToolCategory.SECURITY, implemented = true),
+        ToolDef("unlock", "Desbloquear", "Quita la contraseña de un PDF", Icons.Filled.LockOpen, ToolCategory.SECURITY, implemented = true),
+        ToolDef("redact", "Censurar", "Borra de verdad texto e imágenes sensibles", Icons.Filled.VisibilityOff, ToolCategory.SECURITY, implemented = true),
+        ToolDef("metadata", "Metadatos", "Consulta y edita título, autor y más", Icons.Filled.Info, ToolCategory.SECURITY, implemented = true)
     )
 
     fun byId(id: String): ToolDef? = all.firstOrNull { it.id == id }

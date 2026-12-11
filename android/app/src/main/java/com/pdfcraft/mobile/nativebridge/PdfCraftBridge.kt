@@ -66,6 +66,18 @@ object PdfCraftBridge {
         outputPath: String
     ): Int
     private external fun nativeAnnotate(path: String, password: String?, spec: String, outputPath: String): Int
+    private external fun nativeProtect(
+        path: String, password: String?, userPassword: String, ownerPassword: String,
+        allowPrint: Boolean, allowCopy: Boolean, allowModify: Boolean, outputPath: String
+    ): Int
+    private external fun nativeUnlock(path: String, password: String, outputPath: String): Int
+    private external fun nativeRedact(
+        path: String, password: String?, pages: IntArray, rects: FloatArray, outputPath: String
+    ): String?
+    private external fun nativeGetMetadata(path: String, password: String?): String?
+    private external fun nativeSetMetadata(
+        path: String, password: String?, keys: Array<String>, values: Array<String>, removeAll: Boolean, outputPath: String
+    ): Int
     private external fun nativePageText(handle: Long, pageIndex: Int): String?
     private external fun nativeSelectWordAt(handle: Long, pageIndex: Int, xPt: Float, yPt: Float): String?
     private external fun nativeUpdateSelection(
@@ -182,6 +194,39 @@ object PdfCraftBridge {
     /** Adds the annotations in [spec] (one per line, see `AnnotateHelpers.encodeAnnotations`); returns how many. */
     fun annotate(path: String, password: String?, spec: String, outputPath: String): Int =
         nativeAnnotate(path, password, spec, outputPath).also { if (it < 0) error("No se pudieron añadir las anotaciones") }
+
+    /** AES-256 encryption with [userPassword]; empty [ownerPassword] = same as the user password. */
+    fun protect(
+        path: String, password: String?, userPassword: String, ownerPassword: String,
+        allowPrint: Boolean, allowCopy: Boolean, allowModify: Boolean, outputPath: String
+    ) {
+        nativeProtect(path, password, userPassword, ownerPassword, allowPrint, allowCopy, allowModify, outputPath)
+            .also { if (it < 0) error("No se pudo proteger el PDF") }
+    }
+
+    /** Opens with [password] and writes a copy without encryption. */
+    fun unlock(path: String, password: String, outputPath: String) {
+        nativeUnlock(path, password, outputPath).also { if (it < 0) error("No se pudo desbloquear el PDF") }
+    }
+
+    /**
+     * Real redaction: [rects] holds 4 floats (x0, y0, x1, y1; PDF points, origin bottom-left) per mark, [pages]
+     * the 0-based page of each mark. Returns the report ("glyphs=N;images_removed=N;…;marks=N").
+     */
+    fun redact(path: String, password: String?, pages: IntArray, rects: FloatArray, outputPath: String): String =
+        nativeRedact(path, password, pages, rects, outputPath) ?: error("No se pudo censurar el PDF")
+
+    /** "Key\tValue" lines (Title, Author, Subject, Keywords, Creator, Producer, CreationDate, ModDate). */
+    fun getMetadata(path: String, password: String?): String =
+        nativeGetMetadata(path, password) ?: error("No se pudieron leer los metadatos")
+
+    /** [removeAll] wipes the metadata first; then [keys]/[values] are applied (empty value clears the key). */
+    fun setMetadata(
+        path: String, password: String?, keys: List<String>, values: List<String>, removeAll: Boolean, outputPath: String
+    ) {
+        nativeSetMetadata(path, password, keys.toTypedArray(), values.toTypedArray(), removeAll, outputPath)
+            .also { if (it < 0) error("No se pudieron guardar los metadatos") }
+    }
 
     fun pageText(handle: Long, pageIndex: Int): String =
         nativePageText(handle, pageIndex).orEmpty()

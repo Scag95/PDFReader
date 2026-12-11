@@ -4,7 +4,22 @@ import android.util.Log
 
 const val GENERIC_ERROR = "Ha ocurrido un error inesperado al procesar el archivo"
 
+// "wrong password" style texts and the engine's real "the password is incorrect" (the bridge wraps
+// it as "No se pudo abrir el PDF: {engine text}"; a missing password is "the document is protected
+// by a password" and falls to the generic protected rule below).
+private val WRONG_PASSWORD = Regex(
+    "(wrong|incorrect|invalid|bad)\\s+(user\\s+)?password|password\\s+(is|was)\\s+(wrong|incorrect|invalid)",
+    RegexOption.IGNORE_CASE
+)
+
 private val RULES: List<Pair<(String) -> Boolean, String>> = listOf(
+    { m: String -> WRONG_PASSWORD.containsMatchIn(m) } to "La contraseña no es correcta",
+    // "No se pudo censurar:" is the bridge's prefix for an engine refusal (security.rs); the engine detail
+    // is logged, the user sees the fail-closed explanation.
+    { m: String -> m.startsWith("No se pudo censurar:") || m.startsWith("Failed to redact", true) } to "No se pudo censurar: se canceló para no dejar contenido sin borrar y no se creó ningún archivo",
+    { m: String -> m.contains("Failed to protect", true) || m.contains("Failed to encrypt", true) } to "No se pudo proteger el PDF",
+    { m: String -> m.contains("Failed to unlock", true) || m.contains("Failed to decrypt", true) } to "No se pudo desbloquear el PDF",
+    { m: String -> m.startsWith("Failed to set metadata", true) || m.startsWith("Failed to read metadata", true) } to "No se pudieron guardar los metadatos",
     { m: String -> m.contains("password", true) || m.contains("encrypt", true) } to "El PDF está protegido con contraseña",
     { m: String -> m.startsWith("Internal error") } to "Error interno del motor PDF",
     { m: String -> m.contains("Cannot open PDF") || m.contains("Cannot parse PDF") } to "No se pudo abrir el PDF: puede estar dañado o no ser un PDF válido",
