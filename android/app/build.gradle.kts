@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -6,14 +8,14 @@ plugins {
 
 android {
     namespace = "com.pdfcraft.mobile"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.atrpdf.reader"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 6
-        versionName = "0.3.0"
+        targetSdk = 36
+        versionCode = 7
+        versionName = "1.0.0"
 
         ndk {
             // Phones use arm64-v8a (CI default). Local emulator builds pass
@@ -25,6 +27,29 @@ android {
         }
     }
 
+    // Upload key lives outside the repository (never committed). Path from
+    // -Ppdfreader.signing=<file> or PDFREADER_SIGNING, default
+    // ~/.android-keys/pdfreader-upload.properties with storeFile, storePassword,
+    // keyAlias and keyPassword. Without it, release falls back to the debug key.
+    val signingFile = file(
+        (project.findProperty("pdfreader.signing") as String?)
+            ?: System.getenv("PDFREADER_SIGNING")
+            ?: "${System.getProperty("user.home")}/.android-keys/pdfreader-upload.properties"
+    )
+    val uploadSigning = signingFile.takeIf { it.isFile }?.let { f ->
+        Properties().apply { f.inputStream().use { load(it) } }
+    }
+    signingConfigs {
+        if (uploadSigning != null) {
+            create("upload") {
+                storeFile = file(uploadSigning.getProperty("storeFile"))
+                storePassword = uploadSigning.getProperty("storePassword")
+                keyAlias = uploadSigning.getProperty("keyAlias")
+                keyPassword = uploadSigning.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -32,8 +57,12 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Sign release with debug key for easy personal APK sideloading
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (uploadSigning != null) {
+                signingConfigs.getByName("upload")
+            } else {
+                logger.warn("pdfreader: no upload key at $signingFile, release signed with the debug key")
+                signingConfigs.getByName("debug")
+            }
         }
     }
 

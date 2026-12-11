@@ -1,13 +1,18 @@
 #!/usr/bin/env bash
 # Build the APK locally, mirroring .github/workflows/build-apk.yml.
-# Usage: scripts/build-local.sh [abi ...]      (default: arm64-v8a x86_64)
-#   arm64-v8a -> phones, x86_64 -> Android emulator.
+# Usage: scripts/build-local.sh [--bundle] [abi ...]   (default: arm64-v8a x86_64)
+#   arm64-v8a / armeabi-v7a -> phones, x86_64 -> Android emulator.
+#   --bundle also builds the Play Store bundle (app-release.aab).
+# Release signing: ~/.android-keys/pdfreader-upload.properties (see android/app/build.gradle.kts);
+# without it the release is signed with the debug key.
 # Needs: rustup targets aarch64-linux-android/x86_64-linux-android, cargo-ndk,
 #        ANDROID_HOME + ANDROID_NDK_ROOT, JDK 17 and Gradle 8.11.1 (mise: java@temurin-17, gradle@8.11.1).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PDFCRAFT_SHA=1c13cd68e97bca1b777a2c3c4c1f345999f141a5
+BUNDLE=0
+if [ "${1:-}" = "--bundle" ]; then BUNDLE=1; shift; fi
 ABIS=("$@"); [ ${#ABIS[@]} -eq 0 ] && ABIS=(arm64-v8a x86_64)
 
 die() { echo "build-local: $*" >&2; exit 1; }
@@ -48,20 +53,14 @@ if [ "$(git -C "$PDFCRAFT_DIR" rev-parse HEAD 2>/dev/null)" != "$PDFCRAFT_SHA" ]
   git -C "$ROOT/third_party/pdfcraft" checkout -q FETCH_HEAD
 fi
 
-# 2. Launcher icon (not committed; see .gitignore)
-ICON_SRC="$ROOT/third_party/pdfcraft/assets/app-icon/hicolor/256x256/apps/ai.storyteller.pdfcraft.png"
-[ -f "$ICON_SRC" ] || die "launcher icon not found in pinned pdfcraft: $ICON_SRC"
-for dir in mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
-  mkdir -p "$ROOT/android/app/src/main/res/$dir"
-  cp "$ICON_SRC" "$ROOT/android/app/src/main/res/$dir/ic_launcher.png"
-  cp "$ICON_SRC" "$ROOT/android/app/src/main/res/$dir/ic_launcher_round.png"
-done
-
-# 3. Rust JNI bridge
+# 2. Rust JNI bridge
 NDK_ARGS=(); for abi in "${ABIS[@]}"; do NDK_ARGS+=(-t "$abi"); done
 ( cd "$ROOT/rust/pdfcraft-bridge" && cargo ndk "${NDK_ARGS[@]}" -o ../../android/app/src/main/jniLibs build --release )
 
-# 4. APK
+# 3. APK (and bundle)
 ABI_LIST="$(IFS=,; echo "${ABIS[*]}")"
-( cd "$ROOT/android" && "$GRADLE" assembleRelease "-Ppdfcraft.abis=$ABI_LIST" )
+TASKS=(assembleRelease); [ "$BUNDLE" = 1 ] && TASKS+=(bundleRelease)
+( cd "$ROOT/android" && "$GRADLE" "${TASKS[@]}" "-Ppdfcraft.abis=$ABI_LIST" )
 echo "APK: $ROOT/android/app/build/outputs/apk/release/app-release.apk"
+[ "$BUNDLE" = 1 ] && echo "AAB: $ROOT/android/app/build/outputs/bundle/release/app-release.aab"
+exit 0
