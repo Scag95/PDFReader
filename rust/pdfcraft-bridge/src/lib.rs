@@ -7,6 +7,7 @@ mod guard;
 mod images_pdf;
 mod merge;
 mod resize;
+mod security;
 mod tools_jni;
 #[cfg(test)]
 mod testutil;

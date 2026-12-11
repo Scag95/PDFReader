@@ -16,7 +16,9 @@ pdfcraft-optimize = { path = "../../third_party/pdfcraft/crates/optimize" }
 pdfcraft-create = { path = "../../third_party/pdfcraft/crates/create" }
 pdfcraft-edit = { path = "../../third_party/pdfcraft/crates/edit" }
 pdfcraft-annot = { path = "../../third_party/pdfcraft/crates/annot" }
+pdfcraft-redact = { path = "../../third_party/pdfcraft/crates/redact" }
 pdfcraft-model = { path = "../../third_party/pdfcraft/crates/model" }
+getrandom = "0.4"
 jni = "0.21"
 log = "0.4"
 

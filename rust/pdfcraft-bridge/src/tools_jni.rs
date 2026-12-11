@@ -4,9 +4,9 @@
 //! `RuntimeException` instead of aborting the app.
 
 use crate::guard::guarded;
-use crate::{annotate, compress, edit_tools, extract, grayscale, images_pdf, resize};
-use jni::objects::{JClass, JIntArray, JObject, JObjectArray, JString};
-use jni::sys::{jboolean, jdouble, jfloat, jint, jlongArray, JNI_FALSE, JNI_TRUE};
+use crate::{annotate, compress, edit_tools, extract, grayscale, images_pdf, resize, security};
+use jni::objects::{JClass, JFloatArray, JIntArray, JObject, JObjectArray, JString};
+use jni::sys::{jboolean, jdouble, jfloat, jint, jlongArray, jstring, JNI_FALSE, JNI_TRUE};
 use jni::JNIEnv;
 
 fn throw(env: &mut JNIEnv, msg: &str) {
@@ -398,6 +398,174 @@ pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nati
             return -1;
         };
         run_edit(&mut env, &path, &password, &out_path, |b, p| annotate::annotate(b, p, &spec))
+    })
+}
+
+/// Writes `bytes` to `out_path`; 0 = ok, -1 = error (exception pending).
+fn finish(env: &mut JNIEnv, out_path: &JString, result: Result<Vec<u8>, String>) -> jint {
+    match result {
+        Ok(out) if write_output(env, out_path, &out) => 0,
+        Ok(_) => -1,
+        Err(e) => {
+            throw(env, &e);
+            -1
+        }
+    }
+}
+
+fn string_array(env: &mut JNIEnv, arr: &JObjectArray) -> Result<Vec<String>, ()> {
+    let n = env.get_array_length(arr).map_err(|_| ())?;
+    let mut v = Vec::with_capacity(n.max(0) as usize);
+    for i in 0..n {
+        let o = env.get_object_array_element(arr, i).map_err(|_| ())?;
+        v.push(jstr(env, &JString::from(o)).ok_or(())?);
+    }
+    Ok(v)
+}
+
+/// AES-256 protection with the three permission toggles. 0 = ok, -1 = error.
+#[no_mangle]
+pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nativeProtect(
+    mut env: JNIEnv,
+    _class: JClass,
+    path: JString,
+    password: JString,
+    user_password: JString,
+    owner_password: JString,
+    allow_print: jboolean,
+    allow_copy: jboolean,
+    allow_modify: jboolean,
+    out_path: JString,
+) -> jint {
+    guarded!(env, -1, {
+        let Some(bytes) = read_input(&mut env, &path) else { return -1 };
+        let pwd = jstr(&mut env, &password);
+        let user = jstr(&mut env, &user_password).unwrap_or_default();
+        let owner = jstr(&mut env, &owner_password).unwrap_or_default();
+        let r = security::protect(bytes, pwd.as_deref(), &user, &owner, allow_print != JNI_FALSE, allow_copy != JNI_FALSE, allow_modify != JNI_FALSE);
+        finish(&mut env, &out_path, r)
+    })
+}
+
+/// Opens with `password` and saves without encryption. 0 = ok, -1 = error.
+#[no_mangle]
+pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nativeUnlock(
+    mut env: JNIEnv,
+    _class: JClass,
+    path: JString,
+    password: JString,
+    out_path: JString,
+) -> jint {
+    guarded!(env, -1, {
+        let Some(bytes) = read_input(&mut env, &path) else { return -1 };
+        let pwd = jstr(&mut env, &password).unwrap_or_default();
+        let r = security::unlock(bytes, &pwd);
+        finish(&mut env, &out_path, r)
+    })
+}
+
+/// Redacts one rectangle per entry of `pages` (`rects` = x0, y0, x1, y1 each, in displayed-page points: origin top-left of the page as shown, see `security::display_rect_to_user`).
+/// Returns the report line, or null with an exception pending.
+#[no_mangle]
+pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nativeRedact(
+    mut env: JNIEnv,
+    _class: JClass,
+    path: JString,
+    password: JString,
+    pages: JIntArray,
+    rects: JFloatArray,
+    out_path: JString,
+) -> jstring {
+    guarded!(env, std::ptr::null_mut(), {
+        let Ok(pages) = page_list(&mut env, &pages) else { return std::ptr::null_mut() };
+        let Some(pages) = pages else {
+            throw(&mut env, "Marca al menos una zona para censurar");
+            return std::ptr::null_mut();
+        };
+        if rects.is_null() {
+            throw(&mut env, "Las zonas a censurar no son válidas");
+            return std::ptr::null_mut();
+        }
+        let n = env.get_array_length(&rects).unwrap_or(-1);
+        let mut buf = vec![0f32; n.max(0) as usize];
+        if n < 0 || env.get_float_array_region(&rects, 0, &mut buf).is_err() {
+            if !env.exception_check().unwrap_or(false) {
+                throw(&mut env, "No se pudo leer las zonas a censurar");
+            }
+            return std::ptr::null_mut();
+        }
+        let Some(bytes) = read_input(&mut env, &path) else { return std::ptr::null_mut() };
+        let pwd = jstr(&mut env, &password);
+        match security::redact(bytes, pwd.as_deref(), &pages, &buf) {
+            Ok((out, report)) => {
+                if !write_output(&mut env, &out_path, &out) {
+                    return std::ptr::null_mut();
+                }
+                match env.new_string(report) {
+                    Ok(s) => s.into_raw(),
+                    Err(_) => std::ptr::null_mut(),
+                }
+            }
+            Err(e) => {
+                throw(&mut env, &e);
+                std::ptr::null_mut()
+            }
+        }
+    })
+}
+
+/// Lines `Key\tValue` of the document information; null with an exception pending on error.
+#[no_mangle]
+pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nativeGetMetadata(
+    mut env: JNIEnv,
+    _class: JClass,
+    path: JString,
+    password: JString,
+) -> jstring {
+    guarded!(env, std::ptr::null_mut(), {
+        let Some(bytes) = read_input(&mut env, &path) else { return std::ptr::null_mut() };
+        let pwd = jstr(&mut env, &password);
+        match security::get_metadata(bytes, pwd.as_deref()) {
+            Ok(s) => match env.new_string(s) {
+                Ok(s) => s.into_raw(),
+                Err(_) => std::ptr::null_mut(),
+            },
+            Err(e) => {
+                throw(&mut env, &e);
+                std::ptr::null_mut()
+            }
+        }
+    })
+}
+
+/// Sets (empty value clears) the metadata `keys` → `values`, optionally removing all first. 0 = ok, -1 = error.
+#[no_mangle]
+pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nativeSetMetadata(
+    mut env: JNIEnv,
+    _class: JClass,
+    path: JString,
+    password: JString,
+    keys: JObjectArray,
+    values: JObjectArray,
+    remove_all: jboolean,
+    out_path: JString,
+) -> jint {
+    guarded!(env, -1, {
+        let (Ok(k), Ok(v)) = (string_array(&mut env, &keys), string_array(&mut env, &values)) else {
+            if !env.exception_check().unwrap_or(false) {
+                throw(&mut env, "Los metadatos no son válidos");
+            }
+            return -1;
+        };
+        if k.len() != v.len() {
+            throw(&mut env, "Los metadatos no son válidos");
+            return -1;
+        }
+        let Some(bytes) = read_input(&mut env, &path) else { return -1 };
+        let pwd = jstr(&mut env, &password);
+        let entries: Vec<(String, String)> = k.into_iter().zip(v).collect();
+        let r = security::set_metadata(bytes, pwd.as_deref(), &entries, remove_all != JNI_FALSE);
+        finish(&mut env, &out_path, r)
     })
 }
 
