@@ -47,3 +47,44 @@ class ErrorMessagesTest {
         assertEquals("No hay memoria suficiente para completar la operación", friendlyError(OutOfMemoryError("x")))
     }
 }
+
+class EditarErrorMessagesTest {
+    private val ownMessages = listOf(
+        "No se pudo abrir el PDF: xref roto",
+        "No hay páginas seleccionadas",
+        "La página 7 no existe: el PDF tiene 3",
+        "El carácter «ñ» no se puede dibujar en la marca de agua; usa letras latinas, números y signos habituales",
+        "No se pudo añadir la marca de agua: x",
+        "No se pudo numerar las páginas: x",
+        "No se pudo recortar: x",
+        "No se pudo aplanar: x",
+        "No se pudo cambiar el tamaño: x",
+        "El tamaño de página no es válido",
+        "La posición de la firma no es válida: colócala dentro de la página",
+        "No se pudo leer la imagen de la firma: dibújala de nuevo",
+        "No se pudo añadir la firma: x",
+        "Anotación 2 no válida: la página 9 no existe",
+        "No hay anotaciones que guardar: dibuja, escribe o añade una nota",
+        "No se pudo añadir la anotación 1: x",
+        "La página no existe",
+        "Escribe el texto de la marca de agua",
+        "Dibuja tu firma antes de firmar",
+        "Añade al menos una anotación",
+        "Indica el número inicial (por ejemplo 1)",
+        "Activa al menos una opción: anotaciones o campos de formulario",
+        "El PDF está protegido: introduce la contraseña"
+    )
+
+    @Test fun ownSpanishEditarMessagesPassThroughUnchanged() {
+        for (m in ownMessages) {
+            assertEquals(m, friendlyMessage(m))
+            assertEquals(m, friendlyError(RuntimeException(m)))
+        }
+    }
+
+    @Test fun englishJniErrorsFromEditarEntriesAreSpanish() {
+        assertEquals("Ruta de archivo no válida", friendlyMessage("Invalid input path"))
+        assertEquals("No se pudo guardar el PDF: comprueba el espacio libre", friendlyMessage("Failed saving file to disk: x"))
+        assertEquals("No se pudo leer el PDF", friendlyMessage("Cannot read PDF file: nope"))
+    }
+}

@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -225,7 +226,8 @@ private class AnnotateSession : PdfPageToolSession() {
 
     @Composable
     private fun TextDialog(pending: PendingTap) {
-        var text by remember(pending) { mutableStateOf("") }
+        // Survives the activity recreation of a theme change while the dialog is open.
+        var text by rememberSaveable(pending) { mutableStateOf("") }
         val isNote = pending.mode == AnnotMode.NOTE
         AlertDialog(
             onDismissRequest = { tap = null },

@@ -38,6 +38,7 @@ import com.pdfcraft.mobile.nativebridge.PdfPageSize
 import com.pdfcraft.mobile.ui.PageThumbnailCard
 import com.pdfcraft.mobile.util.OutputEntry
 import com.pdfcraft.mobile.util.friendlyMessage
+import com.pdfcraft.mobile.util.reportError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -190,7 +191,7 @@ internal abstract class PdfPageToolSession : ToolSession {
                         cached = null; cachedKey = null
                         ToolRunContext(context) {}.copyToCache(file).also { cached = it; cachedKey = key }
                     } catch (e: Exception) {
-                        return@withContext OpenResult.Failed(friendlyMessage(e.message))
+                        return@withContext OpenResult.Failed(reportError("PdfTool", e))
                     }
                 }
                 val r = tryOpenPdf(local.absolutePath, password)

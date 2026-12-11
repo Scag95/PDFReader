@@ -17,14 +17,14 @@ private val RULES: List<Pair<(String) -> Boolean, String>> = listOf(
     { m: String -> m.contains("Failed to organize") } to "No se pudieron reorganizar las páginas",
     { m: String -> m.contains("Failed rotating") } to "No se pudo girar una página",
     { m: String -> m.contains("Failed to set margin") } to "No se pudo aplicar el margen",
-    { m: String -> m.contains("Failed writing PDF bytes") || m.contains("Failed saving PDF") } to "No se pudo guardar el PDF: comprueba el espacio libre",
+    { m: String -> m.contains("Failed writing PDF bytes") || m.contains("Failed saving PDF") || m.contains("Failed saving file") || m.contains("Failed saving image") } to "No se pudo guardar el PDF: comprueba el espacio libre",
     { m: String -> m.contains("Render error") } to "No se pudo renderizar la página",
     { m: String -> m.contains("Invalid PDF handle") } to "El documento ya no está abierto; vuelve a abrirlo",
     { m: String -> m.contains("At least one page must be selected") } to "Selecciona al menos una página",
-    { m: String -> m.contains("Invalid path") || m.contains("Invalid output path") } to "Ruta de archivo no válida"
+    { m: String -> m.contains("Invalid path") || m.contains("Invalid input path") || m.contains("Invalid output path") } to "Ruta de archivo no válida"
 )
 
-private val SPANISH_HINT = Regex("[áéíóúñ¿¡]|^(No |Se |El |La |Selecciona|Elige|Introduce|Espera|Revisa|Usa|Ha |Error al|Error abriendo)")
+private val SPANISH_HINT = Regex("[áéíóúñ¿¡]|^(No |Se |El |La |Selecciona|Elige|Introduce|Espera|Revisa|Usa|Escribe|Dibuja|Indica|Activa|Añade|Anotación|Ha |Error al|Error abriendo)")
 
 /** Spanish text for an engine/English [message]; Spanish messages pass through; unknown English -> generic. */
 fun friendlyMessage(message: String?): String {
