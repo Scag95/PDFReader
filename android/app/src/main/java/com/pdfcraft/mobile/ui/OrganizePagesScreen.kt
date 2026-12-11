@@ -60,6 +60,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.pdfcraft.mobile.R
 import com.pdfcraft.mobile.model.OpenPdfDocument
 import com.pdfcraft.mobile.model.PageOrganizeItem
 import com.pdfcraft.mobile.nativebridge.PdfCraftBridge
@@ -98,18 +101,18 @@ fun OrganizePagesScreen(
             TopAppBar(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 title = {
                     Column {
                         Text(
-                            text = if (hasSelection) "${selectedIds.size} seleccionada(s)" else "Organizar páginas",
+                            text = if (hasSelection) stringResource(R.string.org_selected, selectedIds.size) else stringResource(R.string.edit_organize_pages),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            text = "${items.size} páginas en total",
+                            text = pluralStringResource(R.plurals.org_total, items.size, items.size),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -123,7 +126,7 @@ fun OrganizePagesScreen(
                             items.map { it.id }.toSet()
                         }
                     }) {
-                        Icon(Icons.Default.SelectAll, contentDescription = "Seleccionar todo")
+                        Icon(Icons.Default.SelectAll, contentDescription = stringResource(R.string.org_select_all_cd))
                     }
                     TextButton(
                         onClick = { onSaveReorganized(items) },
@@ -131,7 +134,7 @@ fun OrganizePagesScreen(
                     ) {
                         Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.size(4.dp))
-                        Text("Guardar")
+                        Text(stringResource(R.string.action_save))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -151,7 +154,7 @@ fun OrganizePagesScreen(
                 ) {
                     OrganizeActionItem(
                         icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                        label = "Antes",
+                        label = stringResource(R.string.org_before),
                         enabled = singleSelectedIndex > 0,
                         onClick = {
                             if (singleSelectedIndex > 0) {
@@ -164,7 +167,7 @@ fun OrganizePagesScreen(
                     )
                     OrganizeActionItem(
                         icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        label = "Después",
+                        label = stringResource(R.string.org_after),
                         enabled = singleSelectedIndex in 0 until (items.size - 1),
                         onClick = {
                             if (singleSelectedIndex in 0 until (items.size - 1)) {
@@ -177,7 +180,7 @@ fun OrganizePagesScreen(
                     )
                     OrganizeActionItem(
                         icon = Icons.AutoMirrored.Filled.RotateRight,
-                        label = "Rotar",
+                        label = stringResource(R.string.org_rotate),
                         enabled = hasSelection,
                         onClick = {
                             items = items.map { item ->
@@ -189,7 +192,7 @@ fun OrganizePagesScreen(
                     )
                     OrganizeActionItem(
                         icon = Icons.Default.ContentCut,
-                        label = "Extraer",
+                        label = stringResource(R.string.org_extract),
                         enabled = hasSelection,
                         onClick = {
                             val selected = items.filter { it.id in selectedIds }
@@ -200,7 +203,7 @@ fun OrganizePagesScreen(
                     )
                     OrganizeActionItem(
                         icon = Icons.Default.Delete,
-                        label = "Eliminar",
+                        label = stringResource(R.string.action_delete),
                         enabled = hasSelection && selectedIds.size < items.size,
                         onClick = {
                             items = items.filterNot { it.id in selectedIds }
@@ -309,7 +312,7 @@ internal fun PageThumbnailCard(
                 if (bmp != null) {
                     Image(
                         bitmap = bmp.asImageBitmap(),
-                        contentDescription = "Miniatura página $displayNumber",
+                        contentDescription = stringResource(R.string.org_thumb_cd, displayNumber),
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
                             .fillMaxSize()
@@ -330,7 +333,7 @@ internal fun PageThumbnailCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Check,
-                            contentDescription = "Seleccionada",
+                            contentDescription = stringResource(R.string.org_selected_cd),
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(16.dp)
                         )

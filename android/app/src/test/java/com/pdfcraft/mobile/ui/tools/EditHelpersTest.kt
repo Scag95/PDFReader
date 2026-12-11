@@ -1,12 +1,17 @@
 package com.pdfcraft.mobile.ui.tools
 
+import com.pdfcraft.mobile.R
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
+import com.pdfcraft.mobile.util.TestStrings
 import org.junit.Test
 
 class EditHelpersTest {
+    @Before fun spanish() = TestStrings.installEs()
+
     @Test fun mmToPoints() {
         assertEquals(72f, mmToPt(25.4f), 0.001f)
         assertEquals(28.346f, mmToPt(10f), 0.001f)
@@ -43,8 +48,9 @@ class EditHelpersTest {
     }
 
     @Test fun pageNumberTemplatesUseEngineTokens() {
-        assertEquals("<<1>>", NumberFormat.SIMPLE.template)
-        assertEquals("Página <<1>> de <<n>>", NumberFormat.PAGINA_DE.template)
+        assertEquals("<<1>>", NumberFormat.SIMPLE.template())
+        assertEquals("Página <<1>> de <<n>>", NumberFormat.PAGINA_DE.template(TestStrings.es))
+        assertEquals("Page <<1>> of <<n>>", NumberFormat.PAGINA_DE.template(TestStrings.en))
         assertEquals(0, NumberPosition.ABAJO_CENTRO.native)
         assertEquals(5, NumberPosition.ARRIBA_IZQUIERDA.native)
     }
@@ -61,7 +67,8 @@ class EditHelpersTest {
         assertTrue(flattenNote(0).startsWith("No había"))
         assertEquals("1 elemento aplanado", flattenNote(1))
         assertEquals("3 elementos aplanados", flattenNote(3))
-        assertEquals("1 página numeradas", pagesNote(1, "numeradas"))
-        assertEquals("2 páginas recortadas", pagesNote(2, "recortadas"))
+        assertEquals("1 página numerada", pagesNote(1, R.plurals.note_numbered))
+        assertEquals("2 páginas recortadas", pagesNote(2, R.plurals.note_cropped))
+        assertEquals("3 páginas en Carta", pagesNote(3, R.plurals.note_resized, "Carta"))
     }
 }

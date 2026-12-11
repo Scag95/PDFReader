@@ -1,6 +1,9 @@
 package com.pdfcraft.mobile.ui.tools
 
+import com.pdfcraft.mobile.R
 import com.pdfcraft.mobile.nativebridge.PdfRect
+import com.pdfcraft.mobile.util.AppText
+import com.pdfcraft.mobile.util.Strings
 
 /*
  * Pure helpers of the Seguridad tools (Proteger, Desbloquear, Censurar, Metadatos): coordinate
@@ -57,15 +60,11 @@ fun parseRedactReport(raw: String?): RedactReport? {
     return RedactReport(v("glyphs"), v("images_removed"), v("images_cleared"), v("paths_removed"), v("paths_clipped"), v("marks"))
 }
 
-private fun plural(n: Int, one: String, many: String) = if (n == 1) "1 $one" else "$n $many"
-
-fun describeRedactReport(r: RedactReport): String = listOf(
-    plural(r.marks, "marca", "marcas"),
-    "Texto: " + plural(r.glyphs, "carácter eliminado", "caracteres eliminados"),
-    "Imágenes: " + plural(r.imagesRemoved, "eliminada", "eliminadas") + ", " +
-        plural(r.imagesCleared, "borrada en parte", "borradas en parte"),
-    "Trazos: " + plural(r.pathsRemoved, "eliminado", "eliminados") + ", " +
-        plural(r.pathsClipped, "recortado", "recortados")
+fun describeRedactReport(r: RedactReport, s: Strings = AppText): String = listOf(
+    s.plural(R.plurals.rr_marks, r.marks, r.marks),
+    s.get(R.string.rr_text, s.plural(R.plurals.rr_glyphs, r.glyphs, r.glyphs)),
+    s.get(R.string.rr_images, s.plural(R.plurals.rr_images_removed, r.imagesRemoved, r.imagesRemoved), s.plural(R.plurals.rr_images_cleared, r.imagesCleared, r.imagesCleared)),
+    s.get(R.string.rr_paths, s.plural(R.plurals.rr_paths_removed, r.pathsRemoved, r.pathsRemoved), s.plural(R.plurals.rr_paths_clipped, r.pathsClipped, r.pathsClipped))
 ).joinToString(" · ")
 
 // ---------- Proteger: passwords and permissions ----------
@@ -74,13 +73,12 @@ fun describeRedactReport(r: RedactReport): String = listOf(
 data class Permissions(val print: Boolean = true, val copy: Boolean = true, val modify: Boolean = true) {
     val restricts: Boolean get() = !(print && copy && modify)
 
-    /** Spanish verbs of the blocked actions, in toggle order. */
-    val blocked: List<String>
-        get() = buildList {
-            if (!print) add("imprimir")
-            if (!copy) add("copiar")
-            if (!modify) add("modificar")
-        }
+    /** Verbs of the blocked actions (shown language), in toggle order. */
+    fun blocked(strings: Strings = AppText): List<String> = buildList {
+        if (!print) add(strings.get(R.string.perm_blocked_print))
+        if (!copy) add(strings.get(R.string.perm_blocked_copy))
+        if (!modify) add(strings.get(R.string.perm_blocked_modify))
+    }
 }
 
 /** Owner password sent to the engine: the user password when none is given. */
@@ -95,10 +93,10 @@ fun ownerPasswordToSend(user: String, owner: String, permissions: Permissions): 
     if (permissions.restricts) effectiveOwner(user, owner) else ""
 
 /** Why "Metadatos" cannot run yet: the real load error if loading failed, else the wait message; null once loaded. */
-fun metadataLoadBlock(loaded: Boolean, loadError: String?): String? = when {
+fun metadataLoadBlock(loaded: Boolean, loadError: String?, strings: Strings = AppText): String? = when {
     loaded -> null
     loadError != null -> loadError
-    else -> "Espera a que se lean los metadatos"
+    else -> strings.get(R.string.err_metadata_wait)
 }
 
 enum class OwnerAdvice { NONE, SAME_AS_USER }
@@ -107,10 +105,10 @@ enum class OwnerAdvice { NONE, SAME_AS_USER }
 fun ownerAdvice(user: String, owner: String, permissions: Permissions): OwnerAdvice =
     if (permissions.restricts && effectiveOwner(user, owner) == user) OwnerAdvice.SAME_AS_USER else OwnerAdvice.NONE
 
-/** Spanish error blocking "Proteger", or null when the input is valid. */
-fun validateProtect(user: String, confirm: String, owner: String, permissions: Permissions): String? = when {
-    user.isEmpty() -> "Escribe una contraseña"
-    user != confirm -> "Las contraseñas no coinciden"
+/** Error blocking "Proteger", or null when the input is valid. */
+fun validateProtect(user: String, confirm: String, owner: String, permissions: Permissions, strings: Strings = AppText): String? = when {
+    user.isEmpty() -> strings.get(R.string.err_password_empty)
+    user != confirm -> strings.get(R.string.err_password_mismatch)
     else -> null
 }
 

@@ -1,5 +1,9 @@
 package com.pdfcraft.mobile.ui.tools
 
+import androidx.annotation.StringRes
+import com.pdfcraft.mobile.R
+import com.pdfcraft.mobile.util.AppText
+import com.pdfcraft.mobile.util.Strings
 import java.util.Locale
 
 /*
@@ -10,10 +14,10 @@ import java.util.Locale
 
 const val TEXT_BOX_WIDTH = 0.4f
 
-enum class AnnotColor(val label: String, val argb: Int, val hex: String) {
-    NEGRO("Negro", 0xFF000000.toInt(), "000000"),
-    AZUL("Azul", 0xFF1A3FA0.toInt(), "1a3fa0"),
-    ROJO("Rojo", 0xFFD32F2F.toInt(), "d32f2f")
+enum class AnnotColor(@StringRes val labelRes: Int, val argb: Int, val hex: String) {
+    NEGRO(R.string.color_black, 0xFF000000.toInt(), "000000"),
+    AZUL(R.string.color_blue, 0xFF1A3FA0.toInt(), "1a3fa0"),
+    ROJO(R.string.color_red, 0xFFD32F2F.toInt(), "d32f2f")
 }
 
 sealed interface AnnotItem {
@@ -56,10 +60,10 @@ private fun snippet(s: String): String {
     return if (one.length > 16) one.take(16).trimEnd() + "…" else one
 }
 
-fun describeAnnot(item: AnnotItem): String = when (item) {
-    is AnnotItem.Ink -> "Dibujo · página ${item.page + 1}"
-    is AnnotItem.Text -> "Texto «${snippet(item.text)}» · página ${item.page + 1}"
-    is AnnotItem.Note -> "Nota «${snippet(item.text)}» · página ${item.page + 1}"
+fun describeAnnot(item: AnnotItem, strings: Strings = AppText): String = when (item) {
+    is AnnotItem.Ink -> strings.get(R.string.annot_desc_ink, item.page + 1)
+    is AnnotItem.Text -> strings.get(R.string.annot_desc_text, snippet(item.text), item.page + 1)
+    is AnnotItem.Note -> strings.get(R.string.annot_desc_note, snippet(item.text), item.page + 1)
 }
 
 /** Points of a finished freehand stroke to commit as one annotation; null (discard) when cancelled or empty. */

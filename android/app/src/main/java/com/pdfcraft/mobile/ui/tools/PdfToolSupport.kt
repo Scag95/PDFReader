@@ -30,15 +30,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.pdfcraft.mobile.model.PageOrganizeItem
 import com.pdfcraft.mobile.nativebridge.PdfCraftBridge
 import com.pdfcraft.mobile.nativebridge.PdfPageSize
 import com.pdfcraft.mobile.ui.PageThumbnailCard
+import com.pdfcraft.mobile.R
+import com.pdfcraft.mobile.util.AppText
 import com.pdfcraft.mobile.util.OutputEntry
 import com.pdfcraft.mobile.util.friendlyMessage
 import com.pdfcraft.mobile.util.reportError
+import com.pdfcraft.mobile.util.userError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -58,7 +62,7 @@ internal fun tryOpenPdf(path: String, password: String?): OpenResult = try {
         OpenResult.NeedsPassword(wrongPassword = !password.isNullOrEmpty())
     } else {
         android.util.Log.w("PdfTool", "open failed: $msg", e)
-        OpenResult.Failed(friendlyMessage(msg).let { if (it.startsWith("No se pudo abrir")) it else "No se pudo abrir el PDF: $it" })
+        OpenResult.Failed(friendlyMessage(msg).let { if (it.startsWith(AppText.get(R.string.err_open_simple))) it else AppText.get(R.string.err_open_prefixed, it) })
     }
 }
 
@@ -67,18 +71,18 @@ internal fun tryOpenPdf(path: String, password: String?): OpenResult = try {
 internal fun PasswordPrompt(label: String, wrong: Boolean, onSubmit: (String) -> Unit) {
     var pwd by remember { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("PDF protegido", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.pdf_protected), style = MaterialTheme.typography.titleSmall)
         OutlinedTextField(
             value = pwd,
             onValueChange = { pwd = it },
             label = { Text(label) },
             singleLine = true,
             isError = wrong,
-            supportingText = if (wrong) ({ Text("Contraseña incorrecta") }) else null,
+            supportingText = if (wrong) ({ Text(stringResource(R.string.password_wrong)) }) else null,
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth()
         )
-        OutlinedButton(onClick = { onSubmit(pwd) }, enabled = pwd.isNotEmpty()) { Text("Abrir") }
+        OutlinedButton(onClick = { onSubmit(pwd) }, enabled = pwd.isNotEmpty()) { Text(stringResource(R.string.action_open)) }
     }
 }
 
@@ -127,9 +131,9 @@ internal fun PageGrid(
 @Composable
 internal fun SelectAllRow(total: Int, selectedCount: Int, onAll: () -> Unit, onNone: () -> Unit) {
     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        Text("$selectedCount de $total seleccionadas", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = 8.dp))
-        TextButton(onClick = onAll) { Text("Todas") }
-        TextButton(onClick = onNone) { Text("Ninguna") }
+        Text(stringResource(R.string.select_count, selectedCount, total), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = 8.dp))
+        TextButton(onClick = onAll) { Text(stringResource(R.string.select_all)) }
+        TextButton(onClick = onNone) { Text(stringResource(R.string.select_none)) }
     }
 }
 
@@ -228,7 +232,7 @@ internal abstract class PdfPageToolSession : ToolSession {
         DisposableEffect(Unit) { onDispose { closeHandle() } }
 
         when {
-            needsPassword -> PasswordPrompt("Contraseña para ${file.name}", passwordWrong) { password = it }
+            needsPassword -> PasswordPrompt(stringResource(R.string.password_for, file.name), passwordWrong) { password = it }
             loadError != null -> Text(loadError!!, color = MaterialTheme.colorScheme.error)
             handle == 0L -> CircularProgressIndicator()
             else -> PageOptions(handle, sizes, pageCount)
@@ -236,7 +240,7 @@ internal abstract class PdfPageToolSession : ToolSession {
     }
 
     final override fun validate(inputs: List<PickedFile>): String? {
-        if (docKey == null || pageCount == 0) return "Espera a que el PDF termine de abrirse"
+        if (docKey == null || pageCount == 0) return AppText.get(R.string.err_wait_open)
         return validatePages()
     }
 
@@ -251,8 +255,8 @@ internal abstract class PdfPageToolSession : ToolSession {
         val opened = tryOpenPdf(local.absolutePath, password)
         val h = when (opened) {
             is OpenResult.Ok -> opened.handle
-            is OpenResult.NeedsPassword -> error("El PDF está protegido: introduce la contraseña")
-            is OpenResult.Failed -> error(opened.message)
+            is OpenResult.NeedsPassword -> userError(AppText.get(R.string.err_pdf_locked))
+            is OpenResult.Failed -> userError(opened.message)
         }
         try {
             return process(ctx, h, PdfCraftBridge.pageCount(h), file.name)

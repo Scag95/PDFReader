@@ -3,6 +3,8 @@ package com.pdfcraft.mobile.ui
 import android.graphics.Bitmap
 import android.util.LruCache
 import android.widget.Toast
+import com.pdfcraft.mobile.R
+import com.pdfcraft.mobile.util.AppText
 import com.pdfcraft.mobile.util.OutputStore
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -117,6 +119,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -304,7 +307,7 @@ fun PdfViewerScreen(
             if (found.isNotEmpty()) {
                 goToPage(found[0])
             } else {
-                Toast.makeText(context, "Sin coincidencias para \"$q\"", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, AppText.get(R.string.reader_no_matches, q), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -316,7 +319,7 @@ fun PdfViewerScreen(
             val txt = withContext(Dispatchers.IO) {
                 PdfCraftBridge.pageText(document.handle, pageIndex)
             }
-            textSheetContent = txt.ifBlank { "Esta página no contiene texto seleccionable (puede ser una imagen escaneada)." }
+            textSheetContent = txt.ifBlank { AppText.get(R.string.reader_no_selectable_page) }
         }
     }
 
@@ -386,7 +389,7 @@ fun PdfViewerScreen(
                             if (sel != null) {
                                 selectedSpan = sel
                             } else {
-                                Toast.makeText(context, "Sin texto seleccionable en este punto", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, AppText.get(R.string.reader_no_text_here), Toast.LENGTH_SHORT).show()
                             }
                         }
                     },
@@ -480,12 +483,12 @@ fun PdfViewerScreen(
                                 searchQuery = ""
                                 searchMatches = emptyList()
                             }) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Cerrar búsqueda")
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.reader_close_search))
                             }
                             OutlinedTextField(
                                 value = searchQuery,
                                 onValueChange = { searchQuery = it },
-                                placeholder = { Text("Buscar texto en el PDF…") },
+                                placeholder = { Text(stringResource(R.string.reader_search_placeholder)) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                                 keyboardActions = KeyboardActions(onSearch = { runSearch() }),
@@ -508,17 +511,17 @@ fun PdfViewerScreen(
                                     searchMatchPos = (searchMatchPos - 1 + searchMatches.size) % searchMatches.size
                                     scope.launch { goToPage(searchMatches[searchMatchPos]) }
                                 }) {
-                                    Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Anterior")
+                                    Icon(Icons.Default.KeyboardArrowUp, contentDescription = stringResource(R.string.action_previous))
                                 }
                                 IconButton(onClick = {
                                     searchMatchPos = (searchMatchPos + 1) % searchMatches.size
                                     scope.launch { goToPage(searchMatches[searchMatchPos]) }
                                 }) {
-                                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Siguiente")
+                                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = stringResource(R.string.action_next))
                                 }
                             } else {
                                 IconButton(onClick = { runSearch() }) {
-                                    Icon(Icons.Default.Search, contentDescription = "Buscar")
+                                    Icon(Icons.Default.Search, contentDescription = stringResource(R.string.action_search))
                                 }
                             }
                         }
@@ -531,11 +534,11 @@ fun PdfViewerScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             IconButton(onClick = onBack) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 IconButton(onClick = { searchOpen = true }) {
-                                    Icon(Icons.Default.Search, contentDescription = "Buscar")
+                                    Icon(Icons.Default.Search, contentDescription = stringResource(R.string.action_search))
                                 }
                                 val marked = hasBookmark(bookmarks, currentIndex)
                                 IconButton(
@@ -544,18 +547,18 @@ fun PdfViewerScreen(
                                 ) {
                                     Icon(
                                         if (marked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                                        contentDescription = if (marked) "Quitar marcador" else "Añadir marcador"
+                                        contentDescription = stringResource(if (marked) R.string.reader_remove_bookmark else R.string.reader_add_bookmark)
                                     )
                                 }
                                 IconButton(onClick = onSaveCopy) {
-                                    Icon(Icons.Default.Save, contentDescription = "Guardar")
+                                    Icon(Icons.Default.Save, contentDescription = stringResource(R.string.action_save))
                                 }
                                 IconButton(onClick = onShare) {
-                                    Icon(Icons.Default.Share, contentDescription = "Compartir")
+                                    Icon(Icons.Default.Share, contentDescription = stringResource(R.string.action_share))
                                 }
                                 Box {
                                     IconButton(onClick = { menuOpen = true }) {
-                                        Icon(Icons.Default.MoreVert, contentDescription = "Más opciones")
+                                        Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.more_options))
                                     }
                                 }
                             }
@@ -591,11 +594,11 @@ fun PdfViewerScreen(
                         TextButton(onClick = {
                             clipboard.setText(AnnotatedString(span.text))
                             selectedSpan = null
-                            Toast.makeText(context, "Texto copiado", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, AppText.get(R.string.reader_text_copied), Toast.LENGTH_SHORT).show()
                         }) {
                             Icon(Icons.Default.ContentCopy, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Copiar", color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.action_copy), color = Color.White, fontWeight = FontWeight.SemiBold)
                         }
                         TextButton(onClick = {
                             val pageIdx = span.pageIndex
@@ -604,10 +607,10 @@ fun PdfViewerScreen(
                         }) {
                             Icon(Icons.Default.Description, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Texto página", color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.reader_page_text), color = Color.White, fontWeight = FontWeight.SemiBold)
                         }
                         IconButton(onClick = { selectedSpan = null }, modifier = Modifier.size(32.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = "Cerrar", tint = Color.White, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_close), tint = Color.White, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
@@ -642,13 +645,13 @@ fun PdfViewerScreen(
                                 onClick = { scope.launch { goToPage(previousPage(currentIndex, pageCount)) } }
                             ) {
                                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null)
-                                Text("Anterior")
+                                Text(stringResource(R.string.action_previous))
                             }
                             TextButton(
                                 enabled = canGoNext(currentIndex, pageCount),
                                 onClick = { scope.launch { goToPage(nextPage(currentIndex, pageCount)) } }
                             ) {
-                                Text("Siguiente")
+                                Text(stringResource(R.string.action_next))
                                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
                             }
                         }
@@ -681,7 +684,7 @@ fun PdfViewerScreen(
                                     offsetY = 0f
                                 }
                             }) {
-                                Icon(Icons.Default.ZoomOut, contentDescription = "Alejar")
+                                Icon(Icons.Default.ZoomOut, contentDescription = stringResource(R.string.reader_zoom_out))
                             }
                             Text(
                                 text = "${(zoom * 100).toInt()}%",
@@ -698,7 +701,7 @@ fun PdfViewerScreen(
                             IconButton(onClick = {
                                 zoom = (zoom + 0.25f).coerceAtMost(4f)
                             }) {
-                                Icon(Icons.Default.ZoomIn, contentDescription = "Acercar")
+                                Icon(Icons.Default.ZoomIn, contentDescription = stringResource(R.string.reader_zoom_in))
                             }
                         }
 
@@ -719,7 +722,7 @@ fun PdfViewerScreen(
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 Text(
-                                    text = "Editar",
+                                    text = stringResource(R.string.cat_edit),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.primary
@@ -769,11 +772,11 @@ fun PdfViewerScreen(
                         val entry = withContext(Dispatchers.IO) {
                             OutputStore.save(context, document.file, document.displayName, "copia")
                         }
-                        "Guardado en ${OutputStore.DISPLAY_LOCATION}: ${entry.name}"
+                        AppText.get(R.string.reader_saved_copy, OutputStore.displayLocation(AppText), entry.name)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        "No se pudo guardar la copia"
+                        AppText.get(R.string.reader_save_copy_failed)
                     }
                     Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
                 }
@@ -803,7 +806,7 @@ fun PdfViewerScreen(
             val items = outline
             Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
                 Text(
-                    "Índice",
+                    stringResource(R.string.menu_outline),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
@@ -812,8 +815,8 @@ fun PdfViewerScreen(
                     items == null -> Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
                     }
-                    outlineFailed -> SheetMessage("No se pudo leer el índice de este PDF")
-                    items.isEmpty() -> SheetMessage("Este PDF no tiene índice")
+                    outlineFailed -> SheetMessage(stringResource(R.string.reader_outline_failed))
+                    items.isEmpty() -> SheetMessage(stringResource(R.string.reader_outline_empty))
                     else -> LazyColumn {
                         listItems(items) { item ->
                             val page = item.page
@@ -849,14 +852,14 @@ fun PdfViewerScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Marcadores", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.reader_bookmarks_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     TextButton(
                         enabled = bookmarksLoaded && !hasBookmark(bookmarks, currentIndex),
                         onClick = { updateBookmarks(addBookmark(bookmarks, currentIndex)) }
-                    ) { Text("Añadir página $currentPage") }
+                    ) { Text(stringResource(R.string.reader_add_page, currentPage)) }
                 }
                 if (bookmarks.isEmpty()) {
-                    SheetMessage("Aún no hay marcadores")
+                    SheetMessage(stringResource(R.string.bookmarks_none))
                 } else {
                     LazyColumn {
                         listItems(bookmarks) { b ->
@@ -871,16 +874,16 @@ fun PdfViewerScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f).padding(vertical = 10.dp)) {
-                                    Text("Página ${b.page + 1}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                                    Text(stringResource(R.string.reader_page_n, b.page + 1), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                                     if (b.label.isNotBlank()) {
                                         Text(b.label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                                 IconButton(onClick = { editLabelPage = b.page }) {
-                                    Icon(Icons.Default.Edit, contentDescription = "Editar nota")
+                                    Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.reader_edit_note))
                                 }
                                 IconButton(onClick = { updateBookmarks(removeBookmark(bookmarks, b.page)) }) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Quitar marcador")
+                                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.reader_remove_bookmark))
                                 }
                             }
                         }
@@ -895,12 +898,12 @@ fun PdfViewerScreen(
         var text by remember(labelPage) { mutableStateOf(bookmarks.firstOrNull { it.page == labelPage }?.label.orEmpty()) }
         AlertDialog(
             onDismissRequest = { editLabelPage = null },
-            title = { Text("Nota del marcador · Página ${labelPage + 1}") },
+            title = { Text(stringResource(R.string.reader_bookmark_note_title, labelPage + 1)) },
             text = {
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it.replace('\n', ' ') },
-                    label = { Text("Nota (opcional)") },
+                    label = { Text(stringResource(R.string.reader_note_optional)) },
                     singleLine = true
                 )
             },
@@ -908,9 +911,9 @@ fun PdfViewerScreen(
                 TextButton(onClick = {
                     updateBookmarks(setBookmarkLabel(bookmarks, labelPage, text.trim()))
                     editLabelPage = null
-                }) { Text("Guardar") }
+                }) { Text(stringResource(R.string.action_save)) }
             },
-            dismissButton = { TextButton(onClick = { editLabelPage = null }) { Text("Cancelar") } }
+            dismissButton = { TextButton(onClick = { editLabelPage = null }) { Text(stringResource(R.string.action_cancel)) } }
         )
     }
 
@@ -921,7 +924,7 @@ fun PdfViewerScreen(
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    "Miniaturas",
+                    stringResource(R.string.menu_thumbnails),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
@@ -968,7 +971,7 @@ fun PdfViewerScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Texto · Página ${sheetPage + 1}",
+                        text = stringResource(R.string.reader_text_title, sheetPage + 1),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -976,11 +979,11 @@ fun PdfViewerScreen(
                     if (!content.isNullOrBlank()) {
                         TextButton(onClick = {
                             clipboard.setText(AnnotatedString(content))
-                            Toast.makeText(context, "Texto de la página copiado", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, AppText.get(R.string.reader_text_page_copied), Toast.LENGTH_SHORT).show()
                         }) {
                             Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Copiar todo")
+                            Text(stringResource(R.string.reader_copy_all))
                         }
                     }
                 }
@@ -1077,7 +1080,7 @@ private fun PdfPageCard(
         if (bmp != null) {
             Image(
                 bitmap = bmp.asImageBitmap(),
-                contentDescription = "Página ${pageIndex + 1}",
+                contentDescription = stringResource(R.string.reader_page_n, pageIndex + 1),
                 contentScale = ContentScale.FillBounds,
                 colorFilter = colorFilter,
                 modifier = Modifier.fillMaxSize()
@@ -1234,12 +1237,12 @@ private fun JumpToPageDialog(
     var input by remember { mutableStateOf(currentPage.toString()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Ir a página") },
+        title = { Text(stringResource(R.string.menu_goto)) },
         text = {
             OutlinedTextField(
                 value = input,
                 onValueChange = { input = it.filter(Char::isDigit) },
-                label = { Text("Número de página (1 - $pageCount)") },
+                label = { Text(stringResource(R.string.reader_goto_label, pageCount)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
             )
@@ -1251,11 +1254,11 @@ private fun JumpToPageDialog(
                     onJump(target)
                 }
             }) {
-                Text("Ir")
+                Text(stringResource(R.string.reader_go))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         }
     )
 }
@@ -1311,7 +1314,7 @@ private fun PageThumbnail(
             if (bmp != null) {
                 Image(
                     bitmap = bmp.asImageBitmap(),
-                    contentDescription = "Miniatura de la página ${pageIndex + 1}",
+                    contentDescription = stringResource(R.string.reader_thumbnail_cd, pageIndex + 1),
                     contentScale = ContentScale.FillBounds,
                     modifier = Modifier.fillMaxSize()
                 )

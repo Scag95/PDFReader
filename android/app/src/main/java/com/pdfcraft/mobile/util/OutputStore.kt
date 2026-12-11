@@ -31,8 +31,6 @@ data class OutputEntry(
  */
 object OutputStore {
     const val FOLDER = "PdfCraft"
-    /** Spanish label kept for screens not yet moved to [displayLocation]. */
-    const val DISPLAY_LOCATION = "Descargas/PdfCraft"
     /** Name of the save folder as shown to the user (translated; the physical folder is always Download/[FOLDER]). */
     fun displayLocation(strings: Strings = AppText): String = strings.get(R.string.save_location)
 

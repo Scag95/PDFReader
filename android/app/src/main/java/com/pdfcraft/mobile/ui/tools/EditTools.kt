@@ -14,22 +14,27 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.pdfcraft.mobile.R
 import com.pdfcraft.mobile.nativebridge.PdfCraftBridge
 import com.pdfcraft.mobile.nativebridge.PdfPageSize
+import com.pdfcraft.mobile.util.AppText
 import com.pdfcraft.mobile.util.OutputEntry
+import com.pdfcraft.mobile.util.userError
 
-/** "Todas / Rango" selector shared by the Editar tools that act on chosen pages. */
+/** "All / Range" selector shared by the Editar tools that act on chosen pages. */
 @Composable
 private fun PageRangeOption(allPages: Boolean, rangeText: String, pageCount: Int, onAll: (Boolean) -> Unit, onText: (String) -> Unit) {
-    Text("Páginas", style = MaterialTheme.typography.titleSmall)
-    ChoiceChips(listOf(true to "Todas", false to "Rango"), allPages, onAll)
+    Text(stringResource(R.string.prop_pages), style = MaterialTheme.typography.titleSmall)
+    ChoiceChips(listOf(true to stringResource(R.string.select_all), false to stringResource(R.string.opt_range)), allPages, onAll)
     if (!allPages) {
         OutlinedTextField(
             value = rangeText,
             onValueChange = onText,
-            label = { Text("Páginas (ej. 1-3, 5, 8-10)") },
-            supportingText = { Text("El PDF tiene $pageCount páginas") },
+            label = { Text(stringResource(R.string.opt_pages_example)) },
+            supportingText = { Text(pluralStringResource(R.plurals.pdf_has_pages, pageCount, pageCount)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -45,12 +50,12 @@ private fun Hint(text: String) =
 object WatermarkRunner : ToolRunner {
     override val toolId = "watermark"
     override val input = ToolInput.SINGLE_PDF
-    override val runLabel = "Añadir marca de agua"
+    override val runLabelRes = R.string.run_watermark
     override fun createSession(): ToolSession = WatermarkSession()
 }
 
 private class WatermarkSession : PdfPageToolSession() {
-    private var text by mutableStateOf("CONFIDENCIAL")
+    private var text by mutableStateOf(AppText.get(R.string.watermark_default))
     private var opacity by mutableStateOf(30)
     private var rotation by mutableStateOf(45)
     private var fontSize by mutableStateOf(0)
@@ -64,34 +69,34 @@ private class WatermarkSession : PdfPageToolSession() {
     override fun PageOptions(handle: Long, sizes: List<PdfPageSize>, pageCount: Int) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(
-                value = text, onValueChange = { text = it }, label = { Text("Texto") },
+                value = text, onValueChange = { text = it }, label = { Text(stringResource(R.string.opt_text)) },
                 singleLine = true, modifier = Modifier.fillMaxWidth()
             )
-            Text("Opacidad", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.opt_opacity), style = MaterialTheme.typography.titleSmall)
             ChoiceChips(listOf(15 to "15 %", 30 to "30 %", 50 to "50 %", 70 to "70 %"), opacity) { opacity = it }
-            Text("Rotación", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.opt_rotation), style = MaterialTheme.typography.titleSmall)
             ChoiceChips(listOf(0 to "0°", 45 to "45°", 90 to "90°"), rotation) { rotation = it }
-            Text("Tamaño de letra", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.opt_font_size), style = MaterialTheme.typography.titleSmall)
             ScrollChips(listOf(0 to "Auto", 36 to "36", 60 to "60", 90 to "90"), fontSize) { fontSize = it }
-            Text("Color", style = MaterialTheme.typography.titleSmall)
-            ScrollChips(WatermarkColor.entries.map { it to it.label }, color) { color = it }
+            Text(stringResource(R.string.opt_color), style = MaterialTheme.typography.titleSmall)
+            ScrollChips(WatermarkColor.entries.map { it to stringResource(it.labelRes) }, color) { color = it }
             PageRangeOption(allPages, rangeText, pageCount, { allPages = it }, { rangeText = it })
         }
     }
 
     override fun validatePages(): String? =
-        if (text.isBlank()) "Escribe el texto de la marca de agua" else nativePages(allPages, rangeText, pageCount).second
+        if (text.isBlank()) AppText.get(R.string.err_watermark_text) else nativePages(allPages, rangeText, pageCount).second
 
     override fun process(ctx: ToolRunContext, handle: Long, pageCount: Int, baseName: String): List<OutputEntry> {
-        val src = inputFile ?: error("No se pudo leer el archivo")
-        val pages = nativePages(allPages, rangeText, pageCount).let { it.second?.let { m -> error(m) }; it.first }
+        val src = inputFile ?: userError(AppText.get(R.string.err_read_file))
+        val pages = nativePages(allPages, rangeText, pageCount).let { it.second?.let { m -> userError(m) }; it.first }
         val tmp = ctx.newTempFile("pdf")
         try {
             val n = PdfCraftBridge.watermark(
                 src.absolutePath, inputPassword, text, opacity / 100f, rotation.toFloat(), fontSize.toFloat(),
                 color.rgb, pages, tmp.absolutePath
             )
-            resultNote = pagesNote(n, "con marca de agua")
+            resultNote = pagesNote(n, R.plurals.note_watermarked)
             return listOf(ctx.saveOutput(tmp, baseName, "marca"))
         } finally {
             tmp.delete()
@@ -104,7 +109,7 @@ private class WatermarkSession : PdfPageToolSession() {
 object PageNumbersRunner : ToolRunner {
     override val toolId = "page_numbers"
     override val input = ToolInput.SINGLE_PDF
-    override val runLabel = "Numerar páginas"
+    override val runLabelRes = R.string.tool_page_numbers_name
     override fun createSession(): ToolSession = PageNumbersSession()
 }
 
@@ -121,34 +126,34 @@ private class PageNumbersSession : PdfPageToolSession() {
     @Composable
     override fun PageOptions(handle: Long, sizes: List<PdfPageSize>, pageCount: Int) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Formato", style = MaterialTheme.typography.titleSmall)
-            ScrollChips(NumberFormat.entries.map { it to it.label }, format) { format = it }
-            Text("Posición", style = MaterialTheme.typography.titleSmall)
-            ScrollChips(NumberPosition.entries.map { it to it.label }, position) { position = it }
+            Text(stringResource(R.string.opt_format_label), style = MaterialTheme.typography.titleSmall)
+            ScrollChips(NumberFormat.entries.map { it to stringResource(it.labelRes) }, format) { format = it }
+            Text(stringResource(R.string.opt_position), style = MaterialTheme.typography.titleSmall)
+            ScrollChips(NumberPosition.entries.map { it to stringResource(it.labelRes) }, position) { position = it }
             OutlinedTextField(
                 value = start, onValueChange = { start = it.filter(Char::isDigit).take(6) },
-                label = { Text("Empezar a numerar en") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+                label = { Text(stringResource(R.string.opt_start_at)) }, singleLine = true, modifier = Modifier.fillMaxWidth()
             )
-            Text("Tamaño de letra", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.opt_font_size), style = MaterialTheme.typography.titleSmall)
             ChoiceChips(listOf(8 to "8", 10 to "10", 12 to "12", 14 to "14"), fontSize) { fontSize = it }
             PageRangeOption(allPages, rangeText, pageCount, { allPages = it }, { rangeText = it })
-            if (!allPages) Hint("La primera página del rango lleva el número inicial.")
+            if (!allPages) Hint(stringResource(R.string.hint_range_first))
         }
     }
 
     override fun validatePages(): String? =
-        if (start.toIntOrNull() == null) "Indica el número inicial (por ejemplo 1)" else nativePages(allPages, rangeText, pageCount).second
+        if (start.toIntOrNull() == null) AppText.get(R.string.err_start_number) else nativePages(allPages, rangeText, pageCount).second
 
     override fun process(ctx: ToolRunContext, handle: Long, pageCount: Int, baseName: String): List<OutputEntry> {
-        val src = inputFile ?: error("No se pudo leer el archivo")
-        val pages = nativePages(allPages, rangeText, pageCount).let { it.second?.let { m -> error(m) }; it.first }
+        val src = inputFile ?: userError(AppText.get(R.string.err_read_file))
+        val pages = nativePages(allPages, rangeText, pageCount).let { it.second?.let { m -> userError(m) }; it.first }
         val tmp = ctx.newTempFile("pdf")
         try {
             val n = PdfCraftBridge.pageNumbers(
-                src.absolutePath, inputPassword, format.template, position.native, start.toIntOrNull() ?: 1,
+                src.absolutePath, inputPassword, format.template(AppText), position.native, start.toIntOrNull() ?: 1,
                 fontSize.toFloat(), pages, tmp.absolutePath
             )
-            resultNote = pagesNote(n, "numeradas")
+            resultNote = pagesNote(n, R.plurals.note_numbered)
             return listOf(ctx.saveOutput(tmp, baseName, "numerado"))
         } finally {
             tmp.delete()
@@ -161,7 +166,7 @@ private class PageNumbersSession : PdfPageToolSession() {
 object CropRunner : ToolRunner {
     override val toolId = "crop"
     override val input = ToolInput.SINGLE_PDF
-    override val runLabel = "Recortar"
+    override val runLabelRes = R.string.tool_crop_name
     override fun createSession(): ToolSession = CropSession()
 }
 
@@ -187,21 +192,21 @@ private class CropSession : PdfPageToolSession() {
     @Composable
     override fun PageOptions(handle: Long, sizes: List<PdfPageSize>, pageCount: Int) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Márgenes a recortar (mm)", style = MaterialTheme.typography.titleSmall)
-            ChoiceChips(listOf(true to "Todos iguales", false to "Por lado"), uniform) { uniform = it }
+            Text(stringResource(R.string.opt_crop_margins), style = MaterialTheme.typography.titleSmall)
+            ChoiceChips(listOf(true to stringResource(R.string.opt_all_equal), false to stringResource(R.string.opt_per_side)), uniform) { uniform = it }
             if (uniform) {
-                MmField(all, "Margen (mm)", Modifier.fillMaxWidth()) { all = it }
+                MmField(all, stringResource(R.string.opt_margin_mm), Modifier.fillMaxWidth()) { all = it }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    MmField(left, "Izquierdo", Modifier.weight(1f)) { left = it }
-                    MmField(right, "Derecho", Modifier.weight(1f)) { right = it }
+                    MmField(left, stringResource(R.string.side_left), Modifier.weight(1f)) { left = it }
+                    MmField(right, stringResource(R.string.side_right), Modifier.weight(1f)) { right = it }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    MmField(top, "Superior", Modifier.weight(1f)) { top = it }
-                    MmField(bottom, "Inferior", Modifier.weight(1f)) { bottom = it }
+                    MmField(top, stringResource(R.string.side_top), Modifier.weight(1f)) { top = it }
+                    MmField(bottom, stringResource(R.string.side_bottom), Modifier.weight(1f)) { bottom = it }
                 }
             }
-            Hint("Los lados se miden tal como se ve la página. El contenido recortado queda oculto, no se borra.")
+            Hint(stringResource(R.string.hint_crop))
             PageRangeOption(allPages, rangeText, pageCount, { allPages = it }, { rangeText = it })
         }
     }
@@ -212,13 +217,13 @@ private class CropSession : PdfPageToolSession() {
         (margins() as? MarginsParse.Error)?.message ?: nativePages(allPages, rangeText, pageCount).second
 
     override fun process(ctx: ToolRunContext, handle: Long, pageCount: Int, baseName: String): List<OutputEntry> {
-        val src = inputFile ?: error("No se pudo leer el archivo")
-        val m = when (val r = margins()) { is MarginsParse.Ok -> r.leftBottomRightTop; is MarginsParse.Error -> error(r.message) }
-        val pages = nativePages(allPages, rangeText, pageCount).let { it.second?.let { msg -> error(msg) }; it.first }
+        val src = inputFile ?: userError(AppText.get(R.string.err_read_file))
+        val m = when (val r = margins()) { is MarginsParse.Ok -> r.leftBottomRightTop; is MarginsParse.Error -> userError(r.message) }
+        val pages = nativePages(allPages, rangeText, pageCount).let { it.second?.let { msg -> userError(msg) }; it.first }
         val tmp = ctx.newTempFile("pdf")
         try {
             val n = PdfCraftBridge.crop(src.absolutePath, inputPassword, m[0], m[1], m[2], m[3], pages, tmp.absolutePath)
-            resultNote = pagesNote(n, "recortadas")
+            resultNote = pagesNote(n, R.plurals.note_cropped)
             return listOf(ctx.saveOutput(tmp, baseName, "recortado"))
         } finally {
             tmp.delete()
@@ -231,7 +236,7 @@ private class CropSession : PdfPageToolSession() {
 object ResizeRunner : ToolRunner {
     override val toolId = "resize"
     override val input = ToolInput.SINGLE_PDF
-    override val runLabel = "Cambiar tamaño"
+    override val runLabelRes = R.string.tool_resize_name
     override fun createSession(): ToolSession = ResizeSession()
 }
 
@@ -244,25 +249,25 @@ private class ResizeSession : PdfPageToolSession() {
     @Composable
     override fun PageOptions(handle: Long, sizes: List<PdfPageSize>, pageCount: Int) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Tamaño de página", style = MaterialTheme.typography.titleSmall)
-            ScrollChips(ResizeTarget.entries.map { it to it.label }, target) { target = it }
-            Text("Orientación", style = MaterialTheme.typography.titleSmall)
-            ChoiceChips(OrientationOption.entries.map { it to it.label }, orientation) { orientation = it }
-            Hint("El contenido se escala sin deformarlo y se centra en la página nueva. \"Auto\" respeta la orientación de cada página.")
+            Text(stringResource(R.string.opt_page_size), style = MaterialTheme.typography.titleSmall)
+            ScrollChips(ResizeTarget.entries.map { it to stringResource(it.labelRes) }, target) { target = it }
+            Text(stringResource(R.string.opt_orientation), style = MaterialTheme.typography.titleSmall)
+            ChoiceChips(OrientationOption.entries.map { it to stringResource(it.labelRes) }, orientation) { orientation = it }
+            Hint(stringResource(R.string.hint_resize))
         }
     }
 
     override fun validatePages(): String? = null
 
     override fun process(ctx: ToolRunContext, handle: Long, pageCount: Int, baseName: String): List<OutputEntry> {
-        val src = inputFile ?: error("No se pudo leer el archivo")
+        val src = inputFile ?: userError(AppText.get(R.string.err_read_file))
         val tmp = ctx.newTempFile("pdf")
         try {
             val n = PdfCraftBridge.resize(
                 src.absolutePath, inputPassword, target.widthPt, target.heightPt, resizeOrientationCode(orientation), tmp.absolutePath
             )
-            resultNote = pagesNote(n, "en ${target.label}")
-            return listOf(ctx.saveOutput(tmp, baseName, target.label.lowercase()))
+            resultNote = pagesNote(n, R.plurals.note_resized, AppText.get(target.labelRes))
+            return listOf(ctx.saveOutput(tmp, baseName, target.suffix))
         } finally {
             tmp.delete()
         }
@@ -274,7 +279,7 @@ private class ResizeSession : PdfPageToolSession() {
 object FlattenRunner : ToolRunner {
     override val toolId = "flatten"
     override val input = ToolInput.SINGLE_PDF
-    override val runLabel = "Aplanar"
+    override val runLabelRes = R.string.tool_flatten_name
     override fun createSession(): ToolSession = FlattenSession()
 }
 
@@ -298,16 +303,16 @@ private class FlattenSession : PdfPageToolSession() {
     @Composable
     override fun PageOptions(handle: Long, sizes: List<PdfPageSize>, pageCount: Int) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Toggle("Anotaciones", "Comentarios, notas y marcas se vuelven parte de la página.", comments) { comments = it }
-            Toggle("Campos de formulario", "Los campos rellenados dejan de ser editables.", fields) { fields = it }
+            Toggle(stringResource(R.string.flat_annots), stringResource(R.string.flat_annots_hint), comments) { comments = it }
+            Toggle(stringResource(R.string.flat_fields), stringResource(R.string.flat_fields_hint), fields) { fields = it }
         }
     }
 
     override fun validatePages(): String? =
-        if (!comments && !fields) "Activa al menos una opción: anotaciones o campos de formulario" else null
+        if (!comments && !fields) AppText.get(R.string.err_flatten_option) else null
 
     override fun process(ctx: ToolRunContext, handle: Long, pageCount: Int, baseName: String): List<OutputEntry> {
-        val src = inputFile ?: error("No se pudo leer el archivo")
+        val src = inputFile ?: userError(AppText.get(R.string.err_read_file))
         val tmp = ctx.newTempFile("pdf")
         try {
             val n = PdfCraftBridge.flatten(src.absolutePath, inputPassword, comments, fields, tmp.absolutePath)

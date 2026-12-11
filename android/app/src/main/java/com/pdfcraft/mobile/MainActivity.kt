@@ -175,7 +175,9 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onRecentsChanged = { recents = PdfFileHelper.loadRecents(this@MainActivity) },
                                     themeMode = themeMode,
-                                    onThemeModeChange = { themeMode = it; ThemeStore.save(this@MainActivity, it) }
+                                    onThemeModeChange = { themeMode = it; ThemeStore.save(this@MainActivity, it) },
+                                    language = language,
+                                    onLanguageChange = { language = it; LanguageStore.set(this@MainActivity, it) }
                                 )
                             }
                         }

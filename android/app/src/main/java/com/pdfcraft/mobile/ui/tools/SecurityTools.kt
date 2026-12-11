@@ -36,12 +36,17 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.pdfcraft.mobile.R
 import com.pdfcraft.mobile.nativebridge.PdfCraftBridge
 import com.pdfcraft.mobile.nativebridge.PdfPageSize
+import com.pdfcraft.mobile.util.AppText
 import com.pdfcraft.mobile.util.OutputEntry
+import com.pdfcraft.mobile.util.userError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -66,7 +71,7 @@ private fun PasswordField(value: String, label: String, onChange: (String) -> Un
 object ProtectRunner : ToolRunner {
     override val toolId = "protect"
     override val input = ToolInput.SINGLE_PDF
-    override val runLabel = "Proteger con contraseña"
+    override val runLabelRes = R.string.run_protect
     override fun createSession(): ToolSession = ProtectSession()
 }
 
@@ -89,28 +94,25 @@ private class ProtectSession : PdfPageToolSession() {
     @Composable
     override fun PageOptions(handle: Long, sizes: List<PdfPageSize>, pageCount: Int) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Contraseña para abrir el PDF", style = MaterialTheme.typography.titleSmall)
-            PasswordField(user, "Contraseña", { user = it })
-            PasswordField(confirm, "Repite la contraseña", { confirm = it }, error = confirm.isNotEmpty() && confirm != user)
-            if (confirm.isNotEmpty() && confirm != user) Hint("Las contraseñas no coinciden", error = true)
-            Hint("Cifrado AES-256. Si la pierdes no hay forma de recuperar el documento.")
-            Text("Permisos", style = MaterialTheme.typography.titleSmall)
-            Toggle("Permitir imprimir", perms.print) { perms = perms.copy(print = it) }
-            Toggle("Permitir copiar texto", perms.copy) { perms = perms.copy(copy = it) }
-            Toggle("Permitir modificar", perms.modify) { perms = perms.copy(modify = it) }
+            Text(stringResource(R.string.protect_open_pw), style = MaterialTheme.typography.titleSmall)
+            PasswordField(user, stringResource(R.string.password), { user = it })
+            PasswordField(confirm, stringResource(R.string.password_repeat), { confirm = it }, error = confirm.isNotEmpty() && confirm != user)
+            if (confirm.isNotEmpty() && confirm != user) Hint(stringResource(R.string.err_password_mismatch), error = true)
+            Hint(stringResource(R.string.protect_aes_hint))
+            Text(stringResource(R.string.protect_permissions), style = MaterialTheme.typography.titleSmall)
+            Toggle(stringResource(R.string.perm_print), perms.print) { perms = perms.copy(print = it) }
+            Toggle(stringResource(R.string.perm_copy), perms.copy) { perms = perms.copy(copy = it) }
+            Toggle(stringResource(R.string.perm_modify), perms.modify) { perms = perms.copy(modify = it) }
             if (perms.restricts) {
-                Text("Contraseña de propietario (opcional)", style = MaterialTheme.typography.titleSmall)
-                PasswordField(owner, "Contraseña de propietario", { owner = it })
+                Text(stringResource(R.string.protect_owner_title), style = MaterialTheme.typography.titleSmall)
+                PasswordField(owner, stringResource(R.string.protect_owner), { owner = it })
                 if (ownerAdvice(user, owner, perms) == OwnerAdvice.SAME_AS_USER) {
-                    Hint(
-                        "Sin una contraseña de propietario distinta se usará la de apertura, y quien la conozca podrá " +
-                            "quitar estas restricciones. Pon otra para que sean efectivas."
-                    )
+                    Hint(stringResource(R.string.protect_owner_same))
                 } else {
-                    Hint("Con la contraseña de propietario se pueden cambiar los permisos.")
+                    Hint(stringResource(R.string.protect_owner_hint))
                 }
             } else {
-                Hint("Con todos los permisos activados, el PDF solo pide la contraseña para abrirse.")
+                Hint(stringResource(R.string.protect_all_allowed))
             }
         }
     }
@@ -118,15 +120,15 @@ private class ProtectSession : PdfPageToolSession() {
     override fun validatePages(): String? = validateProtect(user, confirm, owner, perms)
 
     override fun process(ctx: ToolRunContext, handle: Long, pageCount: Int, baseName: String): List<OutputEntry> {
-        val src = inputFile ?: error("No se pudo leer el archivo")
-        validateProtect(user, confirm, owner, perms)?.let { error(it) }
+        val src = inputFile ?: userError(AppText.get(R.string.err_read_file))
+        validateProtect(user, confirm, owner, perms)?.let { userError(it) }
         val tmp = ctx.newTempFile("pdf")
         try {
             PdfCraftBridge.protect(
                 src.absolutePath, inputPassword, user, ownerPasswordToSend(user, owner, perms),
                 perms.print, perms.copy, perms.modify, tmp.absolutePath
             )
-            resultNote = if (perms.restricts) "PDF protegido. Bloqueado: ${perms.blocked.joinToString(", ")}" else "PDF protegido con contraseña"
+            resultNote = if (perms.restricts) AppText.get(R.string.protect_result_restricted, perms.blocked(AppText).joinToString(", ")) else AppText.get(R.string.protect_result_plain)
             return listOf(ctx.saveOutput(tmp, baseName, "protegido"))
         } finally {
             tmp.delete()
@@ -139,7 +141,7 @@ private class ProtectSession : PdfPageToolSession() {
 object UnlockRunner : ToolRunner {
     override val toolId = "unlock"
     override val input = ToolInput.SINGLE_PDF
-    override val runLabel = "Quitar contraseña"
+    override val runLabelRes = R.string.run_unlock
     override fun createSession(): ToolSession = UnlockSession()
 }
 
@@ -153,20 +155,20 @@ private class UnlockSession : PdfPageToolSession() {
         // Pre-filled with the password the PDF was opened with (empty when it opens without one).
         val value = typed ?: inputPassword.orEmpty()
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            PasswordField(value, "Contraseña actual", { typed = it })
-            Hint("Déjalo vacío si el PDF se abre sin contraseña (solo tiene restricciones).")
-            Hint("Se creará una copia sin contraseña ni restricciones. El original no se modifica.")
+            PasswordField(value, stringResource(R.string.unlock_current), { typed = it })
+            Hint(stringResource(R.string.unlock_hint_empty))
+            Hint(stringResource(R.string.unlock_hint_copy))
         }
     }
 
     override fun validatePages(): String? = null
 
     override fun process(ctx: ToolRunContext, handle: Long, pageCount: Int, baseName: String): List<OutputEntry> {
-        val src = inputFile ?: error("No se pudo leer el archivo")
+        val src = inputFile ?: userError(AppText.get(R.string.err_read_file))
         val tmp = ctx.newTempFile("pdf")
         try {
             PdfCraftBridge.unlock(src.absolutePath, typed ?: inputPassword.orEmpty(), tmp.absolutePath)
-            resultNote = "Contraseña eliminada"
+            resultNote = AppText.get(R.string.unlock_done)
             return listOf(ctx.saveOutput(tmp, baseName, "desbloqueado"))
         } finally {
             tmp.delete()
@@ -179,7 +181,7 @@ private class UnlockSession : PdfPageToolSession() {
 object RedactRunner : ToolRunner {
     override val toolId = "redact"
     override val input = ToolInput.SINGLE_PDF
-    override val runLabel = "Censurar de forma permanente"
+    override val runLabelRes = R.string.run_redact
     override fun createSession(): ToolSession = RedactSession()
 }
 
@@ -196,17 +198,16 @@ private class RedactSession : PdfPageToolSession() {
     override fun PageOptions(handle: Long, sizes: List<PdfPageSize>, pageCount: Int) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                "Borrado real: el texto, las imágenes y los trazos bajo cada marca se eliminan del archivo de forma " +
-                    "permanente; no se pueden recuperar. Tu original no cambia: se crea una copia censurada.",
+                stringResource(R.string.redact_warning),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error
             )
-            Text("1. Elige la página", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.annot_step1), style = MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = { page = (page - 1).coerceAtLeast(0) }, enabled = page > 0) { Text("Anterior") }
-                Text("Página ${page + 1} de $pageCount", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                OutlinedButton(onClick = { page = (page + 1).coerceAtMost(pageCount - 1) }, enabled = page < pageCount - 1) { Text("Siguiente") }
+                OutlinedButton(onClick = { page = (page - 1).coerceAtLeast(0) }, enabled = page > 0) { Text(stringResource(R.string.action_previous)) }
+                Text(stringResource(R.string.page_x_of_y, page + 1, pageCount), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                OutlinedButton(onClick = { page = (page + 1).coerceAtMost(pageCount - 1) }, enabled = page < pageCount - 1) { Text(stringResource(R.string.action_next)) }
             }
-            Text("2. Arrastra para marcar lo que quieres borrar", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.redact_step2), style = MaterialTheme.typography.titleSmall)
             PagePreview(handle, sizes.getOrNull(page) ?: PdfPageSize(595f, 842f))
             MarkList(sizes)
         }
@@ -245,7 +246,7 @@ private class RedactSession : PdfPageToolSession() {
                 .onSizeChanged { box = it }.then(gestures)
         ) {
             Image(
-                bmp.asImageBitmap(), contentDescription = "Vista previa de la página", contentScale = ContentScale.FillBounds,
+                bmp.asImageBitmap(), contentDescription = stringResource(R.string.preview_cd), contentScale = ContentScale.FillBounds,
                 modifier = Modifier.fillMaxWidth().aspectRatio(ratio)
             )
             Canvas(Modifier.fillMaxWidth().aspectRatio(ratio)) {
@@ -269,32 +270,32 @@ private class RedactSession : PdfPageToolSession() {
 
     @Composable
     private fun MarkList(sizes: List<PdfPageSize>) {
-        Text("Marcas: ${marks.size}", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.redact_marks, marks.size), style = MaterialTheme.typography.titleSmall)
         if (marks.isEmpty()) {
-            Hint("Aún no has marcado nada.")
+            Hint(stringResource(R.string.redact_none_yet))
             return
         }
-        marks.forEachIndexed { i, m -> Text("${i + 1}. Página ${m.page + 1}", style = MaterialTheme.typography.bodyMedium) }
-        OutlinedButton(onClick = { marks.removeAt(marks.lastIndex) }) { Text("Deshacer") }
+        marks.forEachIndexed { i, m -> Text("${i + 1}. " + stringResource(R.string.reader_page_n, m.page + 1), style = MaterialTheme.typography.bodyMedium) }
+        OutlinedButton(onClick = { marks.removeAt(marks.lastIndex) }) { Text(stringResource(R.string.action_undo)) }
     }
 
-    override fun validatePages(): String? = if (marks.isEmpty()) "Marca al menos una zona para censurar" else null
+    override fun validatePages(): String? = if (marks.isEmpty()) AppText.get(R.string.err_redact_mark_one) else null
 
     override fun process(ctx: ToolRunContext, handle: Long, pageCount: Int, baseName: String): List<OutputEntry> {
-        val src = inputFile ?: error("No se pudo leer el archivo")
+        val src = inputFile ?: userError(AppText.get(R.string.err_read_file))
         val sizes = PdfCraftBridge.pageSizes(handle)
         val mapped = marks.toList().map { m ->
-            val s = sizes.getOrNull(m.page) ?: error("La página ${m.page + 1} no existe")
+            val s = sizes.getOrNull(m.page) ?: userError(AppText.get(R.string.err_page_n_missing, m.page + 1))
             // pageSizes() is the page as displayed (after /Rotate, CropBox, /UserUnit): the native side
             // maps these displayed points (top-left origin) to user space.
-            m.page to (previewRectToDisplay(m.rect, s.widthPt, s.heightPt) ?: error("Una marca es demasiado pequeña"))
+            m.page to (previewRectToDisplay(m.rect, s.widthPt, s.heightPt) ?: userError(AppText.get(R.string.err_mark_too_small)))
         }
         val (pages, rects) = encodeRedactMarks(mapped)
         val tmp = ctx.newTempFile("pdf")
         try {
             val raw = PdfCraftBridge.redact(src.absolutePath, inputPassword, pages, rects, tmp.absolutePath)
             val report = parseRedactReport(raw)
-            resultNote = report?.let { "Contenido eliminado: " + describeRedactReport(it) } ?: raw
+            resultNote = report?.let { AppText.get(R.string.rr_prefix, describeRedactReport(it, AppText)) } ?: raw
             return listOf(ctx.saveOutput(tmp, baseName, "censurado"))
         } finally {
             tmp.delete()
@@ -307,7 +308,7 @@ private class RedactSession : PdfPageToolSession() {
 object MetadataRunner : ToolRunner {
     override val toolId = "metadata"
     override val input = ToolInput.SINGLE_PDF
-    override val runLabel = "Guardar metadatos"
+    override val runLabelRes = R.string.run_metadata
     override fun createSession(): ToolSession = MetadataSession()
 }
 
@@ -351,7 +352,7 @@ private class MetadataSession : PdfPageToolSession() {
             }
             val file = src ?: cachedInput?.absolutePath
             if (file == null) {
-                loadError = "No se pudo leer el archivo"
+                loadError = AppText.get(R.string.err_read_file)
                 return@LaunchedEffect
             }
             try {
@@ -370,43 +371,43 @@ private class MetadataSession : PdfPageToolSession() {
             if (!loaded && loadError == null) CircularProgressIndicator()
             loadError?.let {
                 Text(it, color = MaterialTheme.colorScheme.error)
-                OutlinedButton(onClick = { loadError = null; attempt++ }) { Text("Reintentar") }
+                OutlinedButton(onClick = { loadError = null; attempt++ }) { Text(stringResource(R.string.meta_retry)) }
             }
             if (loaded) {
                 val enabled = !removeAll
-                OutlinedTextField(title, { title = it }, label = { Text("Título") }, enabled = enabled, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(author, { author = it }, label = { Text("Autor") }, enabled = enabled, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(subject, { subject = it }, label = { Text("Asunto") }, enabled = enabled, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(keywords, { keywords = it }, label = { Text("Palabras clave") }, enabled = enabled, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Text("Solo lectura", style = MaterialTheme.typography.titleSmall)
-                ReadOnly("Creador", original.creator)
-                ReadOnly("Productor", original.producer)
-                ReadOnly("Creado", formatPdfDate(original.creationDate))
-                ReadOnly("Modificado", formatPdfDate(original.modDate))
+                OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.prop_title)) }, enabled = enabled, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(author, { author = it }, label = { Text(stringResource(R.string.prop_author)) }, enabled = enabled, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(subject, { subject = it }, label = { Text(stringResource(R.string.meta_subject)) }, enabled = enabled, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(keywords, { keywords = it }, label = { Text(stringResource(R.string.meta_keywords)) }, enabled = enabled, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text(stringResource(R.string.meta_readonly), style = MaterialTheme.typography.titleSmall)
+                ReadOnly(stringResource(R.string.meta_creator), original.creator)
+                ReadOnly(stringResource(R.string.meta_producer), original.producer)
+                ReadOnly(stringResource(R.string.meta_created), formatPdfDate(original.creationDate))
+                ReadOnly(stringResource(R.string.prop_modified), formatPdfDate(original.modDate))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = removeAll, onCheckedChange = { removeAll = it })
-                    Text("Borrar todos los metadatos", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.meta_remove_all), style = MaterialTheme.typography.bodyMedium)
                 }
-                if (removeAll) Hint("Se eliminarán título, autor, asunto, palabras clave, creador, productor y fechas.")
+                if (removeAll) Hint(stringResource(R.string.meta_remove_hint))
             }
         }
     }
 
     override fun validatePages(): String? = when {
         !loaded -> metadataLoadBlock(loaded, loadError)
-        !removeAll && metadataChanges(original, title, author, subject, keywords).isEmpty() -> "No has cambiado ningún dato"
+        !removeAll && metadataChanges(original, title, author, subject, keywords).isEmpty() -> AppText.get(R.string.err_meta_unchanged)
         else -> null
     }
 
     override fun process(ctx: ToolRunContext, handle: Long, pageCount: Int, baseName: String): List<OutputEntry> {
-        val src = inputFile ?: error("No se pudo leer el archivo")
+        val src = inputFile ?: userError(AppText.get(R.string.err_read_file))
         val changes = if (removeAll) emptyList() else metadataChanges(original, title, author, subject, keywords)
         val tmp = ctx.newTempFile("pdf")
         try {
             PdfCraftBridge.setMetadata(
                 src.absolutePath, inputPassword, changes.map { it.first }, changes.map { it.second }, removeAll, tmp.absolutePath
             )
-            resultNote = if (removeAll) "Metadatos borrados" else "${changes.size} campo(s) actualizados"
+            resultNote = if (removeAll) AppText.get(R.string.meta_removed) else AppText.plural(R.plurals.meta_fields_updated, changes.size, changes.size)
             return listOf(ctx.saveOutput(tmp, baseName, "metadatos"))
         } finally {
             tmp.delete()

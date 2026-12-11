@@ -29,9 +29,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.pdfcraft.mobile.R
 import com.pdfcraft.mobile.reader.pagesLabel
 import com.pdfcraft.mobile.ui.tools.ToolCategory
 import com.pdfcraft.mobile.ui.tools.ToolDef
@@ -63,28 +65,28 @@ fun ReaderEditSheet(
                 Icon(Icons.Default.Edit, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Editar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.cat_edit), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(
                         "$fileName · ${pagesLabel(pageCount)}", style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                 }
-                IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = "Cerrar") }
+                IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_close)) }
             }
             for (group in groups) {
                 Text(
-                    group.category.label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+                    stringResource(group.category.labelRes), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 6.dp)
                 )
                 for (item in group.items) {
                     when (item) {
                         ReaderEditItem.OrganizePages -> EditRow(
-                            Icons.Default.GridView, group.category, "Organizar páginas",
-                            "Reordena, gira y extrae con miniaturas", onOrganizePages
+                            Icons.Default.GridView, group.category, stringResource(R.string.edit_organize_pages),
+                            stringResource(R.string.edit_organize_pages_sub), onOrganizePages
                         )
                         is ReaderEditItem.Tool -> EditRow(
-                            item.tool.icon, group.category, item.tool.name, item.tool.description
+                            item.tool.icon, group.category, stringResource(item.tool.nameRes), stringResource(item.tool.descRes)
                         ) { onTool(item.tool) }
                     }
                 }

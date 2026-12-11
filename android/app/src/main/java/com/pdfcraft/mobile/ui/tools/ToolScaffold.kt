@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,15 +56,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.pdfcraft.mobile.R
+import com.pdfcraft.mobile.util.AppText
 import com.pdfcraft.mobile.util.OutputEntry
 import com.pdfcraft.mobile.util.OutputStore
 import com.pdfcraft.mobile.util.PdfFileHelper
 import com.pdfcraft.mobile.util.UriActions
 import com.pdfcraft.mobile.util.friendlyError
+import com.pdfcraft.mobile.util.userError
 import com.pdfcraft.mobile.util.reportError
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CancellationException
@@ -84,10 +89,10 @@ import java.io.File
  */
 
 /** What the first step asks the user to pick. */
-enum class ToolInput(val mimeTypes: Array<String>, val multiple: Boolean, val prompt: String, val pickLabel: String) {
-    SINGLE_PDF(arrayOf("application/pdf"), false, "Elige el PDF con el que trabajar", "Elegir PDF"),
-    MULTIPLE_PDFS(arrayOf("application/pdf"), true, "Elige uno o varios PDF", "Elegir PDF"),
-    IMAGES(arrayOf("image/*"), true, "Elige las imágenes", "Elegir imágenes")
+enum class ToolInput(val mimeTypes: Array<String>, val multiple: Boolean, @StringRes val promptRes: Int, @StringRes val pickLabelRes: Int) {
+    SINGLE_PDF(arrayOf("application/pdf"), false, R.string.tool_prompt_single, R.string.tool_pick_pdf),
+    MULTIPLE_PDFS(arrayOf("application/pdf"), true, R.string.tool_prompt_multi, R.string.tool_pick_pdf),
+    IMAGES(arrayOf("image/*"), true, R.string.tool_prompt_images, R.string.tool_pick_images)
 }
 
 /** A file chosen by the user (content URI + metadata). */
@@ -105,7 +110,7 @@ interface ToolRunner {
     val input: ToolInput
 
     /** Label of the primary button on the options step. */
-    val runLabel: String get() = "Procesar"
+    @get:StringRes val runLabelRes: Int get() = R.string.tool_run_default
 
     fun createSession(): ToolSession
 }
@@ -122,7 +127,7 @@ interface ToolSession {
     /** Optional summary shown on the result step (sizes saved, skipped items…). Read after [run]. */
     val resultNote: String? get() = null
 
-    /** Return a Spanish error message to block running (shown under the options), or null if OK. */
+    /** Return a user-facing error message to block running (shown under the options), or null if OK. */
     fun validate(inputs: List<PickedFile>): String? = null
 
     /**
@@ -149,7 +154,7 @@ class ToolRunContext(val context: Context, private val onProgress: (Float?) -> U
         val target = File(dir, "${System.nanoTime()}_${file.name.replace(Regex("[^a-zA-Z0-9._-]"), "_")}")
         try {
             context.contentResolver.openInputStream(file.uri)?.use { i -> target.outputStream().use { i.copyTo(it) } }
-                ?: error("No se pudo leer ${file.name}")
+                ?: userError(AppText.get(R.string.err_read_named, file.name))
         } catch (e: Throwable) {
             target.delete()
             throw e
@@ -304,9 +309,9 @@ fun ToolFlowScreen(
             scope.launch {
                 try {
                     withContext(Dispatchers.IO) { UriActions.copyUriToUri(context, src.uri, dest) }
-                    android.widget.Toast.makeText(context, "Copia guardada", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(context, AppText.get(R.string.flow_copy_saved), android.widget.Toast.LENGTH_SHORT).show()
                 } catch (e: Exception) {
-                    android.widget.Toast.makeText(context, "Error al guardar: ${friendlyError(e)}", android.widget.Toast.LENGTH_LONG).show()
+                    android.widget.Toast.makeText(context, AppText.get(R.string.error_saving, friendlyError(e)), android.widget.Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -350,10 +355,10 @@ fun ToolFlowScreen(
 
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         TopAppBar(
-            title = { Text(tool.name, fontWeight = FontWeight.SemiBold) },
+            title = { Text(stringResource(tool.nameRes), fontWeight = FontWeight.SemiBold) },
             navigationIcon = {
                 IconButton(onClick = onBack, enabled = step != Step.RUNNING) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
@@ -366,16 +371,16 @@ fun ToolFlowScreen(
             ) {
                 TonalIcon(tool.icon, size = 72)
                 Spacer(Modifier.height(20.dp))
-                Text(tool.description, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+                Text(stringResource(tool.descRes), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    runner.input.prompt,
+                    stringResource(runner.input.promptRes),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(24.dp))
-                PillButton(runner.input.pickLabel, onClick = { launchPicker() })
+                PillButton(stringResource(runner.input.pickLabelRes), onClick = { launchPicker() })
             }
 
             Step.OPTIONS -> Column(
@@ -390,16 +395,16 @@ fun ToolFlowScreen(
                             onClick = { launchPicker(append = true) },
                             shape = CircleShape,
                             modifier = Modifier.height(44.dp)
-                        ) { Icon(Icons.Default.Add, contentDescription = if (runner.input == ToolInput.IMAGES) "Añadir imágenes" else "Añadir PDF") }
+                        ) { Icon(Icons.Default.Add, contentDescription = stringResource(if (runner.input == ToolInput.IMAGES) R.string.flow_add_images else R.string.flow_add_pdf)) }
                     }
                 } else {
-                    TextButton(onClick = { launchPicker() }) { Text("Cambiar selección") }
+                    TextButton(onClick = { launchPicker() }) { Text(stringResource(R.string.flow_change_selection)) }
                 }
                 session.Options(inputs)
                 error?.let {
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                 }
-                PillButton(runner.runLabel, onClick = ::run)
+                PillButton(stringResource(runner.runLabelRes), onClick = ::run)
             }
 
             Step.RUNNING -> Column(
@@ -413,7 +418,7 @@ fun ToolFlowScreen(
                     CircularProgressIndicator()
                 }
                 Spacer(Modifier.height(16.dp))
-                Text("Procesando…", style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.flow_processing), style = MaterialTheme.typography.bodyLarge)
             }
 
             Step.RESULT -> Column(
@@ -424,9 +429,9 @@ fun ToolFlowScreen(
                     Icon(Icons.Default.CheckCircle, null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.width(10.dp))
                     Column {
-                        Text("Listo", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.flow_done_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text(
-                            "Guardado en ${OutputStore.DISPLAY_LOCATION}",
+                            stringResource(R.string.flow_saved_in, stringResource(R.string.save_location)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -454,22 +459,22 @@ fun ToolFlowScreen(
                             FileRow(out.name, PdfFileHelper.formatFileSize(out.sizeBytes), out.isImage)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = { onOpenOutput(out) }) {
-                                    Icon(Icons.Default.FileOpen, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Abrir")
+                                    Icon(Icons.Default.FileOpen, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.action_open))
                                 }
                                 OutlinedButton(onClick = { UriActions.share(context, out.uri, out.mimeType) }) {
-                                    Icon(Icons.Default.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Compartir")
+                                    Icon(Icons.Default.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.action_share))
                                 }
                             }
                             OutlinedButton(onClick = {
                                 saveTarget = out
                                 saveLauncher.launch(out.name)
                             }) {
-                                Icon(Icons.Default.Save, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Guardar copia")
+                                Icon(Icons.Default.Save, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.flow_save_copy))
                             }
                         }
                     }
                 }
-                PillButton("Hecho", onClick = onBack)
+                PillButton(stringResource(R.string.flow_done_button), onClick = onBack)
             }
         }
     }

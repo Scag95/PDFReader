@@ -72,8 +72,26 @@ class TranslationsTest {
     }
 
     @Test fun numbersUseTheDecimalSeparatorOfTheLanguage() {
+        assertEquals("1,5 KB", formatBytes(1536, TestStrings.es))
+        assertEquals("1.5 KB", formatBytes(1536, TestStrings.en))
+        assertEquals("1,5 KB", formatBytes(1536, TestStrings.pt))
+        assertEquals("1,5 KB", formatBytes(1536, TestStrings.fr))
         assertEquals("2,0 MB", formatCacheSize(2L * 1024 * 1024, TestStrings.es))
         assertEquals("2.0 MB", formatCacheSize(2L * 1024 * 1024, TestStrings.en))
+    }
+
+    @Test fun pluralsFollowTheLanguage() {
+        assertEquals("1 page", pagesLabel(1, TestStrings.en))
+        assertEquals("3 pages", pagesLabel(3, TestStrings.en))
+        assertEquals("1 página", pagesLabel(1, TestStrings.pt))
+        assertEquals("2 pages", pagesLabel(2, TestStrings.fr))
+    }
+
+    @Test fun validationMessagesAreTranslated() {
+        val en = parsePageRanges("9", 5, TestStrings.en) as RangeParse.Error
+        assertEquals("Page 9 doesn\u2019t exist: the PDF has 5 pages", en.message)
+        val fr = parsePageRanges("abc", 5, TestStrings.fr) as RangeParse.Error
+        assertEquals("«\u00a0abc\u00a0» n\u2019est pas une plage valide", fr.message)
     }
 
     @Test fun ourOwnErrorsAreShownAsWrittenInAnyLanguage() {

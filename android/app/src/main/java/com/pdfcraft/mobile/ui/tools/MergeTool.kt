@@ -37,11 +37,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.pdfcraft.mobile.R
 import com.pdfcraft.mobile.nativebridge.PdfCraftBridge
+import com.pdfcraft.mobile.util.AppText
 import com.pdfcraft.mobile.util.OutputEntry
 import com.pdfcraft.mobile.util.friendlyMessage
 import kotlinx.coroutines.Dispatchers
@@ -51,7 +55,7 @@ import java.io.File
 object MergeRunner : ToolRunner {
     override val toolId = "merge"
     override val input = ToolInput.MULTIPLE_PDFS
-    override val runLabel = "Unir"
+    override val runLabelRes = R.string.run_merge
     override fun createSession(): ToolSession = MergeSession()
 }
 
@@ -139,7 +143,7 @@ private class MergeSession : ToolSession {
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                "Orden de unión (${entries.size} PDF)",
+                stringResource(R.string.merge_order, entries.size),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onBackground
             )
@@ -157,20 +161,20 @@ private class MergeSession : ToolSession {
                                 Text(
                                     when {
                                         e.error != null -> e.error
-                                        e.needsPassword -> "Protegido con contraseña"
-                                        e.pages != null -> "${e.pages} ${if (e.pages == 1) "página" else "páginas"}"
-                                        else -> "Leyendo…"
+                                        e.needsPassword -> stringResource(R.string.merge_protected)
+                                        e.pages != null -> pluralStringResource(R.plurals.pages_count, e.pages, e.pages)
+                                        else -> stringResource(R.string.merge_reading)
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (e.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            IconButton(onClick = { move(i, -1) }, enabled = i > 0) { Icon(Icons.Default.ArrowUpward, "Subir") }
-                            IconButton(onClick = { move(i, 1) }, enabled = i < entries.size - 1) { Icon(Icons.Default.ArrowDownward, "Bajar") }
-                            IconButton(onClick = { entries = entries.filterIndexed { k, _ -> k != i } }) { Icon(Icons.Default.Close, "Quitar") }
+                            IconButton(onClick = { move(i, -1) }, enabled = i > 0) { Icon(Icons.Default.ArrowUpward, stringResource(R.string.move_up)) }
+                            IconButton(onClick = { move(i, 1) }, enabled = i < entries.size - 1) { Icon(Icons.Default.ArrowDownward, stringResource(R.string.move_down)) }
+                            IconButton(onClick = { entries = entries.filterIndexed { k, _ -> k != i } }) { Icon(Icons.Default.Close, stringResource(R.string.remove)) }
                         }
                         if (e.needsPassword) {
-                            PasswordPrompt("Contraseña de ${e.file.name}", e.wrongPassword) { pwd ->
+                            PasswordPrompt(stringResource(R.string.merge_password_for, e.file.name), e.wrongPassword) { pwd ->
                                 update(e.file.uri) { it.copy(password = pwd) }
                             }
                         }
@@ -185,8 +189,8 @@ private class MergeSession : ToolSession {
     override fun currentInputs(inputs: List<PickedFile>): List<PickedFile> = entries.map { it.file }
 
     override fun validate(inputs: List<PickedFile>): String? = when {
-        entries.size < 2 -> "Selecciona al menos 2 PDF para unir"
-        entries.any { it.error != null || it.needsPassword || it.pages == null } -> "Revisa los PDF marcados: no se pueden leer o falta su contraseña"
+        entries.size < 2 -> AppText.get(R.string.err_merge_select)
+        entries.any { it.error != null || it.needsPassword || it.pages == null } -> AppText.get(R.string.err_merge_review)
         else -> null
     }
 

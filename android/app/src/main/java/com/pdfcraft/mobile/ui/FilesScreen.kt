@@ -31,6 +31,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,10 +44,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import com.pdfcraft.mobile.R
 import com.pdfcraft.mobile.model.RecentPdfEntry
 import com.pdfcraft.mobile.ui.tools.TonalIcon
 import com.pdfcraft.mobile.util.OutputEntry
@@ -75,8 +78,8 @@ private data class FileItem(
     val itemId get() = output?.uri?.toString() ?: recent!!.filePath
 }
 
-private enum class TypeFilter(val label: String) { ALL("Todos"), PDF("PDF"), IMAGES("Imágenes") }
-private enum class SortBy(val label: String) { DATE("Fecha"), NAME("Nombre") }
+private enum class TypeFilter(@StringRes val labelRes: Int) { ALL(R.string.files_filter_all), PDF(R.string.file_kind_pdf), IMAGES(R.string.files_filter_images) }
+private enum class SortBy(@StringRes val labelRes: Int) { DATE(R.string.files_sort_date), NAME(R.string.files_sort_name) }
 
 /** Archivos: tool outputs (Download/PdfCraft) plus recently opened PDFs. */
 @Composable
@@ -134,15 +137,15 @@ fun FilesScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "Archivos", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                stringResource(R.string.tab_files), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
             Box {
-                IconButton(onClick = { sortMenu = true }) { Icon(Icons.Default.Sort, contentDescription = "Ordenar") }
+                IconButton(onClick = { sortMenu = true }) { Icon(Icons.Default.Sort, contentDescription = stringResource(R.string.files_sort)) }
                 DropdownMenu(sortMenu, { sortMenu = false }) {
                     SortBy.entries.forEach { s ->
                         DropdownMenuItem(
-                            text = { Text("Ordenar por ${s.label.lowercase()}" + if (s == sort) " ✓" else "") },
+                            text = { Text(stringResource(s.labelRes) + if (s == sort) " ✓" else "") },
                             onClick = { sort = s; sortMenu = false }
                         )
                     }
@@ -153,13 +156,13 @@ fun FilesScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(TypeFilter.entries) { f -> FilterChip(filter == f, { filter = f }, label = { Text(f.label) }) }
+            items(TypeFilter.entries) { f -> FilterChip(filter == f, { filter = f }, label = { Text(stringResource(f.labelRes)) }) }
         }
 
         if (items.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
                 Text(
-                    "No hay archivos todavía. Los resultados de las herramientas aparecerán aquí.",
+                    stringResource(R.string.files_empty),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -171,8 +174,9 @@ fun FilesScreen(
             ) {
                 items(items, key = { it.itemId }) { item ->
                     var menu by remember { mutableStateOf(false) }
-                    val date = remember(item.dateMillis) {
-                        SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()).format(Date(item.dateMillis))
+                    val locale = context.resources.configuration.locales[0]
+                    val date = remember(item.dateMillis, locale) {
+                        SimpleDateFormat("dd MMM yyyy, HH:mm", locale).format(Date(item.dateMillis))
                     }
                     val cs = MaterialTheme.colorScheme
                     Row(
@@ -195,7 +199,7 @@ fun FilesScreen(
                             )
                             Text(
                                 listOfNotNull(
-                                    if (item.isImage) "Imagen" else "PDF",
+                                    if (item.isImage) stringResource(R.string.file_kind_image) else stringResource(R.string.file_kind_pdf),
                                     PdfFileHelper.formatFileSize(item.sizeBytes).ifEmpty { null },
                                     date
                                 ).joinToString(" · "),
@@ -205,17 +209,17 @@ fun FilesScreen(
                             )
                         }
                         Box {
-                            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Más opciones") }
+                            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.more_options)) }
                             DropdownMenu(menu, { menu = false }) {
-                                DropdownMenuItem(text = { Text("Compartir") }, onClick = {
+                                DropdownMenuItem(text = { Text(stringResource(R.string.action_share)) }, onClick = {
                                     menu = false
                                     UriActions.share(context, uriOf(item), item.mimeType)
                                 })
-                                DropdownMenuItem(text = { Text("Abrir con…") }, onClick = {
+                                DropdownMenuItem(text = { Text(stringResource(R.string.action_open_with)) }, onClick = {
                                     menu = false
                                     UriActions.openWith(context, uriOf(item), item.mimeType)
                                 })
-                                DropdownMenuItem(text = { Text("Eliminar") }, onClick = {
+                                DropdownMenuItem(text = { Text(stringResource(R.string.action_delete)) }, onClick = {
                                     menu = false
                                     toDelete = item
                                 })
@@ -230,8 +234,8 @@ fun FilesScreen(
     toDelete?.let { item ->
         AlertDialog(
             onDismissRequest = { toDelete = null },
-            title = { Text("Eliminar archivo") },
-            text = { Text("¿Eliminar \"${item.name}\"? Esta acción no se puede deshacer.") },
+            title = { Text(stringResource(R.string.files_delete_title)) },
+            text = { Text(stringResource(R.string.files_delete_confirm, item.name)) },
             confirmButton = {
                 TextButton(onClick = {
                     toDelete = null
@@ -241,13 +245,13 @@ fun FilesScreen(
                             if (out != null) OutputStore.delete(context, out)
                             else File(item.recent!!.filePath).delete()
                         }
-                        if (!ok) Toast.makeText(context, "No se pudo eliminar el archivo", Toast.LENGTH_LONG).show()
+                        if (!ok) Toast.makeText(context, context.getString(R.string.files_delete_failed), Toast.LENGTH_LONG).show()
                         reload++
                         onRecentsChanged()
                     }
-                }) { Text("Eliminar") }
+                }) { Text(stringResource(R.string.action_delete)) }
             },
-            dismissButton = { TextButton(onClick = { toDelete = null }) { Text("Cancelar") } }
+            dismissButton = { TextButton(onClick = { toDelete = null }) { Text(stringResource(R.string.action_cancel)) } }
         )
     }
 }

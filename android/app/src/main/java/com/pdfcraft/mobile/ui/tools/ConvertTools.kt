@@ -17,11 +17,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.pdfcraft.mobile.R
 import com.pdfcraft.mobile.nativebridge.PdfCraftBridge
 import com.pdfcraft.mobile.nativebridge.PdfPageSize
+import com.pdfcraft.mobile.util.AppText
 import com.pdfcraft.mobile.util.OutputEntry
 import com.pdfcraft.mobile.util.PdfFileHelper
+import com.pdfcraft.mobile.util.userError
 import java.io.File
 import java.io.FileOutputStream
 
@@ -36,7 +41,7 @@ internal fun <T> ScrollChips(options: List<Pair<T, String>>, selected: T, onSele
 object CompressRunner : ToolRunner {
     override val toolId = "compress"
     override val input = ToolInput.SINGLE_PDF
-    override val runLabel = "Comprimir"
+    override val runLabelRes = R.string.run_compress
     override fun createSession(): ToolSession = CompressSession()
 }
 
@@ -48,16 +53,16 @@ private class CompressSession : PdfPageToolSession() {
     @Composable
     override fun PageOptions(handle: Long, sizes: List<PdfPageSize>, pageCount: Int) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Nivel de compresión", style = MaterialTheme.typography.titleSmall)
-            ChoiceChips(CompressLevel.entries.map { it to it.label }, level) { level = it }
-            Text(level.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.opt_compression_level), style = MaterialTheme.typography.titleSmall)
+            ChoiceChips(CompressLevel.entries.map { it to stringResource(it.labelRes) }, level) { level = it }
+            Text(stringResource(level.hintRes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 
     override fun validatePages(): String? = null
 
     override fun process(ctx: ToolRunContext, handle: Long, pageCount: Int, baseName: String): List<OutputEntry> {
-        val src = inputFile ?: error("No se pudo leer el archivo")
+        val src = inputFile ?: userError(AppText.get(R.string.err_read_file))
         val tmp = ctx.newTempFile("pdf")
         try {
             val sizes = PdfCraftBridge.compress(src.absolutePath, inputPassword, level.nativeLevel, tmp.absolutePath)
@@ -74,7 +79,7 @@ private class CompressSession : PdfPageToolSession() {
 object PdfToImageRunner : ToolRunner {
     override val toolId = "pdf_to_image"
     override val input = ToolInput.SINGLE_PDF
-    override val runLabel = "Convertir a imagen"
+    override val runLabelRes = R.string.run_pdf_to_image
     override fun createSession(): ToolSession = PdfToImageSession()
 }
 
@@ -90,22 +95,22 @@ private class PdfToImageSession : PdfPageToolSession() {
     @Composable
     override fun PageOptions(handle: Long, sizes: List<PdfPageSize>, pageCount: Int) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Formato", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.opt_format), style = MaterialTheme.typography.titleSmall)
             ChoiceChips(listOf(false to "JPG", true to "PNG"), png) { png = it }
             if (!png) {
-                Text("Calidad JPG", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.opt_jpg_quality), style = MaterialTheme.typography.titleSmall)
                 ChoiceChips(listOf(60 to "60", 80 to "80", 95 to "95"), quality) { quality = it }
             }
-            Text("Resolución", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.opt_resolution), style = MaterialTheme.typography.titleSmall)
             ChoiceChips(listOf(72 to "72 DPI", 150 to "150 DPI", 300 to "300 DPI"), dpi) { dpi = it }
-            Text("Páginas", style = MaterialTheme.typography.titleSmall)
-            ChoiceChips(listOf(true to "Todas", false to "Rango"), allPages) { allPages = it }
+            Text(stringResource(R.string.prop_pages), style = MaterialTheme.typography.titleSmall)
+            ChoiceChips(listOf(true to stringResource(R.string.select_all), false to stringResource(R.string.opt_range)), allPages) { allPages = it }
             if (!allPages) {
                 OutlinedTextField(
                     value = rangeText,
                     onValueChange = { rangeText = it },
-                    label = { Text("Páginas (ej. 1-3, 5, 8-10)") },
-                    supportingText = { Text("El PDF tiene $pageCount páginas") },
+                    label = { Text(stringResource(R.string.opt_pages_example)) },
+                    supportingText = { Text(pluralStringResource(R.plurals.pdf_has_pages, pageCount, pageCount)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -117,7 +122,7 @@ private class PdfToImageSession : PdfPageToolSession() {
 
     override fun process(ctx: ToolRunContext, handle: Long, pageCount: Int, baseName: String): List<OutputEntry> {
         val sel = pagesForExport(allPages, rangeText, pageCount)
-        sel.error?.let { error(it) }
+        sel.error?.let { userError(it) }
         val sizes = PdfCraftBridge.pageSizes(handle)
         val ext = if (png) "png" else "jpg"
         // Pages are encoded to temp files; nothing reaches Download/PdfCraft unless every page succeeded.
@@ -125,7 +130,7 @@ private class PdfToImageSession : PdfPageToolSession() {
         try {
             renderAll(ctx, handle, sizes, sel.pages, ext, baseName, staged)
             val outs = ctx.publishAll(staged) { ctx.reportProgress(it.toFloat() / staged.size) }
-            resultNote = "${outs.size} ${if (outs.size == 1) "imagen" else "imágenes"} (${if (png) "PNG" else "JPG"}, $dpi DPI)"
+            resultNote = AppText.plural(R.plurals.images_result, outs.size, outs.size, if (png) "PNG" else "JPG", dpi)
             return outs
         } finally {
             staged.forEach { it.file.delete() }
@@ -143,8 +148,8 @@ private class PdfToImageSession : PdfPageToolSession() {
                 // One page at a time; the bitmap is recycled before the next page is rendered.
                 PdfCraftBridge.renderPage(handle, p, renderScale(dpi, size.widthPt, size.heightPt))
             } catch (e: OutOfMemoryError) {
-                error("No hay memoria suficiente para renderizar la página ${p + 1} a $dpi DPI; prueba con menos resolución")
-            } ?: error("No se pudo renderizar la página ${p + 1}")
+                userError(AppText.get(R.string.err_oom_render, p + 1, dpi))
+            } ?: userError(AppText.get(R.string.err_render_page, p + 1))
             val tmp = ctx.newTempFile(ext)
             var keep = false
             try {
@@ -152,7 +157,7 @@ private class PdfToImageSession : PdfPageToolSession() {
                     if (png) bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
                     else bmp.compress(Bitmap.CompressFormat.JPEG, quality, out)
                 }
-                if (!ok) error("No se pudo codificar la página ${p + 1}")
+                if (!ok) userError(AppText.get(R.string.err_encode_page, p + 1))
                 staged += StagedOutput(tmp, baseName, pageImageSuffix(p), ext)
                 keep = true
             } finally {
@@ -168,7 +173,7 @@ private class PdfToImageSession : PdfPageToolSession() {
 object ExtractImagesRunner : ToolRunner {
     override val toolId = "extract_images"
     override val input = ToolInput.SINGLE_PDF
-    override val runLabel = "Extraer imágenes"
+    override val runLabelRes = R.string.tool_extract_images_name
     override fun createSession(): ToolSession = ExtractImagesSession()
 }
 
@@ -180,11 +185,11 @@ private class ExtractImagesSession : PdfPageToolSession() {
     @Composable
     override fun PageOptions(handle: Long, sizes: List<PdfPageSize>, pageCount: Int) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Tamaño mínimo", style = MaterialTheme.typography.titleSmall)
-            ScrollChips(listOf(0 to "Todas", 64 to "≥ 64 px", 128 to "≥ 128 px", 256 to "≥ 256 px"), minSide) { minSide = it }
+            Text(stringResource(R.string.opt_min_size), style = MaterialTheme.typography.titleSmall)
+            ScrollChips(listOf(0 to stringResource(R.string.select_all), 64 to "≥ 64 px", 128 to "≥ 128 px", 256 to "≥ 256 px"), minSide) { minSide = it }
             Text(
-                if (minSide == 0) "Se extraen todas las imágenes incrustadas."
-                else "Se ignoran las imágenes cuyo lado menor mida menos de $minSide px (iconos, viñetas…).",
+                if (minSide == 0) stringResource(R.string.opt_min_size_all)
+                else stringResource(R.string.opt_min_size_hint, minSide),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -194,23 +199,22 @@ private class ExtractImagesSession : PdfPageToolSession() {
     override fun validatePages(): String? = null
 
     override fun process(ctx: ToolRunContext, handle: Long, pageCount: Int, baseName: String): List<OutputEntry> {
-        val src = inputFile ?: error("No se pudo leer el archivo")
+        val src = inputFile ?: userError(AppText.get(R.string.err_read_file))
         val dir = File(ctx.context.cacheDir, "extract_${System.nanoTime()}").apply { mkdirs() }
         try {
             val manifest = parseExtractManifest(PdfCraftBridge.extractImages(src.absolutePath, inputPassword, minSide, dir.absolutePath))
             val skipped = summarizeSkipped(manifest.skipped.map { it.reason })
             if (manifest.images.isEmpty()) {
-                error(
-                    if (skipped.isEmpty()) "Este PDF no contiene imágenes que extraer" +
-                        (if (minSide > 0) " con ese tamaño mínimo" else "")
-                    else "No se ha podido extraer ninguna imagen: " + skipped.joinToString("; ")
+                userError(
+                    if (skipped.isEmpty()) AppText.get(if (minSide > 0) R.string.err_no_images_min else R.string.err_no_images)
+                    else AppText.get(R.string.err_extract_none, skipped.joinToString("; "))
                 )
             }
             // Publish only when every image can be saved (rolled back otherwise); temps go in `finally`.
             val staged = manifest.images.mapIndexed { i, f -> StagedOutput(File(f.path), baseName, extractedImageSuffix(i + 1), f.extension) }
             val outs = ctx.publishAll(staged) { ctx.reportProgress(it.toFloat() / staged.size) }
             val n = outs.size
-            resultNote = (listOf("$n ${if (n == 1) "imagen extraída" else "imágenes extraídas"}") + skipped).joinToString("\n")
+            resultNote = (listOf(AppText.plural(R.plurals.images_extracted, n, n)) + skipped).joinToString("\n")
             return outs
         } finally {
             dir.listFiles()?.forEach { it.delete() }
@@ -224,7 +228,7 @@ private class ExtractImagesSession : PdfPageToolSession() {
 object GrayscaleRunner : ToolRunner {
     override val toolId = "grayscale"
     override val input = ToolInput.SINGLE_PDF
-    override val runLabel = "Convertir a grises"
+    override val runLabelRes = R.string.run_grayscale
     override fun createSession(): ToolSession = GrayscaleSession()
 }
 
@@ -237,9 +241,9 @@ private class GrayscaleSession : PdfPageToolSession() {
     override fun PageOptions(handle: Long, sizes: List<PdfPageSize>, pageCount: Int) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
-                Text("Incluir anotaciones", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.opt_include_annots), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "También convierte comentarios y campos de formulario.",
+                    stringResource(R.string.opt_include_annots_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -251,11 +255,11 @@ private class GrayscaleSession : PdfPageToolSession() {
     override fun validatePages(): String? = null
 
     override fun process(ctx: ToolRunContext, handle: Long, pageCount: Int, baseName: String): List<OutputEntry> {
-        val src = inputFile ?: error("No se pudo leer el archivo")
+        val src = inputFile ?: userError(AppText.get(R.string.err_read_file))
         val tmp = ctx.newTempFile("pdf")
         try {
             val left = PdfCraftBridge.grayscale(src.absolutePath, inputPassword, annotations, tmp.absolutePath)
-            resultNote = grayscaleNote(left) ?: "Documento convertido a escala de grises"
+            resultNote = grayscaleNote(left) ?: AppText.get(R.string.gray_done)
             return listOf(ctx.saveOutput(tmp, baseName, "grises"))
         } finally {
             tmp.delete()

@@ -2,9 +2,13 @@ package com.pdfcraft.mobile.reader
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Before
+import com.pdfcraft.mobile.util.TestStrings
 import org.junit.Test
 
 class ReaderMenuLogicTest {
+    @Before fun spanish() = TestStrings.installEs()
+
     @Test fun bookmarkSubtitle() {
         assertEquals("Aún no hay marcadores", bookmarksSubtitle(0))
         assertEquals("1 marcador", bookmarksSubtitle(1))

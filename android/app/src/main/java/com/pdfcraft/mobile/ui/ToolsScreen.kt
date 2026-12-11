@@ -25,39 +25,42 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
+import com.pdfcraft.mobile.R
 import com.pdfcraft.mobile.ui.tools.ToolCatalog
 import com.pdfcraft.mobile.ui.tools.ToolCategory
 import com.pdfcraft.mobile.ui.tools.ToolDef
+import com.pdfcraft.mobile.util.AppText
 
 /** Herramientas: search + category chips + list of all tools. */
 @Composable
 fun ToolsScreen(onToolClick: (ToolDef) -> Unit) {
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<ToolCategory?>(null) }
-    val tools = remember(query, category) { ToolCatalog.search(query, category) }
+    val tools = remember(query, category) { ToolCatalog.search(query, category, AppText) }
 
     Column(Modifier.fillMaxSize()) {
         Text(
-            "Herramientas",
+            stringResource(R.string.tab_tools),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(start = 20.dp, top = 16.dp, end = 20.dp)
         )
-        SearchField(query, { query = it }, "Buscar herramienta", Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+        SearchField(query, { query = it }, stringResource(R.string.tools_search), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            item { FilterChip(category == null, { category = null }, label = { Text("Todas") }) }
+            item { FilterChip(category == null, { category = null }, label = { Text(stringResource(R.string.cat_all)) }) }
             items(ToolCategory.entries) { c ->
-                FilterChip(category == c, { category = c }, label = { Text(c.label) })
+                FilterChip(category == c, { category = c }, label = { Text(stringResource(c.labelRes)) })
             }
         }
         if (tools.isEmpty()) {
-            Text("Ninguna herramienta coincide.", color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Text(stringResource(R.string.tools_none), color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(20.dp))
         }
         LazyColumn(
@@ -76,12 +79,12 @@ fun ToolsScreen(onToolClick: (ToolDef) -> Unit) {
                     ToolTonalIcon(tool, 44)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(tool.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                        Text(tool.description, style = MaterialTheme.typography.bodySmall,
+                        Text(stringResource(tool.nameRes), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(tool.descRes), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (!tool.implemented) {
-                        Text("Próximamente", style = MaterialTheme.typography.labelSmall,
+                        Text(stringResource(R.string.coming_soon), style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }

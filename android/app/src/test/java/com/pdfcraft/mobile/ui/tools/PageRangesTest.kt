@@ -2,9 +2,13 @@ package com.pdfcraft.mobile.ui.tools
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
+import com.pdfcraft.mobile.util.TestStrings
 import org.junit.Test
 
 class PageRangesTest {
+    @Before fun spanish() = TestStrings.installEs()
+
     private fun ok(r: RangeParse): List<List<Int>> {
         assertTrue("expected Ok but was $r", r is RangeParse.Ok)
         return (r as RangeParse.Ok).parts

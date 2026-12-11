@@ -1,6 +1,9 @@
 package com.pdfcraft.mobile.nativebridge
 
 import android.graphics.Bitmap
+import com.pdfcraft.mobile.R
+import com.pdfcraft.mobile.util.AppText
+import com.pdfcraft.mobile.util.userError
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -136,7 +139,7 @@ object PdfCraftBridge {
 
     /** Compresses the PDF at [path] (level 0 Baja, 1 Media, 2 Alta). Returns `[bytesBefore, bytesAfter]`. */
     fun compress(path: String, password: String?, level: Int, outputPath: String): LongArray =
-        nativeCompress(path, password, level, outputPath) ?: error("No se pudo comprimir el PDF")
+        nativeCompress(path, password, level, outputPath) ?: userError(AppText.get(R.string.err_compress))
 
     /** Builds a PDF with one page per image file (see `imageLayout`). */
     fun imagesToPdf(paths: List<String>, layout: com.pdfcraft.mobile.ui.tools.ImageLayout, outputPath: String): Boolean =
@@ -146,41 +149,41 @@ object PdfCraftBridge {
 
     /** Extracts embedded images into [outDir]; returns manifest lines (see `parseExtractManifest`). */
     fun extractImages(path: String, password: String?, minSide: Int, outDir: String): List<String> =
-        nativeExtractImages(path, password, minSide, outDir)?.toList() ?: error("No se pudieron extraer las imágenes")
+        nativeExtractImages(path, password, minSide, outDir)?.toList() ?: userError(AppText.get(R.string.br_extract_images))
 
     /** Converts to grayscale; returns how many images stayed in colour. */
     fun grayscale(path: String, password: String?, annotations: Boolean, outputPath: String): Int =
-        nativeGrayscale(path, password, annotations, outputPath).also { if (it < 0) error("No se pudo convertir a escala de grises") }
+        nativeGrayscale(path, password, annotations, outputPath).also { if (it < 0) userError(AppText.get(R.string.br_grayscale)) }
 
     /** Text watermark on [pages] (0-based; null = all). [rgb] is 0xRRGGBB, [fontSize] 0 = automatic. Returns pages marked. */
     fun watermark(
         path: String, password: String?, text: String, opacity: Float, rotation: Float, fontSize: Float,
         rgb: Int, pages: IntArray?, outputPath: String
     ): Int = nativeWatermark(path, password, text, opacity, rotation, fontSize, rgb, pages, outputPath)
-        .also { if (it < 0) error("No se pudo añadir la marca de agua") }
+        .also { if (it < 0) userError(AppText.get(R.string.bridge_watermark_add)) }
 
     /** Stamps [template] (`<<1>>` number, `<<n>>` total) at [position] (0 abajo centro … 5 arriba izquierda). */
     fun pageNumbers(
         path: String, password: String?, template: String, position: Int, start: Int, fontSize: Float,
         pages: IntArray?, outputPath: String
     ): Int = nativePageNumbers(path, password, template, position, start, fontSize, pages, outputPath)
-        .also { if (it < 0) error("No se pudo numerar las páginas") }
+        .also { if (it < 0) userError(AppText.get(R.string.bridge_numbering)) }
 
     /** Crops [pages] (null = all) by margins in points as displayed. Returns pages cropped. */
     fun crop(
         path: String, password: String?, leftPt: Float, bottomPt: Float, rightPt: Float, topPt: Float,
         pages: IntArray?, outputPath: String
     ): Int = nativeCrop(path, password, leftPt, bottomPt, rightPt, topPt, pages, outputPath)
-        .also { if (it < 0) error("No se pudo recortar el PDF") }
+        .also { if (it < 0) userError(AppText.get(R.string.br_crop_pdf)) }
 
     /** Resizes every page to a portrait [widthPt] x [heightPt] (orientation 0 auto, 1 vertical, 2 horizontal). */
     fun resize(path: String, password: String?, widthPt: Double, heightPt: Double, orientation: Int, outputPath: String): Int =
         nativeResize(path, password, widthPt, heightPt, orientation, outputPath)
-            .also { if (it < 0) error("No se pudo cambiar el tamaño de las páginas") }
+            .also { if (it < 0) userError(AppText.get(R.string.br_resize_pages)) }
 
     /** Flattens annotations and/or form fields; returns how many were merged into the pages. */
     fun flatten(path: String, password: String?, comments: Boolean, fields: Boolean, outputPath: String): Int =
-        nativeFlatten(path, password, comments, fields, outputPath).also { if (it < 0) error("No se pudo aplanar el PDF") }
+        nativeFlatten(path, password, comments, fields, outputPath).also { if (it < 0) userError(AppText.get(R.string.br_flatten_pdf)) }
 
     /**
      * Stamps the PNG at [pngPath] (transparent background) on [page] (0-based). The box is given as fractions of
@@ -190,11 +193,11 @@ object PdfCraftBridge {
         path: String, password: String?, pngPath: String, page: Int, left: Float, top: Float, width: Float, height: Float,
         outputPath: String
     ): Int = nativeSign(path, password, pngPath, page, left, top, width, height, outputPath)
-        .also { if (it < 0) error("No se pudo añadir la firma") }
+        .also { if (it < 0) userError(AppText.get(R.string.bridge_sign_add)) }
 
     /** Adds the annotations in [spec] (one per line, see `AnnotateHelpers.encodeAnnotations`); returns how many. */
     fun annotate(path: String, password: String?, spec: String, outputPath: String): Int =
-        nativeAnnotate(path, password, spec, outputPath).also { if (it < 0) error("No se pudieron añadir las anotaciones") }
+        nativeAnnotate(path, password, spec, outputPath).also { if (it < 0) userError(AppText.get(R.string.br_annotate)) }
 
     /** AES-256 encryption with [userPassword]; empty [ownerPassword] = same as the user password. */
     fun protect(
@@ -202,12 +205,12 @@ object PdfCraftBridge {
         allowPrint: Boolean, allowCopy: Boolean, allowModify: Boolean, outputPath: String
     ) {
         nativeProtect(path, password, userPassword, ownerPassword, allowPrint, allowCopy, allowModify, outputPath)
-            .also { if (it < 0) error("No se pudo proteger el PDF") }
+            .also { if (it < 0) userError(AppText.get(R.string.err_protect_failed)) }
     }
 
     /** Opens with [password] and writes a copy without encryption. */
     fun unlock(path: String, password: String, outputPath: String) {
-        nativeUnlock(path, password, outputPath).also { if (it < 0) error("No se pudo desbloquear el PDF") }
+        nativeUnlock(path, password, outputPath).also { if (it < 0) userError(AppText.get(R.string.err_unlock_failed)) }
     }
 
     /**
@@ -215,18 +218,18 @@ object PdfCraftBridge {
      * the 0-based page of each mark. Returns the report ("glyphs=N;images_removed=N;…;marks=N").
      */
     fun redact(path: String, password: String?, pages: IntArray, rects: FloatArray, outputPath: String): String =
-        nativeRedact(path, password, pages, rects, outputPath) ?: error("No se pudo censurar el PDF")
+        nativeRedact(path, password, pages, rects, outputPath) ?: userError(AppText.get(R.string.br_redact))
 
     /** "Key\tValue" lines (Title, Author, Subject, Keywords, Creator, Producer, CreationDate, ModDate). */
     fun getMetadata(path: String, password: String?): String =
-        nativeGetMetadata(path, password) ?: error("No se pudieron leer los metadatos")
+        nativeGetMetadata(path, password) ?: userError(AppText.get(R.string.br_metadata_read))
 
     /** [removeAll] wipes the metadata first; then [keys]/[values] are applied (empty value clears the key). */
     fun setMetadata(
         path: String, password: String?, keys: List<String>, values: List<String>, removeAll: Boolean, outputPath: String
     ) {
         nativeSetMetadata(path, password, keys.toTypedArray(), values.toTypedArray(), removeAll, outputPath)
-            .also { if (it < 0) error("No se pudieron guardar los metadatos") }
+            .also { if (it < 0) userError(AppText.get(R.string.err_metadata_failed)) }
     }
 
     /** Outline lines `depth\tpageIndex\ttitle` ("" when none); throws RuntimeException on error. */
