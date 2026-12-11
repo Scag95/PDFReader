@@ -159,6 +159,9 @@ internal abstract class PdfPageToolSession : ToolSession {
         private set
     protected val inputPassword: String? get() = password
 
+    /** Cache copy made while the options are shown (null until the PDF has been copied). */
+    protected val cachedInput: File? get() = cached
+
     override var resultNote: String? by mutableStateOf(null)
         protected set
 
