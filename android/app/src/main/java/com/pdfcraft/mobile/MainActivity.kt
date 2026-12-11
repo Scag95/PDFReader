@@ -41,6 +41,7 @@ import com.pdfcraft.mobile.ui.AppShell
 import com.pdfcraft.mobile.ui.AppTab
 import com.pdfcraft.mobile.ui.tabAfterBack
 import androidx.activity.viewModels
+import com.pdfcraft.mobile.ui.tools.PickedFile
 import com.pdfcraft.mobile.ui.tools.ToolDef
 import com.pdfcraft.mobile.ui.tools.ToolFlowScreen
 import com.pdfcraft.mobile.ui.tools.ToolRegistry
@@ -164,7 +165,16 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
-                        AppScreen.VIEWER -> if (doc != null) {
+                        AppScreen.VIEWER -> if (doc != null && shell.flow != null && shell.fromReader) {
+                            // Tool opened from the reader's «Editar» sheet: the document stays open
+                            // (handle + page live in ReaderViewModel); Back returns to it.
+                            ToolFlowScreen(
+                                state = shell.flow!!,
+                                onBack = { shell.closeTool() },
+                                onOpenOutput = { openOutput(it) },
+                                backFromOptionsCloses = true
+                            )
+                        } else if (doc != null) {
                             key(doc.handle) {
                             PdfViewerScreen(
                                 document = doc,
@@ -179,7 +189,14 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onShare = { PdfFileHelper.sharePdf(this@MainActivity, doc.file) },
                                 onOpenWith = { PdfFileHelper.openPdfWith(this@MainActivity, doc.file) },
-                                onOpenOrganize = { screen = AppScreen.ORGANIZE }
+                                onOpenOrganize = { screen = AppScreen.ORGANIZE },
+                                onOpenTool = { t ->
+                                    ToolRegistry.runnerFor(t)?.let { r ->
+                                        // The viewer's cache copy is a plain file: tools read it like a picked URI.
+                                        val preload = PickedFile(Uri.fromFile(doc.file), doc.displayName, doc.file.length())
+                                        shell.openTool(t, r, listOf(preload))
+                                    }
+                                }
                             )
                             }
                         } else {
@@ -260,6 +277,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openOutput(entry: OutputEntry) {
+        // Opening a result from a tool launched in the reader replaces the document: leave that flow.
+        if (shell.fromReader && entry.isPdf) shell.closeTool()
         if (entry.isPdf) openPdfFromUri(entry.uri)
         else UriActions.openWith(this, entry.uri, entry.mimeType)
     }

@@ -234,7 +234,18 @@ class ToolFlowState(val tool: ToolDef, val runner: ToolRunner, val scope: Corout
     var progress by mutableFloatStateOf(-1f)
     var outputs by mutableStateOf<List<OutputEntry>>(emptyList())
     var appendOnPick = false
+
+    /** Starts the flow with [files] already chosen (e.g. the document open in the reader), skipping the picker. */
+    fun preload(files: List<PickedFile>) {
+        inputs = files
+        error = null
+        step = stepAfterPreload(runner.input)
+    }
 }
+
+/** Step a flow starts at when its input is preloaded: options for PDF inputs, the picker for images. */
+internal fun stepAfterPreload(input: ToolInput): Step =
+    if (input == ToolInput.IMAGES) Step.PICK else Step.OPTIONS
 
 /**
  * Full-screen flow for one tool. [onOpenOutput] is called when the user taps "Abrir" on a result
@@ -245,7 +256,9 @@ class ToolFlowState(val tool: ToolDef, val runner: ToolRunner, val scope: Corout
 fun ToolFlowScreen(
     state: ToolFlowState,
     onBack: () -> Unit,
-    onOpenOutput: (OutputEntry) -> Unit
+    onOpenOutput: (OutputEntry) -> Unit,
+    /** Opened from the reader with the document preloaded: Back on Options returns to the reader. */
+    backFromOptionsCloses: Boolean = false
 ) {
     val tool = state.tool
     val runner = state.runner
@@ -330,7 +343,7 @@ fun ToolFlowScreen(
     BackHandler {
         when (step) {
             Step.RUNNING -> Unit
-            Step.OPTIONS -> step = Step.PICK
+            Step.OPTIONS -> if (backFromOptionsCloses) onBack() else step = Step.PICK
             else -> onBack()
         }
     }

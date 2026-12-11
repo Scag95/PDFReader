@@ -129,6 +129,11 @@ import com.pdfcraft.mobile.nativebridge.PdfCraftBridge
 import com.pdfcraft.mobile.nativebridge.PdfPageSize
 import com.pdfcraft.mobile.nativebridge.PdfTextSelection
 import com.pdfcraft.mobile.ui.reader.ReaderMenuSheet
+import com.pdfcraft.mobile.ui.reader.ReaderEditSheet
+import com.pdfcraft.mobile.ui.reader.readerEditGroups
+import com.pdfcraft.mobile.ui.tools.ToolCatalog
+import com.pdfcraft.mobile.ui.tools.ToolDef
+import com.pdfcraft.mobile.ui.tools.ToolRegistry
 import com.pdfcraft.mobile.reader.BookmarkStore
 import com.pdfcraft.mobile.reader.OutlineItem
 import com.pdfcraft.mobile.reader.ReaderBookmark
@@ -163,7 +168,8 @@ fun PdfViewerScreen(
     onSaveCopy: () -> Unit,
     onShare: () -> Unit,
     onOpenWith: () -> Unit,
-    onOpenOrganize: () -> Unit
+    onOpenOrganize: () -> Unit,
+    onOpenTool: (ToolDef) -> Unit
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -186,6 +192,7 @@ fun PdfViewerScreen(
     var offsetY by remember(document.handle) { mutableFloatStateOf(0f) }
     var showJumpDialog by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
+    var editOpen by remember { mutableStateOf(false) }
     var showOutline by remember { mutableStateOf(false) }
     var showBookmarks by remember { mutableStateOf(false) }
     var showThumbs by remember { mutableStateOf(false) }
@@ -607,7 +614,7 @@ fun PdfViewerScreen(
             }
         }
 
-        // ANCHORED BOTTOM BAR (3 / 14 | − 100% + | ⊞ Organizar) — HIDES ON TAP
+        // ANCHORED BOTTOM BAR (3 / 14 | − 100% + | ✎ Editar) — HIDES ON TAP
         AnimatedVisibility(
             visible = barsVisible,
             enter = slideInVertically { it } + fadeIn(),
@@ -698,21 +705,21 @@ fun PdfViewerScreen(
                         Surface(
                             shape = RoundedCornerShape(10.dp),
                             color = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier.clickable(onClick = onOpenOrganize)
+                            modifier = Modifier.clickable { editOpen = true }
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                             ) {
                                 Icon(
-                                    Icons.Default.GridView,
+                                    Icons.Default.Edit,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 Text(
-                                    text = "Organizar",
+                                    text = "Editar",
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.primary
@@ -723,6 +730,18 @@ fun PdfViewerScreen(
                 }
             }
         }
+    }
+
+    if (editOpen) {
+        val groups = remember { readerEditGroups(ToolCatalog.all) { ToolRegistry.runnerFor(it)?.input } }
+        ReaderEditSheet(
+            fileName = document.displayName,
+            pageCount = pageCount,
+            groups = groups,
+            onDismiss = { editOpen = false },
+            onOrganizePages = { editOpen = false; onOpenOrganize() },
+            onTool = { editOpen = false; onOpenTool(it) }
+        )
     }
 
     if (menuOpen) {
