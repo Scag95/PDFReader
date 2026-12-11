@@ -1,7 +1,7 @@
 //! JNI entry points of the Convertir tools. All logic lives in the plain modules
 //! (`compress`, `images_pdf`, `extract`, `grayscale`); these only convert arguments.
 
-use crate::{compress, edit_tools, extract, grayscale, images_pdf, resize};
+use crate::{annotate, compress, edit_tools, extract, grayscale, images_pdf, resize};
 use jni::objects::{JClass, JIntArray, JObject, JObjectArray, JString};
 use jni::sys::{jboolean, jdouble, jfloat, jint, jlongArray, JNI_FALSE, JNI_TRUE};
 use jni::JNIEnv;
@@ -347,4 +347,21 @@ pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nati
     let Some(png) = read_input(&mut env, &png_path) else { return -1 };
     let rect = [l as f64, t as f64, w as f64, h as f64];
     run_edit(&mut env, &path, &password, &out_path, |b, p| edit_tools::sign(b, p, &png, page.max(0) as usize, rect))
+}
+
+/// Adds the annotations in `spec` (one per line, see `annotate::annotate`); returns how many.
+#[no_mangle]
+pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nativeAnnotate(
+    mut env: JNIEnv,
+    _class: JClass,
+    path: JString,
+    password: JString,
+    spec: JString,
+    out_path: JString,
+) -> jint {
+    let Some(spec) = jstr(&mut env, &spec) else {
+        throw(&mut env, "No hay anotaciones que guardar");
+        return -1;
+    };
+    run_edit(&mut env, &path, &password, &out_path, |b, p| annotate::annotate(b, p, &spec))
 }

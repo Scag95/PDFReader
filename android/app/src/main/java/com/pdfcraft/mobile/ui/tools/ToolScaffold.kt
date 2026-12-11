@@ -181,6 +181,7 @@ object ToolRegistry {
         register(ResizeRunner)
         register(FlattenRunner)
         register(SignRunner)
+        register(AnnotateRunner)
         // T10+: further ToolRegistry.register(...) calls go here.
     }
 }

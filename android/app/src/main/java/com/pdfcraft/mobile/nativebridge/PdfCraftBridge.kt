@@ -65,6 +65,7 @@ object PdfCraftBridge {
         path: String, password: String?, pngPath: String, page: Int, left: Float, top: Float, width: Float, height: Float,
         outputPath: String
     ): Int
+    private external fun nativeAnnotate(path: String, password: String?, spec: String, outputPath: String): Int
     private external fun nativePageText(handle: Long, pageIndex: Int): String?
     private external fun nativeSelectWordAt(handle: Long, pageIndex: Int, xPt: Float, yPt: Float): String?
     private external fun nativeUpdateSelection(
@@ -177,6 +178,10 @@ object PdfCraftBridge {
         outputPath: String
     ): Int = nativeSign(path, password, pngPath, page, left, top, width, height, outputPath)
         .also { if (it < 0) error("No se pudo añadir la firma") }
+
+    /** Adds the annotations in [spec] (one per line, see `AnnotateHelpers.encodeAnnotations`); returns how many. */
+    fun annotate(path: String, password: String?, spec: String, outputPath: String): Int =
+        nativeAnnotate(path, password, spec, outputPath).also { if (it < 0) error("No se pudieron añadir las anotaciones") }
 
     fun pageText(handle: Long, pageIndex: Int): String =
         nativePageText(handle, pageIndex).orEmpty()

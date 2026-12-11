@@ -1,3 +1,4 @@
+mod annotate;
 mod compress;
 mod edit_tools;
 mod extract;
