@@ -71,6 +71,13 @@
       "tradeoff": "Símbolos puros sin palabra, propios y sin relación con ArtCraft ni Adobe: Hoja doblada es la más literal, Página con marcador la más expresiva de «lector», Pila de páginas la más abstracta y mejor en pequeño/monocromo; todos con capas de fondo, primer plano y monocromo",
       "width": 1600,
       "height": 3120
+    },
+    {
+      "file": "11-logo-atr.html",
+      "title": "Logo PDFReader · triángulo de ATR (Triángulo solo, Página en el hueco, Líneas de texto)",
+      "tradeoff": "Mismo triángulo de ATR sin letras: Triángulo solo es el más fiel a la marca pero no dice «PDF»; Página en el hueco usa el hueco abierto para mostrar un documento; Líneas de texto es el más «lector» y llena la forma, a costa de más detalle a 48 px",
+      "width": 1600,
+      "height": 3740
     }
   ]
 }
