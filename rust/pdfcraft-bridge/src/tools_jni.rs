@@ -1,9 +1,9 @@
 //! JNI entry points of the Convertir tools. All logic lives in the plain modules
 //! (`compress`, `images_pdf`, `extract`, `grayscale`); these only convert arguments.
 
-use crate::{compress, extract, grayscale, images_pdf};
-use jni::objects::{JClass, JObject, JObjectArray, JString};
-use jni::sys::{jboolean, jfloat, jint, jlongArray, JNI_FALSE, JNI_TRUE};
+use crate::{compress, edit_tools, extract, grayscale, images_pdf, resize};
+use jni::objects::{JClass, JIntArray, JObject, JObjectArray, JString};
+use jni::sys::{jboolean, jdouble, jfloat, jint, jlongArray, JNI_FALSE, JNI_TRUE};
 use jni::JNIEnv;
 
 fn throw(env: &mut JNIEnv, msg: &str) {
@@ -199,4 +199,131 @@ pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nati
             -1
         }
     }
+}
+
+/// 0-based page indices from a Java `int[]`; `None` for null (= all pages).
+fn page_list(env: &mut JNIEnv, pages: &JIntArray) -> Option<Vec<usize>> {
+    if pages.is_null() {
+        return None;
+    }
+    let n = env.get_array_length(pages).unwrap_or(0) as usize;
+    let mut buf = vec![0i32; n];
+    env.get_int_array_region(pages, 0, &mut buf).ok()?;
+    Some(buf.into_iter().map(|p| p.max(0) as usize).collect())
+}
+
+/// Shared tail of the Editar entry points: runs `f` on the input, writes the output, returns its count.
+fn run_edit(
+    env: &mut JNIEnv,
+    path: &JString,
+    password: &JString,
+    out_path: &JString,
+    f: impl FnOnce(&[u8], Option<&str>) -> Result<(Vec<u8>, usize), String>,
+) -> jint {
+    let Some(bytes) = read_input(env, path) else { return -1 };
+    let pwd = jstr(env, password);
+    match f(&bytes, pwd.as_deref()) {
+        Ok((out, n)) => {
+            if write_output(env, out_path, &out) {
+                n as jint
+            } else {
+                -1
+            }
+        }
+        Err(e) => {
+            throw(env, &e);
+            -1
+        }
+    }
+}
+
+/// Adds a text watermark to `pages` (null = all); `rgb` is 0xRRGGBB. Returns the pages marked.
+#[no_mangle]
+pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nativeWatermark(
+    mut env: JNIEnv,
+    _class: JClass,
+    path: JString,
+    password: JString,
+    text: JString,
+    opacity: jfloat,
+    rotation: jfloat,
+    font_size: jfloat,
+    rgb: jint,
+    pages: JIntArray,
+    out_path: JString,
+) -> jint {
+    let text = jstr(&mut env, &text).unwrap_or_default();
+    let pages = page_list(&mut env, &pages);
+    let color = [((rgb >> 16) & 255) as f64 / 255.0, ((rgb >> 8) & 255) as f64 / 255.0, (rgb & 255) as f64 / 255.0];
+    let opts = edit_tools::WatermarkOpts { text, opacity: opacity as f64, rotation: rotation as f64, font_size: font_size as f64, color };
+    run_edit(&mut env, &path, &password, &out_path, |b, p| edit_tools::watermark(b, p, &opts, pages.as_deref()))
+}
+
+/// Stamps page numbers from `template` (`<<1>>`, `<<n>>`) at `position` (see `edit_tools::page_numbers`).
+#[no_mangle]
+pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nativePageNumbers(
+    mut env: JNIEnv,
+    _class: JClass,
+    path: JString,
+    password: JString,
+    template: JString,
+    position: jint,
+    start: jint,
+    font_size: jfloat,
+    pages: JIntArray,
+    out_path: JString,
+) -> jint {
+    let template = jstr(&mut env, &template).unwrap_or_default();
+    let pages = page_list(&mut env, &pages);
+    run_edit(&mut env, &path, &password, &out_path, |b, p| {
+        edit_tools::page_numbers(b, p, &template, position, start.max(0) as u32, font_size as f64, pages.as_deref())
+    })
+}
+
+/// Crops `pages` (null = all) by margins in points: left, bottom, right, top.
+#[no_mangle]
+pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nativeCrop(
+    mut env: JNIEnv,
+    _class: JClass,
+    path: JString,
+    password: JString,
+    left: jfloat,
+    bottom: jfloat,
+    right: jfloat,
+    top: jfloat,
+    pages: JIntArray,
+    out_path: JString,
+) -> jint {
+    let pages = page_list(&mut env, &pages);
+    let m = [left as f64, bottom as f64, right as f64, top as f64];
+    run_edit(&mut env, &path, &password, &out_path, |b, p| edit_tools::crop(b, p, m, pages.as_deref()))
+}
+
+/// Resizes every page to the given portrait size; `orientation` 0 auto, 1 vertical, 2 horizontal.
+#[no_mangle]
+pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nativeResize(
+    mut env: JNIEnv,
+    _class: JClass,
+    path: JString,
+    password: JString,
+    width_pt: jdouble,
+    height_pt: jdouble,
+    orientation: jint,
+    out_path: JString,
+) -> jint {
+    run_edit(&mut env, &path, &password, &out_path, |b, p| resize::resize(b, p, width_pt, height_pt, orientation))
+}
+
+/// Flattens annotations and/or form fields; returns how many were merged into the pages.
+#[no_mangle]
+pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nativeFlatten(
+    mut env: JNIEnv,
+    _class: JClass,
+    path: JString,
+    password: JString,
+    comments: jboolean,
+    fields: jboolean,
+    out_path: JString,
+) -> jint {
+    run_edit(&mut env, &path, &password, &out_path, |b, p| edit_tools::flatten(b, p, comments != JNI_FALSE, fields != JNI_FALSE))
 }

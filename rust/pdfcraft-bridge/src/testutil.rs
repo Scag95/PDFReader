@@ -145,3 +145,48 @@ pub fn page_contents(bytes: &[u8]) -> Vec<String> {
         })
         .collect()
 }
+
+/// `pages` text pages of `w`x`h` pt (`extra` = more page-dict entries, e.g. "/Rotate 90"), each with one
+/// Helvetica line and a red square annotation that has an appearance stream.
+pub fn text_pdf(pages: usize, w: f64, h: f64, extra: &str) -> Vec<u8> {
+    let mut objs: Vec<Vec<u8>> = vec![b"<< /Type /Catalog /Pages 2 0 R >>".to_vec()];
+    let kids: Vec<String> = (0..pages).map(|i| format!("{} 0 R", 4 + i * 4)).collect();
+    objs.push(format!("<< /Type /Pages /Kids [{}] /Count {pages} >>", kids.join(" ")).into_bytes());
+    objs.push(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>".to_vec());
+    for i in 0..pages {
+        let page = 4 + i * 4;
+        objs.push(
+            format!(
+                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {w} {h}] /Contents {} 0 R /Annots [{} 0 R] /Resources << /Font << /F1 3 0 R >> >> {extra} >>",
+                page + 1,
+                page + 2
+            )
+            .into_bytes(),
+        );
+        objs.push(stream("", b"BT /F1 12 Tf 20 100 Td (Hola) Tj ET"));
+        objs.push(
+            format!("<< /Type /Annot /Subtype /Square /Rect [10 10 60 30] /C [1 0 0] /F 4 /AP << /N {} 0 R >> >>", page + 3).into_bytes(),
+        );
+        objs.push(stream("/Type /XObject /Subtype /Form /BBox [0 0 50 20]", b"1 0 0 rg 0 0 50 20 re f"));
+    }
+    assemble(objs)
+}
+
+pub fn annot_counts(bytes: &[u8]) -> Vec<usize> {
+    let doc = Document::open_with_password(Arc::new(bytes.to_vec()), None).unwrap();
+    pdfcraft_model::pages(&doc)
+        .iter()
+        .map(|p| p.dict.get(b"Annots").map(|a| doc.resolve(a)).and_then(|a| a.as_array().map(|a| a.len())).unwrap_or(0))
+        .collect()
+}
+
+/// The page dictionary entry `key` as numbers (resolved), per page.
+pub fn page_numbers_of(bytes: &[u8], key: &[u8]) -> Vec<Option<Vec<f64>>> {
+    let doc = Document::open_with_password(Arc::new(bytes.to_vec()), None).unwrap();
+    pdfcraft_model::pages(&doc)
+        .iter()
+        .map(|p| {
+            p.dict.get(key).map(|o| doc.resolve(o)).and_then(|o| o.as_array().map(|a| a.iter().filter_map(|v| doc.resolve(v).as_f64()).collect()))
+        })
+        .collect()
+}

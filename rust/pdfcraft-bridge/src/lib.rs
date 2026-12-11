@@ -1,8 +1,10 @@
 mod compress;
+mod edit_tools;
 mod extract;
 mod grayscale;
 mod images_pdf;
 mod merge;
+mod resize;
 mod tools_jni;
 #[cfg(test)]
 mod testutil;
