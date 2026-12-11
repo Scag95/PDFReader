@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.pdfcraft.mobile.nativebridge.PdfCraftBridge
 import com.pdfcraft.mobile.util.OutputEntry
 import com.pdfcraft.mobile.util.PdfFileHelper
+import com.pdfcraft.mobile.util.friendlyError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -81,6 +82,9 @@ private class ImageToPdfSession : ToolSession {
 
     override val showsInputList: Boolean get() = false
 
+    // The list the user sees (removed images are gone), so "+" never brings them back.
+    override fun currentInputs(inputs: List<PickedFile>): List<PickedFile> = entries.map { it.file }
+
     private fun move(index: Int, delta: Int) {
         val j = index + delta
         if (index !in entries.indices || j !in entries.indices) return
@@ -92,9 +96,8 @@ private class ImageToPdfSession : ToolSession {
         val context = LocalContext.current
         if (sourceInputs != inputs) {
             sourceInputs = inputs
-            val known = entries.associateBy { it.file.uri }
-            entries = if (known.isEmpty()) inputs.map { ImageEntry(it) }
-            else entries.filter { e -> inputs.any { it.uri == e.file.uri } } + inputs.filter { it.uri !in known }.map { ImageEntry(it) }
+            val byUri = entries.associateBy { it.file.uri }
+            entries = syncEntries(entries.map { it.file }, inputs) { it.uri }.map { byUri[it.uri] ?: ImageEntry(it) }
         }
         LaunchedEffect(entries.map { it.file.uri to it.loaded }) {
             for (e in entries) {
@@ -157,17 +160,15 @@ private class ImageToPdfSession : ToolSession {
     override suspend fun run(ctx: ToolRunContext, inputs: List<PickedFile>): List<OutputEntry> {
         resultNote = null
         val list = entries
-        val paths = list.mapIndexed { i, e ->
-            ctx.reportProgress(i.toFloat() / list.size / 2f)
-            ctx.copyToCache(e.file)
-        }
+        val paths = ctx.copyAllToCache(list.map { it.file }) { ctx.reportProgress(it.toFloat() / list.size / 2f) }
         val tmp = ctx.newTempFile("pdf")
         try {
             ctx.reportProgress(null)
             try {
                 PdfCraftBridge.imagesToPdf(paths.map { it.absolutePath }, imageLayout(pageSize, orientation, margin), tmp.absolutePath)
             } catch (e: RuntimeException) {
-                error("No se pudo crear el PDF: ${e.message}. Usa imágenes JPG, PNG, TIFF, GIF o BMP.")
+                android.util.Log.w("ImageToPdf", "imagesToPdf failed", e)
+                error(friendlyError(e) + if (friendlyError(e).contains("imágenes JPG")) "" else ". Usa imágenes JPG, PNG, TIFF, GIF o BMP.")
             }
             resultNote = "${list.size} ${if (list.size == 1) "página" else "páginas"}"
             return listOf(ctx.saveOutput(tmp, list.first().file.name, "imagenes"))

@@ -41,7 +41,7 @@ pub fn assemble(objs: Vec<Vec<u8>>) -> Vec<u8> {
     out
 }
 
-fn stream(dict: &str, data: &[u8]) -> Vec<u8> {
+pub fn stream(dict: &str, data: &[u8]) -> Vec<u8> {
     let mut o = format!("<< {dict} /Length {} >>\nstream\n", data.len()).into_bytes();
     o.extend_from_slice(data);
     o.extend_from_slice(b"\nendstream");
@@ -142,6 +142,128 @@ pub fn page_contents(bytes: &[u8]) -> Vec<String> {
                 }
             }
             String::from_utf8_lossy(&out).into_owned()
+        })
+        .collect()
+}
+
+/// `pages` text pages of `w`x`h` pt (`extra` = more page-dict entries, e.g. "/Rotate 90"), each with one
+/// Helvetica line and a red square annotation that has an appearance stream.
+pub fn text_pdf(pages: usize, w: f64, h: f64, extra: &str) -> Vec<u8> {
+    let mut objs: Vec<Vec<u8>> = vec![b"<< /Type /Catalog /Pages 2 0 R >>".to_vec()];
+    let kids: Vec<String> = (0..pages).map(|i| format!("{} 0 R", 4 + i * 4)).collect();
+    objs.push(format!("<< /Type /Pages /Kids [{}] /Count {pages} >>", kids.join(" ")).into_bytes());
+    objs.push(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>".to_vec());
+    for i in 0..pages {
+        let page = 4 + i * 4;
+        objs.push(
+            format!(
+                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {w} {h}] /Contents {} 0 R /Annots [{} 0 R] /Resources << /Font << /F1 3 0 R >> >> {extra} >>",
+                page + 1,
+                page + 2
+            )
+            .into_bytes(),
+        );
+        objs.push(stream("", b"BT /F1 12 Tf 20 100 Td (Hola) Tj ET"));
+        objs.push(
+            format!("<< /Type /Annot /Subtype /Square /Rect [10 10 60 30] /C [1 0 0] /F 4 /AP << /N {} 0 R >> >>", page + 3).into_bytes(),
+        );
+        objs.push(stream("/Type /XObject /Subtype /Form /BBox [0 0 50 20]", b"1 0 0 rg 0 0 50 20 re f"));
+    }
+    assemble(objs)
+}
+
+pub fn annot_counts(bytes: &[u8]) -> Vec<usize> {
+    let doc = Document::open_with_password(Arc::new(bytes.to_vec()), None).unwrap();
+    pdfcraft_model::pages(&doc)
+        .iter()
+        .map(|p| p.dict.get(b"Annots").map(|a| doc.resolve(a)).and_then(|a| a.as_array().map(|a| a.len())).unwrap_or(0))
+        .collect()
+}
+
+/// The page dictionary entry `key` as numbers (resolved), per page.
+pub fn page_numbers_of(bytes: &[u8], key: &[u8]) -> Vec<Option<Vec<f64>>> {
+    let doc = Document::open_with_password(Arc::new(bytes.to_vec()), None).unwrap();
+    pdfcraft_model::pages(&doc)
+        .iter()
+        .map(|p| {
+            p.dict.get(key).map(|o| doc.resolve(o)).and_then(|o| o.as_array().map(|a| a.iter().filter_map(|v| doc.resolve(v).as_f64()).collect()))
+        })
+        .collect()
+}
+
+/// An 8-bit RGBA PNG (stored deflate, no compression) of `w`x`h` pixels: a fully opaque black
+/// square in the middle, transparent elsewhere.
+pub fn rgba_png(w: u32, h: u32) -> Vec<u8> {
+    fn crc(data: &[u8]) -> u32 {
+        let mut c = 0xFFFF_FFFFu32;
+        for &b in data {
+            c ^= b as u32;
+            for _ in 0..8 {
+                c = if c & 1 != 0 { 0xEDB8_8320 ^ (c >> 1) } else { c >> 1 };
+            }
+        }
+        !c
+    }
+    fn chunk(out: &mut Vec<u8>, kind: &[u8; 4], data: &[u8]) {
+        out.extend_from_slice(&(data.len() as u32).to_be_bytes());
+        let mut body = kind.to_vec();
+        body.extend_from_slice(data);
+        out.extend_from_slice(&body);
+        out.extend_from_slice(&crc(&body).to_be_bytes());
+    }
+    let mut raw = Vec::new();
+    for y in 0..h {
+        raw.push(0);
+        for x in 0..w {
+            let inside = x >= w / 4 && x < w * 3 / 4 && y >= h / 4 && y < h * 3 / 4;
+            raw.extend_from_slice(&[0, 0, 0, if inside { 255 } else { 0 }]);
+        }
+    }
+    let (mut a, mut b) = (1u32, 0u32);
+    for &v in &raw {
+        a = (a + v as u32) % 65521;
+        b = (b + a) % 65521;
+    }
+    let mut z = vec![0x78, 0x01];
+    let blocks: Vec<&[u8]> = raw.chunks(65535).collect();
+    for (i, blk) in blocks.iter().enumerate() {
+        z.push(if i + 1 == blocks.len() { 1 } else { 0 });
+        z.extend_from_slice(&(blk.len() as u16).to_le_bytes());
+        z.extend_from_slice(&(!(blk.len() as u16)).to_le_bytes());
+        z.extend_from_slice(blk);
+    }
+    z.extend_from_slice(&((b << 16) | a).to_be_bytes());
+    let mut out = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
+    let mut ihdr = Vec::new();
+    ihdr.extend_from_slice(&w.to_be_bytes());
+    ihdr.extend_from_slice(&h.to_be_bytes());
+    ihdr.extend_from_slice(&[8, 6, 0, 0, 0]);
+    chunk(&mut out, b"IHDR", &ihdr);
+    chunk(&mut out, b"IDAT", &z);
+    chunk(&mut out, b"IEND", &[]);
+    out
+}
+
+/// Per page: the names in `/Resources /XObject` and whether any of those images has an `/SMask`.
+pub fn page_xobjects(bytes: &[u8]) -> Vec<(Vec<String>, bool)> {
+    let doc = Document::open_with_password(Arc::new(bytes.to_vec()), None).unwrap();
+    pdfcraft_model::pages(&doc)
+        .iter()
+        .map(|p| {
+            let res = p.dict.get(b"Resources").map(|r| doc.resolve(r)).and_then(|r| r.as_dict().cloned());
+            let xo = res.and_then(|r| r.get(b"XObject").map(|x| doc.resolve(x))).and_then(|x| x.as_dict().cloned());
+            let mut names = Vec::new();
+            let mut smask = false;
+            if let Some(xo) = xo {
+                for (k, v) in xo.iter() {
+                    names.push(String::from_utf8_lossy(k).into_owned());
+                    if let Object::Stream(s) = &*doc.resolve(v) {
+                        smask |= s.dict.contains(b"SMask");
+                    }
+                }
+            }
+            names.sort();
+            (names, smask)
         })
         .collect()
 }

@@ -63,6 +63,9 @@ import com.pdfcraft.mobile.util.OutputEntry
 import com.pdfcraft.mobile.util.OutputStore
 import com.pdfcraft.mobile.util.PdfFileHelper
 import com.pdfcraft.mobile.util.UriActions
+import com.pdfcraft.mobile.util.friendlyError
+import com.pdfcraft.mobile.util.reportError
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -127,6 +130,12 @@ interface ToolSession {
      * Write results with [ToolRunContext.saveOutput] and return the entries (shown in the result step).
      */
     suspend fun run(ctx: ToolRunContext, inputs: List<PickedFile>): List<OutputEntry>
+
+    /** Inputs as the user currently sees them (e.g. after removing items in [Options]); "+" appends to these. */
+    fun currentInputs(inputs: List<PickedFile>): List<PickedFile> = inputs
+
+    /** Called when the flow is discarded for good (not on configuration changes): delete cache copies. */
+    fun release() {}
 }
 
 /** Helpers passed to [ToolSession.run]. */
@@ -138,10 +147,28 @@ class ToolRunContext(val context: Context, private val onProgress: (Float?) -> U
     fun copyToCache(file: PickedFile): File {
         val dir = File(context.cacheDir, "tool_inputs").apply { mkdirs() }
         val target = File(dir, "${System.nanoTime()}_${file.name.replace(Regex("[^a-zA-Z0-9._-]"), "_")}")
-        context.contentResolver.openInputStream(file.uri)?.use { i -> target.outputStream().use { i.copyTo(it) } }
-            ?: error("No se pudo leer ${file.name}")
+        try {
+            context.contentResolver.openInputStream(file.uri)?.use { i -> target.outputStream().use { i.copyTo(it) } }
+                ?: error("No se pudo leer ${file.name}")
+        } catch (e: Throwable) {
+            target.delete()
+            throw e
+        }
         return target
     }
+
+    /** Copies all [files] to the cache; if one fails, the copies already made are deleted. */
+    fun copyAllToCache(files: List<PickedFile>, onEach: (Int) -> Unit = {}): List<File> =
+        mapOrCleanup(files.withIndex().toList(), { (i, f) -> onEach(i); copyToCache(f) }) { it.delete() }
+
+    /**
+     * Publishes all [staged] files to Download/PdfCraft only when every one succeeds; if publishing
+     * fails midway, outputs already published are deleted. Staged files are not deleted here.
+     */
+    fun publishAll(staged: List<StagedOutput>, onEach: (Int) -> Unit = {}): List<OutputEntry> =
+        publishAllOrRollback(staged.withIndex().toList(), { (i, s) ->
+            onEach(i); saveOutput(s.file, s.baseName, s.suffix, s.extension)
+        }) { OutputStore.delete(context, it) }
 
     /** A fresh temp file in the cache for native code to write into; hand it to [saveOutput]. */
     fun newTempFile(extension: String = "pdf"): File =
@@ -151,6 +178,9 @@ class ToolRunContext(val context: Context, private val onProgress: (Float?) -> U
     fun saveOutput(source: File, baseName: String, suffix: String, extension: String = "pdf"): OutputEntry =
         OutputStore.save(context, source, baseName, suffix, extension)
 }
+
+/** An output written to a temp location, not yet visible to the user. */
+class StagedOutput(val file: File, val baseName: String, val suffix: String, val extension: String)
 
 /** Registry of runnable tools, keyed by [ToolRunner.toolId]. */
 object ToolRegistry {
@@ -175,11 +205,32 @@ object ToolRegistry {
         register(PdfToImageRunner)
         register(ExtractImagesRunner)
         register(GrayscaleRunner)
-        // T5+: further ToolRegistry.register(...) calls go here.
+        register(WatermarkRunner)
+        register(PageNumbersRunner)
+        register(CropRunner)
+        register(ResizeRunner)
+        register(FlattenRunner)
+        register(SignRunner)
+        register(AnnotateRunner)
+        // T10+: further ToolRegistry.register(...) calls go here.
     }
 }
 
-private enum class Step { PICK, OPTIONS, RUNNING, RESULT }
+internal enum class Step { PICK, OPTIONS, RUNNING, RESULT }
+
+/**
+ * Everything of one tool flow that must survive a configuration change (theme, locale…). Lives in
+ * [com.pdfcraft.mobile.ui.ShellViewModel]; runs in its [scope] so a running job is not cancelled either.
+ */
+class ToolFlowState(val tool: ToolDef, val runner: ToolRunner, val scope: CoroutineScope) {
+    val session: ToolSession = runner.createSession()
+    internal var step by mutableStateOf(Step.PICK)
+    var inputs by mutableStateOf<List<PickedFile>>(emptyList())
+    var error by mutableStateOf<String?>(null)
+    var progress by mutableFloatStateOf(-1f)
+    var outputs by mutableStateOf<List<OutputEntry>>(emptyList())
+    var appendOnPick = false
+}
 
 /**
  * Full-screen flow for one tool. [onOpenOutput] is called when the user taps "Abrir" on a result
@@ -188,34 +239,34 @@ private enum class Step { PICK, OPTIONS, RUNNING, RESULT }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ToolFlowScreen(
-    tool: ToolDef,
-    runner: ToolRunner,
+    state: ToolFlowState,
     onBack: () -> Unit,
     onOpenOutput: (OutputEntry) -> Unit
 ) {
-    val context = LocalContext.current
+    val tool = state.tool
+    val runner = state.runner
+    val session = state.session
+    val context = LocalContext.current.applicationContext
+    val uiContext = LocalContext.current
     val scope = rememberCoroutineScope()
-    val session = remember(runner) { runner.createSession() }
-    var step by remember { mutableStateOf(Step.PICK) }
-    var inputs by remember { mutableStateOf<List<PickedFile>>(emptyList()) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var progress by remember { mutableFloatStateOf(-1f) }
-    var outputs by remember { mutableStateOf<List<OutputEntry>>(emptyList()) }
+    var step by state::step
+    var inputs by state::inputs
+    var error by state::error
+    var progress by state::progress
+    val outputs = state.outputs
     var saveTarget by remember { mutableStateOf<OutputEntry?>(null) }
 
-    var appendOnPick by remember { mutableStateOf(false) }
-
     fun onPicked(uris: List<Uri>) {
-        val append = appendOnPick
-        appendOnPick = false
+        val append = state.appendOnPick
+        state.appendOnPick = false
         if (uris.isEmpty()) return
         scope.launch {
             val picked = withContext(Dispatchers.IO) {
                 uris.map { u ->
-                    PickedFile(u, PdfFileHelper.getFileName(context, u), sizeOf(context, u))
+                    PickedFile(u, PdfFileHelper.getFileName(uiContext, u), sizeOf(uiContext, u))
                 }
             }
-            inputs = if (append) appendNew(inputs, picked) { it.uri } else picked
+            inputs = if (append) appendNew(session.currentInputs(inputs), picked) { it.uri } else picked
             error = null
             step = Step.OPTIONS
         }
@@ -238,14 +289,14 @@ fun ToolFlowScreen(
                     withContext(Dispatchers.IO) { UriActions.copyUriToUri(context, src.uri, dest) }
                     android.widget.Toast.makeText(context, "Copia guardada", android.widget.Toast.LENGTH_SHORT).show()
                 } catch (e: Exception) {
-                    android.widget.Toast.makeText(context, "Error al guardar: ${e.message}", android.widget.Toast.LENGTH_LONG).show()
+                    android.widget.Toast.makeText(context, "Error al guardar: ${friendlyError(e)}", android.widget.Toast.LENGTH_LONG).show()
                 }
             }
         }
     }
 
     fun launchPicker(append: Boolean = false) {
-        appendOnPick = append
+        state.appendOnPick = append
         if (runner.input.multiple) pickMulti.launch(runner.input.mimeTypes) else pickSingle.launch(runner.input.mimeTypes)
     }
 
@@ -258,15 +309,15 @@ fun ToolFlowScreen(
         error = null
         progress = -1f
         step = Step.RUNNING
-        scope.launch {
+        state.scope.launch {
             try {
                 val ctx = ToolRunContext(context) { progress = it ?: -1f }
-                outputs = withContext(Dispatchers.IO) { session.run(ctx, inputs) }
+                state.outputs = withContext(Dispatchers.IO) { session.run(ctx, inputs) }
                 step = Step.RESULT
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
-                error = e.message ?: "Error desconocido"
+            } catch (e: Throwable) {
+                error = reportError("ToolFlow", e)
                 step = Step.OPTIONS
             }
         }

@@ -120,9 +120,24 @@ private class PdfToImageSession : PdfPageToolSession() {
         sel.error?.let { error(it) }
         val sizes = PdfCraftBridge.pageSizes(handle)
         val ext = if (png) "png" else "jpg"
-        val outs = ArrayList<OutputEntry>()
-        sel.pages.forEachIndexed { i, p ->
-            ctx.reportProgress(i.toFloat() / sel.pages.size)
+        // Pages are encoded to temp files; nothing reaches Download/PdfCraft unless every page succeeded.
+        val staged = ArrayList<StagedOutput>()
+        try {
+            renderAll(ctx, handle, sizes, sel.pages, ext, baseName, staged)
+            val outs = ctx.publishAll(staged) { ctx.reportProgress(it.toFloat() / staged.size) }
+            resultNote = "${outs.size} ${if (outs.size == 1) "imagen" else "imágenes"} (${if (png) "PNG" else "JPG"}, $dpi DPI)"
+            return outs
+        } finally {
+            staged.forEach { it.file.delete() }
+        }
+    }
+
+    private fun renderAll(
+        ctx: ToolRunContext, handle: Long, sizes: List<PdfPageSize>, pages: List<Int>,
+        ext: String, baseName: String, staged: MutableList<StagedOutput>
+    ) {
+        pages.forEachIndexed { i, p ->
+            ctx.reportProgress(i.toFloat() / pages.size / 2f)
             val size = sizes.getOrNull(p) ?: PdfPageSize(595f, 842f)
             val bmp = try {
                 // One page at a time; the bitmap is recycled before the next page is rendered.
@@ -131,20 +146,20 @@ private class PdfToImageSession : PdfPageToolSession() {
                 error("No hay memoria suficiente para renderizar la página ${p + 1} a $dpi DPI; prueba con menos resolución")
             } ?: error("No se pudo renderizar la página ${p + 1}")
             val tmp = ctx.newTempFile(ext)
+            var keep = false
             try {
                 val ok = FileOutputStream(tmp).use { out ->
                     if (png) bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
                     else bmp.compress(Bitmap.CompressFormat.JPEG, quality, out)
                 }
                 if (!ok) error("No se pudo codificar la página ${p + 1}")
-                outs.add(ctx.saveOutput(tmp, baseName, pageImageSuffix(p), ext))
+                staged += StagedOutput(tmp, baseName, pageImageSuffix(p), ext)
+                keep = true
             } finally {
                 bmp.recycle()
-                tmp.delete()
+                if (!keep) tmp.delete()
             }
         }
-        resultNote = "${outs.size} ${if (outs.size == 1) "imagen" else "imágenes"} (${if (png) "PNG" else "JPG"}, $dpi DPI)"
-        return outs
     }
 }
 
@@ -191,11 +206,9 @@ private class ExtractImagesSession : PdfPageToolSession() {
                     else "No se ha podido extraer ninguna imagen: " + skipped.joinToString("; ")
                 )
             }
-            val outs = manifest.images.mapIndexed { i, f ->
-                ctx.reportProgress(i.toFloat() / manifest.images.size)
-                val file = File(f.path)
-                ctx.saveOutput(file, baseName, extractedImageSuffix(i + 1), f.extension).also { file.delete() }
-            }
+            // Publish only when every image can be saved (rolled back otherwise); temps go in `finally`.
+            val staged = manifest.images.mapIndexed { i, f -> StagedOutput(File(f.path), baseName, extractedImageSuffix(i + 1), f.extension) }
+            val outs = ctx.publishAll(staged) { ctx.reportProgress(it.toFloat() / staged.size) }
             val n = outs.size
             resultNote = (listOf("$n ${if (n == 1) "imagen extraída" else "imágenes extraídas"}") + skipped).joinToString("\n")
             return outs

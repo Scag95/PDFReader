@@ -45,6 +45,27 @@ object PdfCraftBridge {
     ): Boolean
     private external fun nativeExtractImages(path: String, password: String?, minSide: Int, outDir: String): Array<String>?
     private external fun nativeGrayscale(path: String, password: String?, annotations: Boolean, outputPath: String): Int
+    private external fun nativeWatermark(
+        path: String, password: String?, text: String, opacity: Float, rotation: Float, fontSize: Float,
+        rgb: Int, pages: IntArray?, outputPath: String
+    ): Int
+    private external fun nativePageNumbers(
+        path: String, password: String?, template: String, position: Int, start: Int, fontSize: Float,
+        pages: IntArray?, outputPath: String
+    ): Int
+    private external fun nativeCrop(
+        path: String, password: String?, left: Float, bottom: Float, right: Float, top: Float,
+        pages: IntArray?, outputPath: String
+    ): Int
+    private external fun nativeResize(
+        path: String, password: String?, widthPt: Double, heightPt: Double, orientation: Int, outputPath: String
+    ): Int
+    private external fun nativeFlatten(path: String, password: String?, comments: Boolean, fields: Boolean, outputPath: String): Int
+    private external fun nativeSign(
+        path: String, password: String?, pngPath: String, page: Int, left: Float, top: Float, width: Float, height: Float,
+        outputPath: String
+    ): Int
+    private external fun nativeAnnotate(path: String, password: String?, spec: String, outputPath: String): Int
     private external fun nativePageText(handle: Long, pageIndex: Int): String?
     private external fun nativeSelectWordAt(handle: Long, pageIndex: Int, xPt: Float, yPt: Float): String?
     private external fun nativeUpdateSelection(
@@ -117,6 +138,50 @@ object PdfCraftBridge {
     /** Converts to grayscale; returns how many images stayed in colour. */
     fun grayscale(path: String, password: String?, annotations: Boolean, outputPath: String): Int =
         nativeGrayscale(path, password, annotations, outputPath).also { if (it < 0) error("No se pudo convertir a escala de grises") }
+
+    /** Text watermark on [pages] (0-based; null = all). [rgb] is 0xRRGGBB, [fontSize] 0 = automatic. Returns pages marked. */
+    fun watermark(
+        path: String, password: String?, text: String, opacity: Float, rotation: Float, fontSize: Float,
+        rgb: Int, pages: IntArray?, outputPath: String
+    ): Int = nativeWatermark(path, password, text, opacity, rotation, fontSize, rgb, pages, outputPath)
+        .also { if (it < 0) error("No se pudo añadir la marca de agua") }
+
+    /** Stamps [template] (`<<1>>` number, `<<n>>` total) at [position] (0 abajo centro … 5 arriba izquierda). */
+    fun pageNumbers(
+        path: String, password: String?, template: String, position: Int, start: Int, fontSize: Float,
+        pages: IntArray?, outputPath: String
+    ): Int = nativePageNumbers(path, password, template, position, start, fontSize, pages, outputPath)
+        .also { if (it < 0) error("No se pudo numerar las páginas") }
+
+    /** Crops [pages] (null = all) by margins in points as displayed. Returns pages cropped. */
+    fun crop(
+        path: String, password: String?, leftPt: Float, bottomPt: Float, rightPt: Float, topPt: Float,
+        pages: IntArray?, outputPath: String
+    ): Int = nativeCrop(path, password, leftPt, bottomPt, rightPt, topPt, pages, outputPath)
+        .also { if (it < 0) error("No se pudo recortar el PDF") }
+
+    /** Resizes every page to a portrait [widthPt] x [heightPt] (orientation 0 auto, 1 vertical, 2 horizontal). */
+    fun resize(path: String, password: String?, widthPt: Double, heightPt: Double, orientation: Int, outputPath: String): Int =
+        nativeResize(path, password, widthPt, heightPt, orientation, outputPath)
+            .also { if (it < 0) error("No se pudo cambiar el tamaño de las páginas") }
+
+    /** Flattens annotations and/or form fields; returns how many were merged into the pages. */
+    fun flatten(path: String, password: String?, comments: Boolean, fields: Boolean, outputPath: String): Int =
+        nativeFlatten(path, password, comments, fields, outputPath).also { if (it < 0) error("No se pudo aplanar el PDF") }
+
+    /**
+     * Stamps the PNG at [pngPath] (transparent background) on [page] (0-based). The box is given as fractions of
+     * the page as displayed, origin top-left. Returns the pages stamped (1).
+     */
+    fun sign(
+        path: String, password: String?, pngPath: String, page: Int, left: Float, top: Float, width: Float, height: Float,
+        outputPath: String
+    ): Int = nativeSign(path, password, pngPath, page, left, top, width, height, outputPath)
+        .also { if (it < 0) error("No se pudo añadir la firma") }
+
+    /** Adds the annotations in [spec] (one per line, see `AnnotateHelpers.encodeAnnotations`); returns how many. */
+    fun annotate(path: String, password: String?, spec: String, outputPath: String): Int =
+        nativeAnnotate(path, password, spec, outputPath).also { if (it < 0) error("No se pudieron añadir las anotaciones") }
 
     fun pageText(handle: Long, pageIndex: Int): String =
         nativePageText(handle, pageIndex).orEmpty()

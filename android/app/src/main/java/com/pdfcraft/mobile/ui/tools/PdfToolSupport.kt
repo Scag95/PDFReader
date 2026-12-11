@@ -37,6 +37,8 @@ import com.pdfcraft.mobile.nativebridge.PdfCraftBridge
 import com.pdfcraft.mobile.nativebridge.PdfPageSize
 import com.pdfcraft.mobile.ui.PageThumbnailCard
 import com.pdfcraft.mobile.util.OutputEntry
+import com.pdfcraft.mobile.util.friendlyMessage
+import com.pdfcraft.mobile.util.reportError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -55,7 +57,8 @@ internal fun tryOpenPdf(path: String, password: String?): OpenResult = try {
     if (msg.contains("password", ignoreCase = true) || msg.contains("encrypt", ignoreCase = true)) {
         OpenResult.NeedsPassword(wrongPassword = !password.isNullOrEmpty())
     } else {
-        OpenResult.Failed("No se pudo abrir el PDF: $msg")
+        android.util.Log.w("PdfTool", "open failed: $msg", e)
+        OpenResult.Failed(friendlyMessage(msg).let { if (it.startsWith("No se pudo abrir")) it else "No se pudo abrir el PDF: $it" })
     }
 }
 
@@ -184,9 +187,11 @@ internal abstract class PdfPageToolSession : ToolSession {
             val result = withContext(Dispatchers.IO) {
                 val local = if (cachedKey == key && cached?.exists() == true) cached!! else {
                     try {
+                        cached?.delete()
+                        cached = null; cachedKey = null
                         ToolRunContext(context) {}.copyToCache(file).also { cached = it; cachedKey = key }
                     } catch (e: Exception) {
-                        return@withContext OpenResult.Failed(e.message ?: "No se pudo leer el archivo")
+                        return@withContext OpenResult.Failed(reportError("PdfTool", e))
                     }
                 }
                 val r = tryOpenPdf(local.absolutePath, password)
@@ -234,7 +239,10 @@ internal abstract class PdfPageToolSession : ToolSession {
 
     final override suspend fun run(ctx: ToolRunContext, inputs: List<PickedFile>): List<OutputEntry> {
         val file = inputs.first()
-        val local = cached?.takeIf { cachedKey == file.uri.toString() && it.exists() } ?: ctx.copyToCache(file)
+        // One copy of the input: reuse the one made while opening the options; only copy if missing,
+        // and then remove that extra copy after the run.
+        val reused = cached?.takeIf { cachedKey == file.uri.toString() && it.exists() }
+        val local = reused ?: ctx.copyToCache(file)
         inputFile = local
         resultNote = null
         val opened = tryOpenPdf(local.absolutePath, password)
@@ -247,7 +255,15 @@ internal abstract class PdfPageToolSession : ToolSession {
             return process(ctx, h, PdfCraftBridge.pageCount(h), file.name)
         } finally {
             PdfCraftBridge.close(h)
+            if (reused == null) local.delete()
+            inputFile = null
         }
+    }
+
+    override fun release() {
+        cached?.delete()
+        cached = null
+        cachedKey = null
     }
 
     /** Writes [pages] (0-based, in order) with optional [rotations] into a new saved output. */

@@ -1,10 +1,12 @@
 package com.pdfcraft.mobile.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 
 // "Arena" palette (design/pdfcraft-libre/07-nativo-paletas.html and 08-arena-oscuro.html):
@@ -89,8 +91,10 @@ fun PdfCraftTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) ArenaDark else ArenaLight,
-        content = content
-    )
+    val scheme = if (darkTheme) ArenaDark else ArenaLight
+    MaterialTheme(colorScheme = scheme) {
+        // Screens that paint their own background (tool flow) have no Surface above them, so
+        // un-coloured Text would fall back to black and vanish in dark mode.
+        CompositionLocalProvider(LocalContentColor provides scheme.onBackground, content = content)
+    }
 }
