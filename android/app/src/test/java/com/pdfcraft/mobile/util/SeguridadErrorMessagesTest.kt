@@ -38,4 +38,26 @@ class SeguridadErrorMessagesTest {
     @Test fun spanishOpenFailureStillPassesThrough() {
         assertEquals("No se pudo abrir el PDF: puede estar dañado", friendlyMessage("No se pudo abrir el PDF: puede estar dañado"))
     }
+
+    // Unrelated messages that merely contain "metadata"/"redact" keep their baseline mapping.
+    @Test fun unrelatedMessagesMentioningMetadataOrRedactAreNotRewritten() {
+        assertEquals("No se pudo comprimir el PDF", friendlyMessage("Failed to compress PDF: bad metadata stream"))
+        assertEquals("No se pudo abrir el PDF: puede estar dañado o no ser un PDF válido", friendlyMessage("Cannot open PDF: redacted xref"))
+        assertEquals("No se pudo unir los PDF", friendlyMessage("Failed to merge: metadata mismatch"))
+        assertEquals(GENERIC_ERROR, friendlyMessage("Something about metadata"))
+        assertEquals(GENERIC_ERROR, friendlyMessage("redacted"))
+    }
+
+    // The bridge reports redaction failures as "No se pudo censurar: <engine text>" (security.rs).
+    @Test fun bridgeRedactFailureShowsFailClosedMessage() {
+        assertEquals(
+            "No se pudo censurar: se canceló para no dejar contenido sin borrar y no se creó ningún archivo",
+            friendlyMessage("No se pudo censurar: pattern content cannot be redacted")
+        )
+    }
+
+    @Test fun metadataFailuresStillMapByPrefix() {
+        assertEquals("No se pudieron guardar los metadatos", friendlyMessage("Failed to set metadata: x"))
+        assertEquals("No se pudieron guardar los metadatos", friendlyMessage("Failed to read metadata"))
+    }
 }

@@ -79,11 +79,10 @@ pub fn protect<'a>(
     save(&doc)
 }
 
-/// Opens with `password` and saves without encryption.
+/// Opens with `password` and saves without encryption. An empty password is tried as "no
+/// password" (owner-only PDFs open without one); if the document needs one, the engine's
+/// wrong-password error surfaces as usual.
 pub fn unlock<'a>(bytes: impl Into<Cow<'a, [u8]>>, password: &str) -> Result<Vec<u8>, String> {
-    if password.is_empty() {
-        return Err("Escribe la contraseña del PDF".into());
-    }
     let mut doc = open(bytes, Some(password))?;
     doc.remove_encryption();
     save(&doc)
@@ -102,6 +101,11 @@ pub fn redact<'a>(bytes: impl Into<Cow<'a, [u8]>>, password: Option<&str>, pages
     let count = pdfcraft_model::pages(&doc).len();
     if let Some(bad) = pages.iter().find(|p| **p >= count) {
         return Err(format!("La página {} no existe: el PDF tiene {count}", bad + 1));
+    }
+    // Fail closed: `apply` processes every Redact annotation on the selected pages, so marks already
+    // in the input there would be applied too, removing content the user never marked.
+    if let Some(s) = pdfcraft_annot::summaries(&doc).iter().filter(|s| s.subtype == "Redact").find(|s| pages.contains(&s.page)) {
+        return Err(format!("La página {} ya tiene marcas de censura sin aplicar; no se puede censurar sin aplicarlas también", s.page + 1));
     }
     let mut marks = Vec::new();
     for (i, r) in rects.chunks_exact(4).enumerate() {
@@ -299,7 +303,7 @@ mod tests {
     #[test]
     fn unlock_output_opens_without_password() {
         let locked = protect(fixture(), None, "u", "o", true, false, false).unwrap();
-        assert!(unlock(locked.clone(), "").unwrap_err().contains("contraseña"));
+        assert!(unlock(locked.clone(), "").unwrap_err().contains("No se pudo abrir"), "empty password on a user-locked PDF");
         assert!(unlock(locked.clone(), "wrong").unwrap_err().contains("No se pudo abrir"));
         let out = unlock(locked.clone(), "u").unwrap();
         let doc = Document::open_with_password(Arc::new(out.clone()), None).unwrap();
@@ -425,6 +429,79 @@ mod tests {
     fn redact_fails_closed_without_page_geometry() {
         let src = page_with("/MediaBox [0 0 300 300]", (20.0, 100.0), (20.0, 200.0));
         assert!(redact(src, None, &[3], &[0.0, 0.0, 10.0, 10.0]).is_err());
+    }
+
+    #[test]
+    fn unlock_accepts_an_empty_password_for_owner_only_pdfs() {
+        let mut doc = Document::open_with_password(Arc::new(fixture()), None).unwrap();
+        doc.set_encryption(&NewEncryption {
+            algorithm: Algorithm::Aes256,
+            user_password: "",
+            owner_password: "dueño",
+            permissions: permission_flags(false, false, false),
+            encrypt_metadata: true,
+            seed: seed().unwrap(),
+        })
+        .unwrap();
+        let locked = save(&doc).unwrap();
+        let opened = Document::open_with_password(Arc::new(locked.clone()), None).unwrap();
+        assert!(!opened.permissions().unwrap().print(), "restricted");
+        let out = unlock(locked, "").unwrap();
+        let doc = Document::open_with_password(Arc::new(out.clone()), None).unwrap();
+        assert!(doc.security().is_none(), "encryption removed");
+        assert_eq!(pdfcraft_model::pages(&doc).len(), 2);
+        assert!(page_contents(&out)[0].contains("Hola"));
+    }
+
+    /// Two pages; page n holds SECRETOn at (20,100) and PUBLICOn at (20,200).
+    fn two_page_texts() -> Vec<u8> {
+        assemble(vec![
+            b"<< /Type /Catalog /Pages 2 0 R >>".to_vec(),
+            b"<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>".to_vec(),
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>".to_vec(),
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Contents 5 0 R /Resources << /Font << /F1 3 0 R >> >> >>".to_vec(),
+            stream("", b"BT /F1 12 Tf 20 100 Td (SECRETO1) Tj ET BT /F1 12 Tf 20 200 Td (PUBLICO1) Tj ET"),
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Contents 7 0 R /Resources << /Font << /F1 3 0 R >> >> >>".to_vec(),
+            stream("", b"BT /F1 12 Tf 20 100 Td (SECRETO2) Tj ET BT /F1 12 Tf 20 200 Td (PUBLICO2) Tj ET"),
+        ])
+    }
+
+    #[test]
+    fn redact_two_marks_on_one_page_hit_their_own_rects() {
+        // Displayed y 180..210 = user y 90..120 (SECRETO), 80..110 = user y 190..220 (PUBLICO).
+        let marks = [10.0, 180.0, 150.0, 210.0, 10.0, 80.0, 150.0, 110.0];
+        let (out, report) = redact(two_page_texts(), None, &[0, 0], &marks).unwrap();
+        let c = page_contents(&out);
+        assert!(!c[0].contains("SECRETO1") && !c[0].contains("PUBLICO1"), "{}", c[0]);
+        assert!(c[1].contains("SECRETO2") && c[1].contains("PUBLICO2"), "{}", c[1]);
+        assert!(report.contains("marks=2"), "{report}");
+    }
+
+    #[test]
+    fn redact_marks_in_non_ascending_page_order_keep_page_and_rect_aligned() {
+        // Mark 0 → page 2 over SECRETO2; mark 1 → page 1 over PUBLICO1.
+        let marks = [10.0, 180.0, 150.0, 210.0, 10.0, 80.0, 150.0, 110.0];
+        let (out, report) = redact(two_page_texts(), None, &[1, 0], &marks).unwrap();
+        let c = page_contents(&out);
+        assert!(!c[1].contains("SECRETO2") && c[1].contains("PUBLICO2"), "{}", c[1]);
+        assert!(!c[0].contains("PUBLICO1") && c[0].contains("SECRETO1"), "{}", c[0]);
+        assert!(report.contains("marks=2"), "{report}");
+    }
+
+    #[test]
+    fn redact_fails_closed_when_the_page_already_has_unapplied_redact_marks() {
+        // Page 2 already holds a Redact annotation over PUBLICO2.
+        let mut doc = Document::open_with_password(Arc::new(two_page_texts()), None).unwrap();
+        let shape = Shape::Redact { quads: vec![rect_quad([10.0, 190.0, 150.0, 220.0])], overlay: String::new(), look: Default::default() };
+        let style = Style::default_for(&shape);
+        add_annotation(&mut doc, &NewAnnotation { page: 1, shape, style, contents: String::new(), author: String::new() }, &Meta::default()).unwrap();
+        let src = save(&doc).unwrap();
+        let mark = [10.0, 180.0, 150.0, 210.0];
+        let err = redact(src.clone(), None, &[1], &mark).unwrap_err();
+        assert_eq!(err, "La página 2 ya tiene marcas de censura sin aplicar; no se puede censurar sin aplicarlas también");
+        // The other page is unaffected: only target pages are checked.
+        let (out, _) = redact(src, None, &[0], &mark).unwrap();
+        assert!(page_contents(&out)[1].contains("PUBLICO2"));
     }
 
     fn set(k: &str, v: &str) -> (String, String) {

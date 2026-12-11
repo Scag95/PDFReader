@@ -42,7 +42,9 @@ import androidx.compose.ui.unit.dp
 import com.pdfcraft.mobile.nativebridge.PdfCraftBridge
 import com.pdfcraft.mobile.nativebridge.PdfPageSize
 import com.pdfcraft.mobile.util.OutputEntry
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -121,7 +123,7 @@ private class ProtectSession : PdfPageToolSession() {
         val tmp = ctx.newTempFile("pdf")
         try {
             PdfCraftBridge.protect(
-                src.absolutePath, inputPassword, user, if (perms.restricts) effectiveOwner(user, owner) else owner.trim(),
+                src.absolutePath, inputPassword, user, ownerPasswordToSend(user, owner, perms),
                 perms.print, perms.copy, perms.modify, tmp.absolutePath
             )
             resultNote = if (perms.restricts) "PDF protegido. Bloqueado: ${perms.blocked.joinToString(", ")}" else "PDF protegido con contraseña"
@@ -152,6 +154,7 @@ private class UnlockSession : PdfPageToolSession() {
         val value = typed ?: inputPassword.orEmpty()
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             PasswordField(value, "Contraseña actual", { typed = it })
+            Hint("Déjalo vacío si el PDF se abre sin contraseña (solo tiene restricciones).")
             Hint("Se creará una copia sin contraseña ni restricciones. El original no se modifica.")
         }
     }
@@ -311,6 +314,7 @@ object MetadataRunner : ToolRunner {
 private class MetadataSession : PdfPageToolSession() {
     private var loaded by mutableStateOf(false)
     private var loadError by mutableStateOf<String?>(null)
+    private var attempt by mutableIntStateOf(0)
     private var original by mutableStateOf(PdfMetadata())
     private var title by mutableStateOf("")
     private var author by mutableStateOf("")
@@ -319,7 +323,7 @@ private class MetadataSession : PdfPageToolSession() {
     private var removeAll by mutableStateOf(false)
 
     override fun onNewDocument(pageCount: Int) {
-        loaded = false; loadError = null; original = PdfMetadata()
+        loaded = false; loadError = null; attempt = 0; original = PdfMetadata()
         title = ""; author = ""; subject = ""; keywords = ""; removeAll = false
     }
 
@@ -334,21 +338,40 @@ private class MetadataSession : PdfPageToolSession() {
 
     @Composable
     override fun PageOptions(handle: Long, sizes: List<PdfPageSize>, pageCount: Int) {
-        LaunchedEffect(handle) {
+        // The cache copy is made by the base session before the handle exists; key on its path so the
+        // load re-runs when it becomes available, and on [attempt] for "Reintentar".
+        val path = cachedInput?.absolutePath
+        LaunchedEffect(handle, path, attempt) {
             if (loaded) return@LaunchedEffect
-            val path = cachedInput?.absolutePath ?: return@LaunchedEffect
+            val src = path ?: cachedInput?.absolutePath
+            if (src == null) {
+                // Not copied yet: wait briefly (bounded), then report instead of spinning forever.
+                var waited = 0
+                while (cachedInput == null && waited < 50) { delay(100); waited++ }
+            }
+            val file = src ?: cachedInput?.absolutePath
+            if (file == null) {
+                loadError = "No se pudo leer el archivo"
+                return@LaunchedEffect
+            }
             try {
-                val raw = withContext(Dispatchers.IO) { PdfCraftBridge.getMetadata(path, inputPassword) }
+                val raw = withContext(Dispatchers.IO) { PdfCraftBridge.getMetadata(file, inputPassword) }
                 val m = parseMetadata(raw)
                 original = m; title = m.title; author = m.author; subject = m.subject; keywords = m.keywords
                 loaded = true
+                loadError = null
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 loadError = com.pdfcraft.mobile.util.reportError("MetadataTool", e)
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (!loaded && loadError == null) CircularProgressIndicator()
-            loadError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            loadError?.let {
+                Text(it, color = MaterialTheme.colorScheme.error)
+                OutlinedButton(onClick = { loadError = null; attempt++ }) { Text("Reintentar") }
+            }
             if (loaded) {
                 val enabled = !removeAll
                 OutlinedTextField(title, { title = it }, label = { Text("Título") }, enabled = enabled, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -370,7 +393,7 @@ private class MetadataSession : PdfPageToolSession() {
     }
 
     override fun validatePages(): String? = when {
-        !loaded -> "Espera a que se lean los metadatos"
+        !loaded -> metadataLoadBlock(loaded, loadError)
         !removeAll && metadataChanges(original, title, author, subject, keywords).isEmpty() -> "No has cambiado ningún dato"
         else -> null
     }

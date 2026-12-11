@@ -124,4 +124,32 @@ class SecurityHelpersTest {
         assertEquals("raro", formatPdfDate("raro"))
         assertEquals("", formatPdfDate(""))
     }
+
+    // ---- owner password sent to the engine (one rule) ----
+
+    @Test fun noOwnerPasswordIsSentWhenNothingIsRestricted() {
+        assertEquals("", ownerPasswordToSend("abc", "hidden", Permissions()))
+        assertEquals("", ownerPasswordToSend("abc", "", Permissions()))
+    }
+
+    @Test fun restrictingSendsTheOwnerExactlyAsTyped() {
+        val p = Permissions(copy = false)
+        assertEquals(" own ", ownerPasswordToSend("abc", " own ", p))
+        assertEquals("own", ownerPasswordToSend("abc", "own", p))
+    }
+
+    @Test fun restrictingWithBlankOwnerUsesTheUserPassword() {
+        val p = Permissions(print = false)
+        assertEquals("abc", ownerPasswordToSend("abc", "", p))
+        assertEquals("abc", ownerPasswordToSend("abc", "   ", p))
+    }
+
+    // ---- Metadatos: why running is blocked ----
+
+    @Test fun metadataBlockedByTheRealLoadError() {
+        assertEquals("La contraseña no es correcta", metadataLoadBlock(false, "La contraseña no es correcta"))
+        assertEquals("Espera a que se lean los metadatos", metadataLoadBlock(false, null))
+        assertNull(metadataLoadBlock(true, null))
+        assertNull(metadataLoadBlock(true, "viejo"))
+    }
 }

@@ -86,6 +86,21 @@ data class Permissions(val print: Boolean = true, val copy: Boolean = true, val 
 /** Owner password sent to the engine: the user password when none is given. */
 fun effectiveOwner(user: String, owner: String): String = if (owner.isBlank()) user else owner
 
+/**
+ * The one rule for the owner password sent to `nativeProtect`: nothing restricted → no separate owner
+ * password (empty; the engine falls back to the user password, so a hidden field value is never
+ * sent); restricting → exactly as typed (passwords are never trimmed), blank → the user password.
+ */
+fun ownerPasswordToSend(user: String, owner: String, permissions: Permissions): String =
+    if (permissions.restricts) effectiveOwner(user, owner) else ""
+
+/** Why "Metadatos" cannot run yet: the real load error if loading failed, else the wait message; null once loaded. */
+fun metadataLoadBlock(loaded: Boolean, loadError: String?): String? = when {
+    loaded -> null
+    loadError != null -> loadError
+    else -> "Espera a que se lean los metadatos"
+}
+
 enum class OwnerAdvice { NONE, SAME_AS_USER }
 
 /** Restrictions only hold against someone who knows the user password if the owner password differs from it. */

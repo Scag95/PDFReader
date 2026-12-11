@@ -14,10 +14,12 @@ private val WRONG_PASSWORD = Regex(
 
 private val RULES: List<Pair<(String) -> Boolean, String>> = listOf(
     { m: String -> WRONG_PASSWORD.containsMatchIn(m) } to "La contraseña no es correcta",
-    { m: String -> m.contains("redact", true) } to "No se pudo censurar: se canceló para no dejar contenido sin borrar y no se creó ningún archivo",
+    // "No se pudo censurar:" is the bridge's prefix for an engine refusal (security.rs); the engine detail
+    // is logged, the user sees the fail-closed explanation.
+    { m: String -> m.startsWith("No se pudo censurar:") || m.startsWith("Failed to redact", true) } to "No se pudo censurar: se canceló para no dejar contenido sin borrar y no se creó ningún archivo",
     { m: String -> m.contains("Failed to protect", true) || m.contains("Failed to encrypt", true) } to "No se pudo proteger el PDF",
     { m: String -> m.contains("Failed to unlock", true) || m.contains("Failed to decrypt", true) } to "No se pudo desbloquear el PDF",
-    { m: String -> m.contains("metadata", true) } to "No se pudieron guardar los metadatos",
+    { m: String -> m.startsWith("Failed to set metadata", true) || m.startsWith("Failed to read metadata", true) } to "No se pudieron guardar los metadatos",
     { m: String -> m.contains("password", true) || m.contains("encrypt", true) } to "El PDF está protegido con contraseña",
     { m: String -> m.startsWith("Internal error") } to "Error interno del motor PDF",
     { m: String -> m.contains("Cannot open PDF") || m.contains("Cannot parse PDF") } to "No se pudo abrir el PDF: puede estar dañado o no ser un PDF válido",
