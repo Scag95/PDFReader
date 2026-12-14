@@ -1,8 +1,9 @@
-<p align="center">
-  <img src="docs/assets/icon.png" width="112" alt="PDFReader icon">
-</p>
-
-<h1 align="center">PDFReader</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-full-dark.svg">
+    <img src="docs/assets/logo-full.svg" width="360" alt="PDFReader">
+  </picture>
+</h1>
 
 <p align="center">
   <b>Read, edit and organize your PDFs. No ads, no accounts, nothing leaves your phone.</b><br>
@@ -71,6 +72,10 @@ Requires Android 8.0 or newer.
 
 PDFReader does not collect, store or share any personal data. It has no internet access, analytics or ads. Read the full [privacy policy](docs/PRIVACY.md).
 
+## Support
+
+PDFReader is free and has no ads. If it is useful to you, you can [buy me a coffee on Ko-fi](https://ko-fi.com/scag95). It is entirely optional and unlocks nothing: everyone gets the same app.
+
 ## Feedback
 
 Found a bug or have an idea? [Open an issue](https://github.com/Scag95/PDFReader/issues).
@@ -83,4 +88,4 @@ Build instructions, signing and project layout: [docs/DEVELOPMENT.md](docs/DEVEL
 
 PDFReader is released under the [Apache License 2.0](LICENSE). It includes the [pdfcraft](https://github.com/storytold/pdfcraft) engine (MIT OR Apache-2.0); see [NOTICE](NOTICE).
 
-Made by ATR.
+Made by Scag95.

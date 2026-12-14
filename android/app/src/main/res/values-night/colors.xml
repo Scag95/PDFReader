@@ -1,3 +1,5 @@
 <resources>
     <color name="arena_background">#FF151311</color>
+    <!-- Logo ink: Arena dark text colour. -->
+    <color name="logo_ink">#FFEDE7E0</color>
 </resources>

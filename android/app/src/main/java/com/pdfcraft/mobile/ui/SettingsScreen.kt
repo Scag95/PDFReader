@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -36,6 +37,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LocalCafe
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Tune
@@ -66,6 +68,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -92,6 +95,7 @@ fun SettingsScreen(
     onPaletteChange: (AppPalette) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
     var cacheBytes by remember { mutableLongStateOf(0L) }
     var refresh by remember { mutableIntStateOf(0) }
@@ -202,6 +206,11 @@ fun SettingsScreen(
                 Icons.Default.Description, stringResource(R.string.settings_licenses), stringResource(R.string.settings_licenses_sub),
                 onClick = { showLicenses = true }
             )
+            // Optional tip: opens Ko-fi in the browser, grants nothing in the app (Google Play peer-to-peer tip rule).
+            SettingRow(
+                Icons.Default.LocalCafe, stringResource(R.string.settings_support), stringResource(R.string.settings_support_sub),
+                onClick = { runCatching { uriHandler.openUri(SUPPORT_URL) } }
+            )
         }
     }
 
@@ -255,29 +264,26 @@ private fun LicenseItem(name: String, license: String) {
     }
 }
 
+/** Ko-fi page for optional tips (Ajustes › Acerca de, README). */
+const val SUPPORT_URL = "https://ko-fi.com/scag95"
+
 @Composable
 private fun AppHeaderCard() {
-    Row(
+    Column(
         Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp))
-            .background(MaterialTheme.colorScheme.primaryContainer).padding(20.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .background(MaterialTheme.colorScheme.primaryContainer).padding(20.dp)
     ) {
-        // The launcher icon is an adaptive XML icon, which painterResource cannot load: draw its layers.
-        Box(Modifier.size(56.dp).clip(RoundedCornerShape(14.dp))) {
-            Image(painterResource(R.drawable.ic_launcher_background), contentDescription = null, modifier = Modifier.matchParentSize())
-            Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.matchParentSize())
-        }
-        Spacer(Modifier.width(16.dp))
-        Column {
-            Text(
-                stringResource(R.string.app_brand), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-            Text(
-                stringResource(R.string.settings_tagline), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-        }
+        // Full logo (open book + PDF / READER), tinted so it follows the palette and dark mode.
+        Image(
+            painterResource(R.drawable.logo_full), contentDescription = stringResource(R.string.app_brand),
+            modifier = Modifier.height(56.dp),
+            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimaryContainer)
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(
+            stringResource(R.string.settings_tagline), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onPrimaryContainer
+        )
     }
 }
 

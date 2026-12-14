@@ -225,6 +225,9 @@
     <string name="settings_version">Versión %1$s</string>
     <string name="settings_licenses">Licencias</string>
     <string name="settings_licenses_sub">Código abierto utilizado en la app</string>
+    <!-- Optional tip link (Ko-fi). Never call it a donation: Google Play reserves that for charities. -->
+    <string name="settings_support">Invítame un café</string>
+    <string name="settings_support_sub">Apoya el desarrollo en Ko-fi</string>
     <string name="lic_pdfcraft">pdfcraft (motor PDF)</string>
     <string name="lic_rust">Crates de Rust</string>
     <string name="lic_rust_body">Cada crate usado conserva su licencia (MIT, Apache-2.0 u otras permisivas)</string>

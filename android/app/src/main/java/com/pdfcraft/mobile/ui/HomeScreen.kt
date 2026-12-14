@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,7 +41,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -76,12 +79,23 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
-            Text(
-                stringResource(R.string.app_brand),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(start = 20.dp, top = 16.dp, end = 20.dp)
-            )
+            Row(
+                modifier = Modifier.padding(start = 20.dp, top = 16.dp, end = 20.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Book mark, tinted like the title (the title text already names the app).
+                Image(
+                    painterResource(R.drawable.logo_mark), contentDescription = null,
+                    modifier = Modifier.height(30.dp),
+                    colorFilter = ColorFilter.tint(LocalContentColor.current)
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    stringResource(R.string.app_brand),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
         item {
             SearchField(query, { query = it }, stringResource(R.string.home_search),

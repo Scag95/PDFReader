@@ -14,7 +14,7 @@ Everything the store needs is in this folder (`listing.md`, `graphics/`) plus `d
 2. Choose **Personal** account (or Organization if you have a registered company; that needs a D-U-N-S number).
 3. Pay the one-time **USD 25** fee.
 4. Complete **identity verification** (government ID) and verify a contact email and phone. This can take a few days.
-5. Developer name shown in the store: **ATR**.
+5. Developer name shown in the store: **Scag95**.
 
 ## 2. Create the app
 

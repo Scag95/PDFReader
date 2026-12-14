@@ -1,7 +1,7 @@
 # Google Play listing — PDFReader 1.0.0
 
 Package: `com.atrpdf.reader` · Category: **Productivity** · Price: **Free** · Contains ads: **No** · In-app purchases: **No**
-Developer name: **ATR** · Contact: GitHub issues (add an email: Play requires a contact email)
+Developer name: **Scag95** · Contact: GitHub issues (add an email: Play requires a contact email)
 Privacy policy URL: https://github.com/Scag95/PDFReader/blob/main/docs/PRIVACY.md
 
 ## English (en-US) — default
