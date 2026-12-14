@@ -19,12 +19,13 @@ enum class AppPalette(@StringRes val labelRes: Int, val stored: String) {
     fun effective(sdkInt: Int): AppPalette = if (this == DINAMICO && !isDynamicSupported(sdkInt)) ARENA else this
 
     companion object {
-        val DEFAULT = ARENA
+        /** Color dinámico (Material You); drawn as Arena below Android 12 via [effective]. */
+        val DEFAULT = DINAMICO
         private const val DYNAMIC_MIN_SDK = 31
 
         fun isDynamicSupported(sdkInt: Int): Boolean = sdkInt >= DYNAMIC_MIN_SDK
 
-        /** Parses a persisted value; anything unknown or missing falls back to [DEFAULT] (Arena). */
+        /** Parses a persisted value; anything unknown or missing falls back to [DEFAULT] (Color dinámico). */
         fun fromStored(value: String?): AppPalette = entries.firstOrNull { it.stored == value } ?: DEFAULT
     }
 }

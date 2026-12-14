@@ -6,8 +6,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PaletteLogicTest {
-    @Test fun defaultIsArena() {
-        assertEquals(AppPalette.ARENA, AppPalette.DEFAULT)
+    @Test fun defaultIsDynamicColor() {
+        assertEquals(AppPalette.DINAMICO, AppPalette.DEFAULT)
+    }
+
+    @Test fun defaultDrawsArenaBelowAndroid12AndDynamicFrom12() {
+        assertEquals(AppPalette.ARENA, AppPalette.DEFAULT.effective(26))
+        assertEquals(AppPalette.ARENA, AppPalette.DEFAULT.effective(30))
+        assertEquals(AppPalette.DINAMICO, AppPalette.DEFAULT.effective(31))
+    }
+
+    @Test fun explicitArenaChoiceIsKept() {
+        assertEquals(AppPalette.ARENA, AppPalette.fromStored("arena"))
     }
 
     @Test fun sevenPalettesInOrder() {
@@ -25,11 +35,11 @@ class PaletteLogicTest {
         assertEquals(AppPalette.entries.size, AppPalette.entries.map { it.stored }.toSet().size)
     }
 
-    @Test fun unknownOrMissingStoredValueIsArena() {
-        assertEquals(AppPalette.ARENA, AppPalette.fromStored(null))
-        assertEquals(AppPalette.ARENA, AppPalette.fromStored(""))
-        assertEquals(AppPalette.ARENA, AppPalette.fromStored("neon"))
-        assertEquals(AppPalette.ARENA, AppPalette.fromStored("SALVIA"))
+    @Test fun unknownOrMissingStoredValueIsDynamicColor() {
+        assertEquals(AppPalette.DINAMICO, AppPalette.fromStored(null))
+        assertEquals(AppPalette.DINAMICO, AppPalette.fromStored(""))
+        assertEquals(AppPalette.DINAMICO, AppPalette.fromStored("neon"))
+        assertEquals(AppPalette.DINAMICO, AppPalette.fromStored("SALVIA"))
     }
 
     @Test fun dynamicNeedsAndroid12() {
