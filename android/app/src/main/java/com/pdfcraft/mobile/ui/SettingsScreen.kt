@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -257,27 +258,21 @@ private fun LicenseItem(name: String, license: String) {
 
 @Composable
 private fun AppHeaderCard() {
-    Row(
+    Column(
         Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp))
-            .background(MaterialTheme.colorScheme.primaryContainer).padding(20.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .background(MaterialTheme.colorScheme.primaryContainer).padding(20.dp)
     ) {
-        // The launcher icon is an adaptive XML icon, which painterResource cannot load: draw its layers.
-        Box(Modifier.size(56.dp).clip(RoundedCornerShape(14.dp))) {
-            Image(painterResource(R.drawable.ic_launcher_background), contentDescription = null, modifier = Modifier.matchParentSize())
-            Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.matchParentSize())
-        }
-        Spacer(Modifier.width(16.dp))
-        Column {
-            Text(
-                stringResource(R.string.app_brand), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-            Text(
-                stringResource(R.string.settings_tagline), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-        }
+        // Full logo (open book + PDF / READER), tinted so it follows the palette and dark mode.
+        Image(
+            painterResource(R.drawable.logo_full), contentDescription = stringResource(R.string.app_brand),
+            modifier = Modifier.height(56.dp),
+            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimaryContainer)
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(
+            stringResource(R.string.settings_tagline), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onPrimaryContainer
+        )
     }
 }
 

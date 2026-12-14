@@ -1,0 +1,11 @@
+<resources>
+    <!-- Arena light: window background matches the Compose background to avoid a launch flash. -->
+    <style name="Theme.PdfCraftMobile" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/arena_background</item>
+        <!-- Android 12+ splash: book mark on a paper circle, PDF / READER lettering at the bottom. -->
+        <item name="android:windowSplashScreenBackground">@color/arena_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/splash_icon_background</item>
+        <item name="android:windowSplashScreenBrandingImage">@drawable/logo_wordmark</item>
+    </style>
+</resources>

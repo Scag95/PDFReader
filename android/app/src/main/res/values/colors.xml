@@ -1,3 +1,7 @@
 <resources>
     <color name="arena_background">#FFF8F6F3</color>
+    <!-- Logo ink: black on light surfaces. -->
+    <color name="logo_ink">#FF000000</color>
+    <!-- Paper tile behind the launcher mark on the splash (both themes). -->
+    <color name="splash_icon_background">#FFF8F6F3</color>
 </resources>

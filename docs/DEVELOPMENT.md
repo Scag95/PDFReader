@@ -53,6 +53,28 @@ cd rust/pdfcraft-bridge && cargo test
 cd android && JAVA_HOME=$(mise where java@temurin-17) gradle testReleaseUnitTest lintRelease -Ppdfcraft.abis=x86_64
 ```
 
+## Logo
+
+The full logo (open book + PDF / READER) is generated: the lettering is Montserrat (SIL OFL 1.1)
+converted to paths, so no font ships with the app. Download `Montserrat[wght].ttf` from
+https://github.com/google/fonts/tree/main/ofl/montserrat and run:
+
+```bash
+uv run --with fonttools scripts/logo/build_logo.py /path/to/Montserrat[wght].ttf
+```
+
+It rewrites `docs/assets/logo-full.svg`, `docs/assets/logo-full-dark.svg`,
+`docs/play-store/graphics/feature-graphic.svg` and the drawables `logo_full.xml` (Ajustes header)
+and `logo_wordmark.xml` (Android 12+ splash branding). Render the feature graphic PNG with
+Montserrat visible to fontconfig:
+
+```bash
+mkdir -p /tmp/fonts && cp /path/to/Montserrat[wght].ttf /tmp/fonts/
+printf '<fontconfig><include>/etc/fonts/fonts.conf</include><dir>/tmp/fonts</dir></fontconfig>' > /tmp/fonts/fonts.conf
+FONTCONFIG_FILE=/tmp/fonts/fonts.conf rsvg-convert docs/play-store/graphics/feature-graphic.svg \
+  | magick - -alpha off docs/play-store/graphics/feature-graphic.png
+```
+
 ## Project layout
 
 - `android/` — Kotlin/Compose app (`ui/` screens and tools, `nativebridge/` JNI bindings, `util/` file helpers).

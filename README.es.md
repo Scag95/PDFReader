@@ -1,8 +1,9 @@
-<p align="center">
-  <img src="docs/assets/icon.png" width="112" alt="Icono de PDFReader">
-</p>
-
-<h1 align="center">PDFReader</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-full-dark.svg">
+    <img src="docs/assets/logo-full.svg" width="360" alt="PDFReader">
+  </picture>
+</h1>
 
 <p align="center">
   <b>Lee, edita y organiza tus PDF. Sin anuncios, sin cuentas, nada sale de tu teléfono.</b><br>
