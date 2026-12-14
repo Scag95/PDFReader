@@ -11,11 +11,11 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.atrpdf.reader"
+        applicationId = "io.github.scag95.pdfreader"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.0.1"
+        versionCode = 9
+        versionName = "1.0.2"
 
         ndk {
             // Phones use arm64-v8a (CI default). Local emulator builds pass
