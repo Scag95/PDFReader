@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LocalCafe
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Tune
@@ -67,6 +68,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -93,6 +95,7 @@ fun SettingsScreen(
     onPaletteChange: (AppPalette) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
     var cacheBytes by remember { mutableLongStateOf(0L) }
     var refresh by remember { mutableIntStateOf(0) }
@@ -203,6 +206,11 @@ fun SettingsScreen(
                 Icons.Default.Description, stringResource(R.string.settings_licenses), stringResource(R.string.settings_licenses_sub),
                 onClick = { showLicenses = true }
             )
+            // Optional tip: opens Ko-fi in the browser, grants nothing in the app (Google Play peer-to-peer tip rule).
+            SettingRow(
+                Icons.Default.LocalCafe, stringResource(R.string.settings_support), stringResource(R.string.settings_support_sub),
+                onClick = { runCatching { uriHandler.openUri(SUPPORT_URL) } }
+            )
         }
     }
 
@@ -255,6 +263,9 @@ private fun LicenseItem(name: String, license: String) {
         Text(license, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
+
+/** Ko-fi page for optional tips (Ajustes › Acerca de, README). */
+const val SUPPORT_URL = "https://ko-fi.com/scag95"
 
 @Composable
 private fun AppHeaderCard() {

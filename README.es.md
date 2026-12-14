@@ -72,6 +72,10 @@ Requiere Android 8.0 o superior.
 
 PDFReader no recopila, guarda ni comparte datos personales. No tiene acceso a internet, analíticas ni anuncios. Lee la [política de privacidad](docs/PRIVACY.md) completa.
 
+## Apoyo
+
+PDFReader es gratis y no tiene anuncios. Si te resulta útil, puedes [invitarme un café en Ko-fi](https://ko-fi.com/scag95). Es totalmente opcional y no desbloquea nada: todos tienen la misma app.
+
 ## Comentarios
 
 ¿Encontraste un error o tienes una idea? [Abre un issue](https://github.com/Scag95/PDFReader/issues).

@@ -72,6 +72,10 @@ Requires Android 8.0 or newer.
 
 PDFReader does not collect, store or share any personal data. It has no internet access, analytics or ads. Read the full [privacy policy](docs/PRIVACY.md).
 
+## Support
+
+PDFReader is free and has no ads. If it is useful to you, you can [buy me a coffee on Ko-fi](https://ko-fi.com/scag95). It is entirely optional and unlocks nothing: everyone gets the same app.
+
 ## Feedback
 
 Found a bug or have an idea? [Open an issue](https://github.com/Scag95/PDFReader/issues).

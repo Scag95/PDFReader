@@ -13,9 +13,9 @@ Full PDF / READER logo on the store, splash and Ajustes header; Ko-fi tip link i
 - [x] T2 (S1) Ajustes header shows the full logo, tinted for light/dark — inline — commit e295337
 - [x] T3 (S1) Splash (Android 12+ attributes, no new dependency): paper icon background, book mark, PDF / READER branding image — inline — commit e295337
 - [x] T4 (S1) Store feature graphic with the lockup (SVG + PNG), README headers use the logo — inline — commit e295337
-- [ ] T5 (S2) Ko-fi: Ajustes › Acerca de row (4 languages), README.md / README.es.md, .github/FUNDING.yml — inline — blocked: Ko-fi URL from the user
+- [x] T5 (S2) Ko-fi: Ajustes › Acerca de row (4 languages), README.md / README.es.md, .github/FUNDING.yml — inline — see L8
 - [x] T7 (S4) Default palette = Color dinámico (PaletteLogic.kt + PaletteLogicTest) — inline — see L6
-- [ ] T6 (S3) versionName 1.0.1 / versionCode 8, tests, build, E2E on emulator, commit — inline
+- [x] T6 (S3) versionName 1.0.1 / versionCode 8, tests, build, E2E on emulator, commit — inline — PR/release: user's decision
 
 ## Log
 - L1: "vale, guarda una copia de las keys en la carpeta de OneDrive, ahí siempre van a estar seguras. o donde me recomiendas? 2. Estoy en el proceso de crear la cuenta. 3. hay que hacerlo. 4. realiza la limpieza. 5. tengo una duda. puedo poner un enlace de kofi para donaciones? va en contra de la play store?"
@@ -24,3 +24,5 @@ Full PDF / READER logo on the store, splash and Ajustes header; Ko-fi tip link i
 - L4: E2E emulator-5556 (API 35): splash shows the book on paper + PDF / READER branding; Ajustes header logo correct in light and dark. JVM 185/185, lint OK (VectorPath ignored on the generated logos). Commit e295337.
 - L5: "Quiero hacer otro cambio a la app, pon como color por defecto el dynamic color". RED: 3 PaletteLogicTest failures; GREEN after DEFAULT = DINAMICO; JVM 187/187.
 - L6: T7 E2E: fresh install (pm clear) on emulator-5556 API 35 opens with «Dynamic color» selected and the wallpaper-derived (blue) scheme.
+- L7: Ko-fi URL: "https://ko-fi.com/scag95" + "Ayudame luego a personalizar mi cuenta de kofi." Review review-d117292a3c58ff95 approved (advisory R2-001..R3-003); R3-001/R2-001 addressed: v31 window and splash backgrounds use system_neutral1_10 / _900 (Color dinámico background) instead of Arena.
+- L8: T5 E2E emulator-5556: Ajustes › About shows «Buy me a coffee · Support development on Ko-fi»; tap opens Chrome at https://ko-fi.com/scag95. Splash/window now on the dynamic neutral background. JVM 187/187, lint 0 errors. App 1.0.1 (8).
