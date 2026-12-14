@@ -88,4 +88,4 @@ Compilación, firma y estructura del proyecto: [docs/DEVELOPMENT.md](docs/DEVELO
 
 PDFReader se publica bajo la [Licencia Apache 2.0](LICENSE). Incluye el motor [pdfcraft](https://github.com/storytold/pdfcraft) (MIT OR Apache-2.0); consulta [NOTICE](NOTICE).
 
-Hecho por ATR.
+Hecho por Scag95.

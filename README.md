@@ -88,4 +88,4 @@ Build instructions, signing and project layout: [docs/DEVELOPMENT.md](docs/DEVEL
 
 PDFReader is released under the [Apache License 2.0](LICENSE). It includes the [pdfcraft](https://github.com/storytold/pdfcraft) engine (MIT OR Apache-2.0); see [NOTICE](NOTICE).
 
-Made by ATR.
+Made by Scag95.

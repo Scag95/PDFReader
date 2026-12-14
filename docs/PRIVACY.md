@@ -2,7 +2,7 @@
 
 *Last updated: December 11, 2026*
 
-PDFReader ("the app") is a PDF reader and editor for Android made by ATR.
+PDFReader ("the app") is a PDF reader and editor for Android made by Scag95.
 
 ## Summary
 
