@@ -65,7 +65,7 @@ uv run --with fonttools scripts/logo/build_logo.py /path/to/Montserrat[wght].ttf
 
 It rewrites `docs/assets/logo-full.svg`, `docs/assets/logo-full-dark.svg`,
 `docs/play-store/graphics/feature-graphic.svg` and the drawables `logo_full.xml` (Ajustes header)
-and `logo_wordmark.xml` (Android 12+ splash branding). Render the feature graphic PNG with
+`logo_wordmark.xml` (Android 12+ splash branding) and `logo_mark.xml` (book only, next to the Home title). Render the feature graphic PNG with
 Montserrat visible to fontconfig:
 
 ```bash

@@ -16,6 +16,7 @@ Outputs (overwritten):
     docs/play-store/graphics/feature-graphic.svg                1024x500 store feature graphic
     android/app/src/main/res/drawable/logo_full.xml             full lockup, ink = @color/logo_ink
     android/app/src/main/res/drawable/logo_wordmark.xml         PDF / READER only (splash branding, 200x80 dp)
+    android/app/src/main/res/drawable/logo_mark.xml             open-book mark only (Home title), ink = @color/logo_ink
 """
 import re
 import sys
@@ -136,7 +137,9 @@ def main() -> None:
     (drawable / "logo_full.xml").write_text(vector(225, 78, (0, 0, 450, 156), book + [fill(d) for d in letters]))
     # Splash branding image: Android 12+ shows it at 200x80 dp; the lettering is centred in a 2.5:1 box.
     (drawable / "logo_wordmark.xml").write_text(vector(200, 80, (CENTER_X - 125, 32, 250, 100), [fill(d) for d in letters]))
-    print("wrote docs/assets/logo-full{,-dark}.svg, feature-graphic.svg, drawable/logo_full.xml, drawable/logo_wordmark.xml")
+    # Book mark alone (Home title): viewport x 8..192, y 6..150 keeps the 12-wide strokes unclipped.
+    (drawable / "logo_mark.xml").write_text(vector(46, 36, (8, 6, 184, 144), book))
+    print("wrote docs/assets/logo-full{,-dark}.svg, feature-graphic.svg, drawable/logo_full.xml, logo_wordmark.xml, logo_mark.xml")
 
 
 if __name__ == "__main__":
