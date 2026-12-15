@@ -78,13 +78,16 @@ Temas claro y oscuro, 7 paletas de color con Material You, y español, inglés, 
 Código abierto con licencia Apache 2.0: github.com/Scag95/PDFReader
 ```
 
-## Graphics (in `graphics/` and `../screenshots/`)
+## Graphics (in `graphics/` and `screenshots/`)
 
 | Asset | Requirement | File |
 |---|---|---|
 | App icon | 512×512 PNG, 32-bit, ≤1 MB | `graphics/icon-512.png` |
 | Feature graphic | 1024×500 PNG/JPG | `graphics/feature-graphic.png` |
-| Phone screenshots | 2–8, 16:9 or 9:16, 320–3840 px | `../screenshots/*.png` (1080×2400) |
+| Phone screenshots | 2–8, 320–3840 px, long side ≤ 2× short side | `screenshots/*.png` (1200×2400, padded from `../screenshots/`; 1080×2400 is rejected) |
+| Foldable screenshots | 3–8, 960–3840 px, at least one each of 1:1 unfolded, 4:3 unfolded landscape, 10:16 folded portrait | `foldable/*.png` (`1x1-*` 2106×2106, `4x3-*` 2688×2016, `10x16-home` 1260×2016) |
+
+Foldable screenshots were captured on the emulator with `wm size`/`wm density` set to each format (1:1 at 390 dpi, 4:3 and 10:16 at 420 dpi), Arena palette, demo-mode status bar; the emulator's satellite status icons were painted over with the bar's background colour. Upload order: `1x1-home`, `1x1-reader`, `1x1-edit-sheet`, `1x1-tools`, `4x3-home`, `4x3-reader-night`, `4x3-settings-dark`, `10x16-home`.
 
 ## Data safety form
 
