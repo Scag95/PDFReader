@@ -26,7 +26,9 @@ log = "0.4"
 opt-level = "s"
 lto = "thin"
 codegen-units = 1
-strip = "symbols"
+# Keep the symbol table (drop only DWARF): Gradle strips the .so for the APK
+# and packs the symbols into the AAB so Play shows readable native crashes.
+strip = "debuginfo"
 
 [patch.crates-io]
 krilla = { git = "https://github.com/storytold/craft-libs", rev = "9888a585552d872ec94734daf064f96a0a25c41e" }
