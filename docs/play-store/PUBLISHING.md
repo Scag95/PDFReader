@@ -56,7 +56,7 @@ Personal accounts created after November 2023 must run a **closed test with at l
 
 1. Raise `versionCode` (and `versionName`) in `android/app/build.gradle.kts`.
 2. `./scripts/build-local.sh --bundle arm64-v8a armeabi-v7a x86_64`.
-3. Upload the new AAB to a new release in the same track.
+3. Upload the new AAB to a new release in the same track. Since 1.0.3 (versionCode 10) the AAB carries the native symbol table (`BUNDLE-METADATA/com.android.tools.build.debugsymbols/`), so Play shows readable native crashes and no longer warns about missing debug symbols. The "no deobfuscation file" warning is expected: R8 is off, so there is no mapping file.
 
 ## Requirements already met
 

@@ -10,12 +10,22 @@ android {
     namespace = "com.pdfcraft.mobile"
     compileSdk = 36
 
+    // Use the same NDK that builds the Rust bridge (ANDROID_NDK_ROOT, set by
+    // scripts/build-local.sh and by GitHub runners). Without it AGP looks for
+    // its own default NDK and, if missing, can neither strip the .so nor
+    // extract the native symbols for the bundle.
+    (System.getenv("ANDROID_NDK_ROOT") ?: System.getenv("ANDROID_NDK_HOME"))
+        ?.let { file("$it/source.properties") }
+        ?.takeIf { it.isFile }
+        ?.let { f -> Properties().apply { f.inputStream().use { load(it) } }.getProperty("Pkg.Revision") }
+        ?.let { ndkVersion = it }
+
     defaultConfig {
         applicationId = "io.github.scag95.pdfreader"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.0.2"
+        versionCode = 10
+        versionName = "1.0.3"
 
         ndk {
             // Phones use arm64-v8a (CI default). Local emulator builds pass
@@ -53,6 +63,9 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
+            // Native symbol table goes into the AAB (BUNDLE-METADATA) for Play
+            // crash/ANR reports; the installed .so stays stripped.
+            ndk { debugSymbolLevel = "SYMBOL_TABLE" }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
