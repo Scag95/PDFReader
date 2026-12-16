@@ -23,6 +23,13 @@
       "tradeoff": "Controles grandes y cómodos a una mano; cambiar fuente o color cuesta un toque más",
       "width": 1100,
       "height": 980
+    },
+    {
+      "file": "04-documento-completo.html",
+      "title": "D · Documento completo a pantalla completa (sobre B)",
+      "tradeoff": "La página se ve en grande y se recorre todo el documento; la barra flotante tapa algo más de texto al no haber margen extra",
+      "width": 1100,
+      "height": 980
     }
   ]
 }

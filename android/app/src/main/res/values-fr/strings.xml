@@ -713,4 +713,13 @@
         <item quantity="many">%1$s paragraphes modifiés</item>
         <item quantity="other">%1$s paragraphes modifiés</item>
     </plurals>
+    <string name="edit_text_zoom_hint">Pincez pour zoomer · %1$s×</string>
+    <string name="edit_text_leave_title">Quitter sans enregistrer ?</string>
+    <string name="edit_text_leave_body">Vos modifications du texte seront perdues.</string>
+    <string name="edit_text_leave_discard">Abandonner</string>
+    <plurals name="edit_text_changes">
+        <item quantity="one">%1$s · %2$s modification</item>
+        <item quantity="many">%1$s · %2$s modifications</item>
+        <item quantity="other">%1$s · %2$s modifications</item>
+    </plurals>
 </resources>

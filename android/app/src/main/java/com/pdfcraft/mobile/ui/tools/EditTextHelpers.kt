@@ -84,3 +84,88 @@ internal fun floatingBarSpot(
     val x = if (width - boxRight >= boxLeft) boxRight + gap else boxLeft - gap - barWidth
     return BarSpot(x.coerceIn(0f, maxOf(0f, width - barWidth)), boxTop.coerceIn(0f, maxOf(0f, height - barHeight)))
 }
+
+/** Zoom range of the full-screen document (pinch). */
+internal const val MIN_DOC_ZOOM = 1f
+internal const val MAX_DOC_ZOOM = 3f
+
+/**
+ * Which file shows [page]: the index of the last version (in [editedPages], the page each version edited)
+ * that changed it, or -1 for the original input. Pages no edit touched keep rendering from the same file,
+ * so only edited pages re-render.
+ */
+internal fun pageSource(editedPages: List<Int>, page: Int): Int = editedPages.lastIndexOf(page)
+
+/** The zoom after a pinch of [factor], kept in [MIN_DOC_ZOOM]..[MAX_DOC_ZOOM]. */
+internal fun zoomBy(current: Float, factor: Float): Float = (current * factor).coerceIn(MIN_DOC_ZOOM, MAX_DOC_ZOOM)
+
+/** A visible page of the document list: [offset] from the viewport top and [size], in px. */
+data class PageSlot(val index: Int, val offset: Int, val size: Int)
+
+/** The page for the «Pág. X / N» chip: the one at the viewport centre, else the nearest; 0 when nothing is laid out. */
+internal fun centerPage(items: List<PageSlot>, viewportHeight: Int): Int {
+    val c = viewportHeight / 2
+    items.firstOrNull { c >= it.offset && c < it.offset + it.size }?.let { return it.index }
+    return items.minByOrNull { minOf(kotlin.math.abs(it.offset - c), kotlin.math.abs(it.offset + it.size - c)) }?.index ?: 0
+}
+
+/** What Back does in the full-screen editor. */
+internal enum class EditorBack { DISCARD_DRAFT, IGNORE, CONFIRM_LEAVE, LEAVE }
+
+/**
+ * Back while a paragraph is open discards its draft; while an edit applies it does nothing; otherwise it leaves
+ * the tool, asking first when there are [edits] not saved yet.
+ */
+internal fun editorBack(editing: Boolean, busy: Boolean, edits: Int): EditorBack = when {
+    busy -> EditorBack.IGNORE
+    editing -> EditorBack.DISCARD_DRAFT
+    edits > 0 -> EditorBack.CONFIRM_LEAVE
+    else -> EditorBack.LEAVE
+}
+
+/** «Guardar» is enabled with an applied edit or a changed open draft (applied first), never while one applies. */
+internal fun canSave(busy: Boolean, edits: Int, draftChanged: Boolean): Boolean = !busy && (edits > 0 || draftChanged)
+
+/** Pages stacked in one column of [width] px (page `i` is `sizes[i]` pt scaled to it), [gap] px around and between them. */
+internal class DocLayout(val tops: List<Float>, val heights: List<Float>, val width: Float, val total: Float)
+
+internal fun docLayout(sizes: List<Pair<Float, Float>>, width: Float, gap: Float): DocLayout {
+    val tops = ArrayList<Float>(sizes.size)
+    val heights = ArrayList<Float>(sizes.size)
+    var y = gap
+    for ((w, h) in sizes) {
+        val ph = if (w > 0f) width * h / w else 0f
+        tops.add(y)
+        heights.add(ph)
+        y += ph + gap
+    }
+    return DocLayout(tops, heights, width, y)
+}
+
+/** A tap landed on [page] at ([fx], [fy]), fractions of the page (top-left origin). */
+internal data class PageHit(val page: Int, val fx: Float, val fy: Float)
+
+/** The page under a point of the document column ([x] from the page column's left edge, [y] from the top); null between pages. */
+internal fun pageHitAt(layout: DocLayout, x: Float, y: Float): PageHit? {
+    if (x < 0f || x > layout.width) return null
+    for (i in layout.tops.indices) {
+        val top = layout.tops[i]
+        val h = layout.heights[i]
+        if (y >= top && y <= top + h && h > 0f) return PageHit(i, x / layout.width, (y - top) / h)
+    }
+    return null
+}
+
+/** Pages intersecting the content range [fromY, toY] (document px) widened by [margin]; empty when none. */
+internal fun visiblePages(layout: DocLayout, fromY: Float, toY: Float, margin: Float): IntRange {
+    val first = layout.tops.indices.firstOrNull { layout.tops[it] + layout.heights[it] >= fromY - margin } ?: return IntRange.EMPTY
+    val last = layout.tops.indices.lastOrNull { layout.tops[it] <= toY + margin } ?: return IntRange.EMPTY
+    return if (first <= last) first..last else IntRange.EMPTY
+}
+
+/** A pan/zoom translation kept so the scaled content ([contentSize] * zoom px) always covers the [viewport]. */
+internal fun clampTranslation(t: Float, viewport: Float, contentSize: Float, zoom: Float): Float =
+    t.coerceIn(minOf(0f, viewport - contentSize * zoom), 0f)
+
+/** Translation after zooming by [ratio] around [focal] (px in the viewport): the content under it stays put. */
+internal fun zoomTranslation(t: Float, focal: Float, ratio: Float): Float = focal - (focal - t) * ratio

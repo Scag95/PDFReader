@@ -11,12 +11,20 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculateCentroidSize
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -29,13 +37,20 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.TextFormat
 import androidx.compose.material.icons.filled.UnfoldLess
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -48,6 +63,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -55,7 +72,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,6 +84,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -71,9 +92,14 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -102,10 +128,12 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.pdfcraft.mobile.R
 import com.pdfcraft.mobile.nativebridge.PdfCraftBridge
@@ -117,6 +145,7 @@ import com.pdfcraft.mobile.util.reportError
 import com.pdfcraft.mobile.util.userError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -204,8 +233,24 @@ private class LoadedPage(
  * last one); saving publishes the latest copy.
  */
 private class EditTextSession : PdfPageToolSession() {
-    private var page by mutableIntStateOf(0)
     private val versions = mutableStateListOf<File>()
+
+    /** The page each version in [versions] edited (parallel list): pages render from the last version that touched them. */
+    private val editedPages = mutableStateListOf<Int>()
+
+    /** The page of the paragraph being edited. */
+    private var activePage by mutableIntStateOf(0)
+
+    /** Pan/zoom of the document (viewport px; zoom 1 = the pages fit the width). */
+    private var zoom by mutableFloatStateOf(MIN_DOC_ZOOM)
+    private var panX by mutableFloatStateOf(0f)
+    private var panY by mutableFloatStateOf(0f)
+
+    /** Rendered pages by `page|source` (see [pageSource]); only the pages near the viewport are kept. */
+    private val pageCache = mutableStateMapOf<String, LoadedPage>()
+    private val pageErrors = mutableStateMapOf<String, String>()
+    private var fontMenuOpen by mutableStateOf(false)
+    private var colorMenuOpen by mutableStateOf(false)
     private var busy by mutableStateOf(false)
     private var fontNote by mutableStateOf<String?>(null)
     private var actionError by mutableStateOf<String?>(null)
@@ -229,6 +274,9 @@ private class EditTextSession : PdfPageToolSession() {
     private fun dropVersions() {
         versions.forEach { it.delete() }
         versions.clear()
+        editedPages.clear()
+        pageCache.clear()
+        pageErrors.clear()
     }
 
     private fun dropFonts() {
@@ -242,10 +290,13 @@ private class EditTextSession : PdfPageToolSession() {
         spans = StyleSpans.of("", emptyList())
         pending = null
         editError = null
+        fontMenuOpen = false
+        colorMenuOpen = false
     }
 
-    private fun openEditor(p: StyledParagraph) {
+    private fun openEditor(p: StyledParagraph, onPage: Int) {
         val text = p.paragraph.text
+        activePage = onPage
         active = p
         field = TextFieldValue(text, TextRange(text.length))
         spans = StyleSpans.fromRuns(text, p.runs)
@@ -256,21 +307,19 @@ private class EditTextSession : PdfPageToolSession() {
 
     override fun onNewDocument(pageCount: Int) {
         dropVersions()
-        page = 0
+        zoom = MIN_DOC_ZOOM
+        panX = 0f
+        panY = 0f
+        activePage = 0
         closeEditor()
         fontNote = null
-        actionError = null
-    }
-
-    private fun goTo(p: Int) {
-        page = p
-        closeEditor()
         actionError = null
     }
 
     private fun undo() {
         if (versions.isEmpty()) return
         versions.removeAt(versions.lastIndex).delete()
+        editedPages.removeAt(editedPages.lastIndex)
         closeEditor()
         fontNote = null
         actionError = null
@@ -301,7 +350,7 @@ private class EditTextSession : PdfPageToolSession() {
     }
 
     /** ✓ or a tap outside: applies the draft (unchanged → just closes; blank → says so and keeps editing). */
-    private fun applyEdit(scope: CoroutineScope) {
+    private fun applyEdit(scope: CoroutineScope, then: (() -> Unit)? = null) {
         val para = active ?: return
         val from = current ?: return
         if (busy) return
@@ -318,10 +367,11 @@ private class EditTextSession : PdfPageToolSession() {
         val dir = from.parentFile ?: return
         val out = File(dir, "${System.nanoTime()}_edit.pdf")
         val password = inputPassword
-        val p = page
+        val p = activePage
         busy = true
         editError = null
         scope.launch {
+            var applied = false
             try {
                 val font = withContext(Dispatchers.IO) {
                     try {
@@ -332,8 +382,10 @@ private class EditTextSession : PdfPageToolSession() {
                     }
                 }
                 versions.add(out)
+                editedPages.add(p)
                 fontNote = if (font.isNotEmpty()) AppText.get(R.string.edit_text_substitute_font, font) else null
                 closeEditor()
+                applied = true
             } catch (e: CancellationException) {
                 out.delete()
                 throw e
@@ -342,6 +394,7 @@ private class EditTextSession : PdfPageToolSession() {
             } finally {
                 busy = false
             }
+            if (applied) then?.invoke()
         }
     }
 
@@ -358,7 +411,7 @@ private class EditTextSession : PdfPageToolSession() {
         val (a, b) = if (text == field.text && !sel.collapsed) sel.min to sel.max
         else 0 to (if (text.length > 1 && Character.isHighSurrogate(text[0])) 2 else 1)
         val password = inputPassword
-        val p = page
+        val p = activePage
         busy = true
         editError = null
         scope.launch {
@@ -389,194 +442,392 @@ private class EditTextSession : PdfPageToolSession() {
         }
     }
 
+    /** Not used: the whole screen is [FullScreenOptions] (S11). */
     @Composable
-    override fun PageOptions(handle: Long, sizes: List<PdfPageSize>, pageCount: Int) {
-        val scope = rememberCoroutineScope()
-        val src = current
-        val password = inputPassword
-        val size = sizes.getOrNull(page) ?: PdfPageSize(595f, 842f)
-        val editing = active != null
-        BackHandler(enabled = editing && !busy) { closeEditor() }
+    override fun PageOptions(handle: Long, sizes: List<PdfPageSize>, pageCount: Int) {}
 
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = { goTo((page - 1).coerceAtLeast(0)) }, enabled = page > 0 && !busy && !editing) {
-                    Text(stringResource(R.string.action_previous))
-                }
-                Text(stringResource(R.string.page_x_of_y, page + 1, pageCount), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                OutlinedButton(onClick = { goTo((page + 1).coerceAtMost(pageCount - 1)) }, enabled = page < pageCount - 1 && !busy && !editing) {
-                    Text(stringResource(R.string.action_next))
-                }
+    override val fullScreenOptions: Boolean get() = true
+
+    /** Where the in-place field of [para] sits on a page of [w] x [h] px, at least [minWidth] wide. */
+    private class FieldRect(val left: Float, val top: Float, val width: Float, val boxHeight: Float)
+
+    private fun fieldRect(para: TextParagraph, w: Float, h: Float, minWidth: Float): FieldRect {
+        val fieldWidth = maxOf((para.right - para.left) * w, minOf(minWidth, w)).coerceAtMost(w)
+        val left = (para.left * w).coerceAtMost(w - fieldWidth).coerceAtLeast(0f)
+        return FieldRect(left, para.top * h, fieldWidth, ((para.bottom - para.top) * h).coerceAtLeast(0f))
+    }
+
+    private fun pageFile(p: Int): File? {
+        val i = pageSource(editedPages, p)
+        return if (i >= 0) versions.getOrNull(i) else cachedInput
+    }
+
+    private fun pageKey(p: Int) = "$p|${pageSource(editedPages, p)}"
+
+    /** The full-screen editor of artboard 04: one app bar, then every page in a pinch-zoomable continuous scroll. */
+    @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+    @Composable
+    override fun FullScreenOptions(scope: FullScreenToolScope) {
+        val coroutine = rememberCoroutineScope()
+        val name = scope.inputs.firstOrNull()?.name.orEmpty()
+        val edits = versions.size
+        val editing = active != null
+        val draftChanged = active?.let { field.text != it.paragraph.text || spans.spec().isNotEmpty() } == true
+        var leaveDialog by remember { mutableStateOf(false) }
+        fun back() {
+            when (editorBack(editing, busy, edits)) {
+                EditorBack.DISCARD_DRAFT -> closeEditor()
+                EditorBack.IGNORE -> Unit
+                EditorBack.CONFIRM_LEAVE -> leaveDialog = true
+                EditorBack.LEAVE -> scope.leave()
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    pluralStringResource(R.plurals.edit_text_edited, versions.size, versions.size),
-                    modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium
-                )
-                OutlinedButton(onClick = ::undo, enabled = versions.isNotEmpty() && !busy && !editing) { Text(stringResource(R.string.action_undo)) }
-            }
-            fontNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary) }
-            actionError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
-            if (busy && !editing) LinearProgressIndicator(Modifier.fillMaxWidth())
-            if (src != null) PagePreview(src, password, size, scope)
+        }
+        BackHandler { back() }
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            TopAppBar(
+                title = {
+                    Column {
+                        Text(stringResource(R.string.tool_edit_text_name), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Text(
+                            pluralStringResource(R.plurals.edit_text_changes, edits, name, edits),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                },
+                navigationIcon = {
+                    IconButton(onClick = ::back) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                    }
+                },
+                actions = {
+                    IconButton(onClick = ::undo, enabled = edits > 0 && !busy && !editing) {
+                        Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.action_undo))
+                    }
+                    Button(
+                        onClick = { if (draftChanged) applyEdit(coroutine) { scope.run() } else scope.run() },
+                        enabled = canSave(busy, edits, draftChanged),
+                        modifier = Modifier.padding(end = 8.dp)
+                    ) { Text(stringResource(R.string.action_save)) }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+            )
+            DocumentLoader(scope.inputs, Modifier.padding(16.dp)) { _, sizes, count -> Document(sizes, count, scope, coroutine) }
+        }
+        if (leaveDialog) {
+            AlertDialog(
+                onDismissRequest = { leaveDialog = false },
+                title = { Text(stringResource(R.string.edit_text_leave_title)) },
+                text = { Text(stringResource(R.string.edit_text_leave_body)) },
+                confirmButton = {
+                    TextButton(onClick = { leaveDialog = false; scope.leave() }) { Text(stringResource(R.string.edit_text_leave_discard)) }
+                },
+                dismissButton = { TextButton(onClick = { leaveDialog = false }) { Text(stringResource(R.string.action_cancel)) } }
+            )
         }
     }
 
+    /** Pan/zoom by [pan] and [factor] around [focal] (viewport px), kept over the content. */
+    private fun transform(focal: Offset, pan: Offset, factor: Float, viewport: IntSize, contentHeight: Float) {
+        val nz = zoomBy(zoom, factor)
+        val ratio = nz / zoom
+        zoom = nz
+        panX = clampTranslation(zoomTranslation(panX, focal.x, ratio) + pan.x, viewport.width.toFloat(), viewport.width.toFloat(), nz)
+        panY = clampTranslation(zoomTranslation(panY, focal.y, ratio) + pan.y, viewport.height.toFloat(), contentHeight, nz)
+    }
+
     @Composable
-    private fun PagePreview(src: File, password: String?, pageSize: PdfPageSize, scope: CoroutineScope) {
-        val path = src.absolutePath
-        val p = page
-        var loaded by remember(path, p) { mutableStateOf<LoadedPage?>(null) }
-        var loadError by remember(path, p) { mutableStateOf<String?>(null) }
-        LaunchedEffect(path, p, password) {
-            try {
-                loaded = withContext(Dispatchers.IO) {
-                    val scale = (900f / pageSize.widthPt).coerceIn(0.5f, 3f)
-                    val h = PdfCraftBridge.open(path, password)
-                    val rendered = try {
-                        PdfCraftBridge.renderPage(h, p, scale)
-                    } finally {
-                        PdfCraftBridge.close(h)
-                    }
-                    val bmp = rendered ?: userError(AppText.get(R.string.err_render))
-                    val list = PdfCraftBridge.textParagraphsStyled(path, password, p)
-                    // The font list and colours only enrich the menus: a failure leaves the defaults.
-                    val fonts = try {
-                        PdfCraftBridge.textFonts(path, password, p)
-                    } catch (e: Exception) {
-                        android.util.Log.w("EditText", "font list failed: ${e.message}", e)
-                        emptyList()
-                    }
-                    val colors = try {
-                        PdfCraftBridge.textColors(path, password, p)
-                    } catch (e: Exception) {
-                        android.util.Log.w("EditText", "colour list failed: ${e.message}", e)
-                        emptyList()
-                    }
-                    LoadedPage(bmp, scale, list, fonts, colors)
+    private fun Document(sizes: List<PdfPageSize>, pageCount: Int, scope: FullScreenToolScope, coroutine: CoroutineScope) {
+        val density = LocalDensity.current
+        var viewport by remember { mutableStateOf(IntSize.Zero) }
+        var barSize by remember { mutableStateOf(IntSize.Zero) }
+        val margin = with(density) { 8.dp.toPx() }
+        val gap = with(density) { 12.dp.toPx() }
+        val layout = remember(sizes, viewport.width) {
+            docLayout(sizes.map { it.widthPt to it.heightPt }, (viewport.width - 2 * margin).coerceAtLeast(1f), gap)
+        }
+        val contentHeight = layout.total
+        val range by remember(layout) {
+            derivedStateOf {
+                val h = viewport.height.toFloat()
+                visiblePages(layout, -panY / zoom, (h - panY) / zoom, h / zoom / 2)
+            }
+        }
+        val slotKey by remember(layout) {
+            derivedStateOf {
+                centerPage((0 until pageCount).filter { it in range }.map { PageSlot(it, (panY + layout.tops[it] * zoom).toInt(), (layout.heights[it] * zoom).toInt()) }, viewport.height)
+            }
+        }
+        val password = inputPassword
+        // Drop pages that scrolled far away or were superseded by a newer version, so memory stays bounded.
+        LaunchedEffect(range, editedPages.size) {
+            val keep = (maxOf(0, range.first - 1)..minOf(pageCount - 1, range.last + 1)).map { pageKey(it) }.toSet()
+            pageCache.keys.filter { it !in keep }.forEach { pageCache.remove(it) }
+            pageErrors.keys.filter { it !in keep }.forEach { pageErrors.remove(it) }
+        }
+        // Keep the paragraph being edited in view (the keyboard shrinks the viewport).
+        val ed = active
+        LaunchedEffect(ed?.paragraph?.index, activePage, viewport.height) {
+            val para = ed?.paragraph ?: return@LaunchedEffect
+            if (layout.heights.getOrNull(activePage) == null || viewport.height == 0) return@LaunchedEffect
+            val fr = fieldRect(para, layout.width, layout.heights[activePage], 0f)
+            val top = panY + (layout.tops[activePage] + fr.top) * zoom
+            val bottom = top + fr.boxHeight * zoom
+            if (top < 0f || bottom > viewport.height - gap) {
+                panY = clampTranslation(panY + viewport.height * 0.2f - top, viewport.height.toFloat(), contentHeight, zoom)
+            }
+        }
+        var flingJob by remember { mutableStateOf<Job?>(null) }
+        val centre = slotKey
+        val centreLoaded = pageCache[pageKey(centre)]
+        val hint = when {
+            ed != null -> R.string.edit_text_editing_hint
+            centreLoaded != null && centreLoaded.paragraphs.isEmpty() -> R.string.edit_text_no_paragraphs
+            centreLoaded != null && centreLoaded.paragraphs.any { it.paragraph.invisible } -> R.string.edit_text_invisible_note
+            versions.isEmpty() -> R.string.edit_text_tap_hint
+            else -> null
+        }
+
+        Box(
+            Modifier.fillMaxSize().imePadding().clipToBounds().background(Color(0xFF8F877E))
+                .onSizeChanged {
+                    viewport = it
+                    panX = clampTranslation(panX, it.width.toFloat(), it.width.toFloat(), zoom)
+                    panY = clampTranslation(panY, it.height.toFloat(), contentHeight, zoom)
                 }
+                .pointerInput(layout) {
+                    docGestures(
+                        onDown = { flingJob?.cancel() },
+                        onTransform = { c, pan, f -> transform(c, pan, f, viewport, contentHeight) },
+                        onFling = { v ->
+                            flingJob = coroutine.launch {
+                                var last = Offset.Zero
+                                Animatable(Offset.Zero, Offset.VectorConverter).animateDecay(Offset(v.x, v.y), exponentialDecay()) {
+                                    transform(Offset.Zero, value - last, 1f, viewport, contentHeight)
+                                    last = value
+                                }
+                            }
+                        }
+                    )
+                }
+                .pointerInput(layout, busy) {
+                    detectTapGestures { pos ->
+                        if (busy) return@detectTapGestures
+                        val hit = pageHitAt(layout, (pos.x - panX) / zoom - margin, (pos.y - panY) / zoom)
+                        val cur = active
+                        if (cur != null) {
+                            val r = cur.paragraph
+                            if (hit != null && hit.page == activePage && hit.fx in r.left..r.right && hit.fy in r.top..r.bottom) return@detectTapGestures
+                            if (field.text != r.text || spans.spec().isNotEmpty()) {
+                                applyEdit(coroutine)
+                                return@detectTapGestures
+                            }
+                            closeEditor()
+                        }
+                        hit ?: return@detectTapGestures
+                        val loaded = pageCache[pageKey(hit.page)] ?: return@detectTapGestures
+                        val found = paragraphAt(loaded.paragraphs.map { it.paragraph }, hit.fx, hit.fy) ?: return@detectTapGestures
+                        openEditor(loaded.paragraphs.first { it.paragraph.index == found.index }, hit.page)
+                    }
+                }
+        ) {
+            if (viewport.width > 0) {
+                Box(
+                    Modifier.requiredSize(with(density) { viewport.width.toDp() }, with(density) { contentHeight.toDp() })
+                        .graphicsLayer {
+                            transformOrigin = TransformOrigin(0f, 0f)
+                            scaleX = zoom
+                            scaleY = zoom
+                            translationX = panX
+                            translationY = panY
+                        }
+                ) {
+                    for (i in range) PageView(i, layout, margin, password)
+                }
+                val activeLoaded = ed?.let { pageCache[pageKey(activePage)] }
+                if (ed != null && activeLoaded != null && layout.heights.getOrNull(activePage) != null) {
+                    FormatBar(ed, activeLoaded, viewport, layout, margin, barSize, { barSize = it }, coroutine)
+                }
+            }
+            if (busy && ed == null) LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter))
+            if (pageCount > 0) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp), color = Color(0xBF1E1B18), contentColor = Color.White,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(10.dp)
+                ) {
+                    Text(stringResource(R.string.page_x_of_y, centre + 1, pageCount), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
+                }
+            }
+            Column(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.End
+            ) {
+                Surface(shape = RoundedCornerShape(10.dp), color = Color(0xBF1E1B18), contentColor = Color.White) {
+                    val z = NumberFormat.getNumberInstance(LocalConfiguration.current.locales[0]).apply { minimumFractionDigits = 1; maximumFractionDigits = 1 }.format(zoom)
+                    Text(stringResource(R.string.edit_text_zoom_hint, z), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
+                }
+                val messages = listOfNotNull(scope.error?.let { it to true }, actionError?.let { it to true }, fontNote?.let { it to false }, hint?.let { stringResource(it) to false })
+                if (messages.isNotEmpty()) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp), color = Color(0xE01E1B18), contentColor = Color.White,
+                        modifier = Modifier.fillMaxWidth().clickable { scope.dismissError(); actionError = null }
+                    ) {
+                        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            for ((text, isError) in messages) {
+                                Text(text, style = MaterialTheme.typography.bodySmall, color = if (isError) Color(0xFFFFB4AB) else Color.White)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Pinch zoom and drag (with fling) without consuming taps: moves are consumed only once past the touch slop. */
+    private suspend fun PointerInputScope.docGestures(
+        onDown: () -> Unit,
+        onTransform: (centroid: Offset, pan: Offset, zoom: Float) -> Unit,
+        onFling: (Velocity) -> Unit
+    ) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            onDown()
+            var pastSlop = false
+            var zoomAcc = 1f
+            var panAcc = Offset.Zero
+            val tracker = VelocityTracker()
+            val slop = viewConfiguration.touchSlop
+            var event: androidx.compose.ui.input.pointer.PointerEvent
+            do {
+                event = awaitPointerEvent()
+                val cancelled = event.changes.any { it.isConsumed }
+                if (!cancelled) {
+                    val zoomChange = event.calculateZoom()
+                    val pan = event.calculatePan()
+                    if (!pastSlop) {
+                        zoomAcc *= zoomChange
+                        panAcc += pan
+                        val zoomMotion = kotlin.math.abs(1 - zoomAcc) * event.calculateCentroidSize(useCurrent = false)
+                        if (zoomMotion > slop || panAcc.getDistance() > slop) pastSlop = true
+                    }
+                    if (pastSlop) {
+                        val centroid = event.calculateCentroid(useCurrent = true)
+                        if (centroid != Offset.Unspecified) {
+                            onTransform(centroid, pan, zoomChange)
+                            event.changes.firstOrNull()?.let { tracker.addPosition(it.uptimeMillis, centroid) }
+                        }
+                        event.changes.forEach { if (it.positionChanged()) it.consume() }
+                    }
+                }
+            } while (!cancelled && event.changes.any { it.pressed })
+            if (pastSlop && event.changes.size <= 1) {
+                val v = tracker.calculateVelocity()
+                if (kotlin.math.abs(v.x) + kotlin.math.abs(v.y) > 200f) onFling(v)
+            }
+        }
+    }
+
+    /** One page of the column: placeholder until it renders, then the bitmap with its paragraph boxes and the in-place field. */
+    @Composable
+    private fun PageView(i: Int, layout: DocLayout, margin: Float, password: String?) {
+        val density = LocalDensity.current
+        val src = pageFile(i) ?: return
+        val key = pageKey(i)
+        val path = src.absolutePath
+        LaunchedEffect(key) {
+            if (pageCache[key] != null) return@LaunchedEffect
+            try {
+                pageCache[key] = withContext(Dispatchers.IO) { loadPage(path, password, i) }
+                pageErrors.remove(key)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                loadError = reportError("EditText", e)
+                pageErrors[key] = reportError("EditText", e)
             }
         }
-
-        loadError?.let {
-            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-            return
-        }
-        val lp = loaded
-        if (lp == null) {
-            CircularProgressIndicator()
-            return
-        }
-        val list = lp.paragraphs
-        val ed = active
-        val hint = when {
-            list.isEmpty() -> R.string.edit_text_no_paragraphs
-            ed != null -> R.string.edit_text_editing_hint
-            else -> R.string.edit_text_tap_hint
-        }
-        Text(stringResource(hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (list.any { it.paragraph.invisible }) {
-            Text(stringResource(R.string.edit_text_invisible_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        val density = LocalDensity.current
-        var boxSize by remember { mutableStateOf(IntSize.Zero) }
-        var barSize by remember { mutableStateOf(IntSize.Zero) }
-        var editorBottom by remember { mutableIntStateOf(0) }
+        val h = layout.heights[i]
         val boxColor = MaterialTheme.colorScheme.primary
         val hiddenColor = MaterialTheme.colorScheme.tertiary
-        // While editing, the preview grows to hold the bar and the field growing below the page.
-        val barMin = if (ed != null && !barCollapsed) barSize.height else 0
-        val minHeight = if (ed != null) with(density) { maxOf(barMin, editorBottom).toDp() } else 0.dp
-        Box(Modifier.fillMaxWidth().heightIn(min = minHeight)) {
-            Box(
-                Modifier.fillMaxWidth().aspectRatio(lp.bitmap.width.toFloat() / lp.bitmap.height)
-                    .border(1.dp, MaterialTheme.colorScheme.outline)
-                    .onSizeChanged { boxSize = it }
-                    .pointerInput(list, busy, ed) {
-                        detectTapGestures { pos ->
-                            if (busy || size.width <= 0 || size.height <= 0) return@detectTapGestures
-                            val fx = pos.x / size.width
-                            val fy = pos.y / size.height
-                            val cur = active
-                            if (cur != null) {
-                                val r = cur.paragraph
-                                if (fx in r.left..r.right && fy in r.top..r.bottom) return@detectTapGestures
-                                if (field.text != r.text || spans.spec().isNotEmpty()) {
-                                    applyEdit(scope)
-                                    return@detectTapGestures
-                                }
-                                // Nothing changed: close, and open the tapped paragraph if there is one.
-                                closeEditor()
-                            }
-                            val hit = paragraphAt(list.map { it.paragraph }, fx, fy) ?: return@detectTapGestures
-                            openEditor(list.first { it.paragraph.index == hit.index })
-                        }
-                    }
-            ) {
-                Image(
-                    lp.bitmap.asImageBitmap(), contentDescription = stringResource(R.string.preview_cd),
-                    contentScale = ContentScale.FillBounds, modifier = Modifier.matchParentSize()
-                )
-                Canvas(Modifier.matchParentSize()) {
-                    val stroke = 1.dp.toPx()
-                    val dashed = Stroke(stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())))
-                    val pad = 2.dp.toPx()
-                    for (sp in list) {
-                        val para = sp.paragraph
-                        if (ed?.paragraph?.index == para.index) continue
-                        val topLeft = Offset(para.left * this.size.width - pad, para.top * this.size.height - pad)
-                        val boxSize2 = Size((para.right - para.left) * this.size.width + 2 * pad, (para.bottom - para.top) * this.size.height + 2 * pad)
-                        val color = if (para.invisible) hiddenColor else boxColor
-                        if (para.invisible) drawRect(color.copy(alpha = 0.12f), topLeft, boxSize2)
-                        drawRect(color.copy(alpha = 0.7f), topLeft, boxSize2, style = dashed)
-                    }
+        val lp = pageCache[key]
+        val ed = active
+        Box(
+            Modifier.offset { IntOffset(margin.roundToInt(), layout.tops[i].roundToInt()) }
+                .requiredSize(with(density) { layout.width.toDp() }, with(density) { h.toDp() })
+                .background(Color.White)
+        ) {
+            if (lp == null) {
+                val err = pageErrors[key]
+                if (err != null) Text(err, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(16.dp))
+                else CircularProgressIndicator(Modifier.align(Alignment.Center))
+                return@Box
+            }
+            Image(
+                lp.bitmap.asImageBitmap(), contentDescription = stringResource(R.string.preview_cd),
+                contentScale = ContentScale.FillBounds, modifier = Modifier.matchParentSize()
+            )
+            Canvas(Modifier.matchParentSize()) {
+                val dashed = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())))
+                val pad = 2.dp.toPx()
+                for (sp in lp.paragraphs) {
+                    val para = sp.paragraph
+                    if (ed != null && activePage == i && ed.paragraph.index == para.index) continue
+                    val topLeft = Offset(para.left * this.size.width - pad, para.top * this.size.height - pad)
+                    val boxSize2 = Size((para.right - para.left) * this.size.width + 2 * pad, (para.bottom - para.top) * this.size.height + 2 * pad)
+                    val color = if (para.invisible) hiddenColor else boxColor
+                    if (para.invisible) drawRect(color.copy(alpha = 0.12f), topLeft, boxSize2)
+                    drawRect(color.copy(alpha = 0.7f), topLeft, boxSize2, style = dashed)
                 }
             }
-            if (ed != null && boxSize.width > 0) {
-                key(ed.paragraph.index) {
-                    Editor(ed, lp, boxSize, barSize, { barSize = it }, { editorBottom = it }, src, password, scope)
-                }
+            if (ed != null && activePage == i) {
+                key(i, ed.paragraph.index) { EditorField(ed, lp, layout.width, h, src, password) }
             }
         }
     }
 
+    private fun loadPage(path: String, password: String?, p: Int): LoadedPage {
+        val h = PdfCraftBridge.open(path, password)
+        var scale = 1f
+        val rendered = try {
+            val size = PdfCraftBridge.pageSizes(h).getOrNull(p) ?: PdfPageSize(595f, 842f)
+            scale = (1400f / size.widthPt).coerceIn(0.5f, 3f)
+            PdfCraftBridge.renderPage(h, p, scale)
+        } finally {
+            PdfCraftBridge.close(h)
+        }
+        val bmp = rendered ?: userError(AppText.get(R.string.err_render))
+        val list = PdfCraftBridge.textParagraphsStyled(path, password, p)
+        // The font list and colours only enrich the menus: a failure leaves the defaults.
+        val fonts = try {
+            PdfCraftBridge.textFonts(path, password, p)
+        } catch (e: Exception) {
+            android.util.Log.w("EditText", "font list failed: ${e.message}", e)
+            emptyList()
+        }
+        val colors = try {
+            PdfCraftBridge.textColors(path, password, p)
+        } catch (e: Exception) {
+            android.util.Log.w("EditText", "colour list failed: ${e.message}", e)
+            emptyList()
+        }
+        return LoadedPage(bmp, scale, list, fonts, colors)
+    }
+
+    /** The in-place text field on the page (inside the zoomed layer), with its messages below. */
     @Composable
-    private fun Editor(
-        ed: StyledParagraph,
-        loaded: LoadedPage,
-        boxSize: IntSize,
-        barSize: IntSize,
-        onBarSize: (IntSize) -> Unit,
-        onEditorBottom: (Int) -> Unit,
-        src: File,
-        password: String?,
-        scope: CoroutineScope
-    ) {
+    private fun EditorField(ed: StyledParagraph, loaded: LoadedPage, w: Float, h: Float, src: File, password: String?) {
         val density = LocalDensity.current
         val context = LocalContext.current
         val para = ed.paragraph
-        val w = boxSize.width.toFloat()
-        val h = boxSize.height.toFloat()
-        // Preview px per PDF point: the bitmap is the displayed page at `scale` px per pt.
+        // Page px per PDF point: the bitmap is the displayed page at `scale` px per pt.
         val pxPerPt = w / (loaded.bitmap.width / loaded.scale)
         val toSp: (Float) -> TextUnit = { pt -> with(density) { (pt * pxPerPt).toSp() } }
-        val minWidth = with(density) { 120.dp.toPx() }.coerceAtMost(w)
-        val boxLeft = para.left * w
-        val fieldWidth = maxOf((para.right - para.left) * w, minWidth).coerceAtMost(w)
-        val fieldLeft = boxLeft.coerceAtMost(w - fieldWidth).coerceAtLeast(0f)
-        val fieldTop = para.top * h
-        val boxHeight = ((para.bottom - para.top) * h).coerceAtLeast(0f)
+        val fr = fieldRect(para, w, h, with(density) { 120.dp.toPx() })
+        val page = activePage
 
         val focus = remember { FocusRequester() }
         val keyboard = LocalSoftwareKeyboardController.current
-        var fontMenu by remember { mutableStateOf(false) }
-        var colorMenu by remember { mutableStateOf(false) }
-        LaunchedEffect(para.index, fontMenu, colorMenu) {
-            if (!fontMenu && !colorMenu) {
+        LaunchedEffect(para.index, fontMenuOpen, colorMenuOpen) {
+            if (!fontMenuOpen && !colorMenuOpen) {
                 runCatching { focus.requestFocus() }
                 keyboard?.show()
             }
@@ -612,9 +863,8 @@ private class EditTextSession : PdfPageToolSession() {
         val baseSize = spans.spans.firstOrNull()?.style?.size ?: 12f
 
         Column(
-            Modifier.offset { IntOffset(fieldLeft.roundToInt(), fieldTop.roundToInt()) }
-                .width(with(density) { fieldWidth.toDp() })
-                .onSizeChanged { onEditorBottom(fieldTop.roundToInt() + it.height) }
+            Modifier.offset { IntOffset(fr.left.roundToInt(), fr.top.roundToInt()) }
+                .width(with(density) { fr.width.toDp() })
         ) {
             BasicTextField(
                 value = field,
@@ -624,7 +874,7 @@ private class EditTextSession : PdfPageToolSession() {
                 visualTransformation = transformation,
                 cursorBrush = SolidColor(EDIT_FOCUS),
                 modifier = Modifier.fillMaxWidth()
-                    .heightIn(min = with(density) { boxHeight.toDp() })
+                    .heightIn(min = with(density) { fr.boxHeight.toDp() })
                     .background(Color.White)
                     .border(2.dp, EDIT_FOCUS)
                     .focusRequester(focus)
@@ -657,19 +907,43 @@ private class EditTextSession : PdfPageToolSession() {
                 }
             }
         }
+    }
 
+    /** The floating format bar, fixed size in the viewport (not zoomed) and kept beside the active paragraph (S8). */
+    @Composable
+    private fun FormatBar(
+        ed: StyledParagraph,
+        loaded: LoadedPage,
+        viewport: IntSize,
+        layout: DocLayout,
+        margin: Float,
+        barSize: IntSize,
+        onBarSize: (IntSize) -> Unit,
+        scope: CoroutineScope
+    ) {
+        val density = LocalDensity.current
+        val para = ed.paragraph
+        val minWidth = with(density) { 120.dp.toPx() }
         val gap = with(density) { 6.dp.toPx() }
-        val containerHeight = maxOf(h, barSize.height.toFloat())
+        var fontMenu by this::fontMenuOpen
+        var colorMenu by this::colorMenuOpen
+        val state = spans.selectionStyle(field.selection.min, field.selection.max, pending)
+        fun spotNow(bw: Float, bh: Float): BarSpot {
+            val page = activePage
+            val fr = fieldRect(para, layout.width, layout.heights[page], minWidth)
+            val left = (margin + fr.left) * zoom + panX
+            val top = (layout.tops[page] + fr.top) * zoom + panY
+            return floatingBarSpot(viewport.width.toFloat(), viewport.height.toFloat(), left, left + fr.width * zoom, top, bw, bh, gap)
+        }
         if (barCollapsed) {
             val side = with(density) { 48.dp.toPx() }
-            val spot = floatingBarSpot(w, containerHeight, fieldLeft, fieldLeft + fieldWidth, fieldTop, side, side, gap)
             Surface(
                 onClick = { barCollapsed = false },
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 shadowElevation = 6.dp,
-                modifier = Modifier.offset { IntOffset(spot.x.roundToInt(), spot.y.roundToInt()) }.size(48.dp)
+                modifier = Modifier.offset { spotNow(side, side).let { IntOffset(it.x.roundToInt(), it.y.roundToInt()) } }.size(48.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.TextFormat, contentDescription = stringResource(R.string.edit_text_expand))
@@ -677,13 +951,12 @@ private class EditTextSession : PdfPageToolSession() {
             }
             return
         }
-        val spot = floatingBarSpot(w, containerHeight, fieldLeft, fieldLeft + fieldWidth, fieldTop, barSize.width.toFloat(), barSize.height.toFloat(), gap)
         val barLabel = stringResource(R.string.edit_text_bar_label)
         Surface(
             shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             shadowElevation = 6.dp,
-            modifier = Modifier.offset { IntOffset(spot.x.roundToInt(), spot.y.roundToInt()) }
+            modifier = Modifier.offset { spotNow(barSize.width.toFloat(), barSize.height.toFloat()).let { IntOffset(it.x.roundToInt(), it.y.roundToInt()) } }
                 .onSizeChanged(onBarSize)
                 .semantics { isTraversalGroup = true; contentDescription = barLabel }
         ) {

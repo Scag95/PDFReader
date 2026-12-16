@@ -124,6 +124,16 @@ interface ToolSession {
     /** Set false when [Options] already lists the picked files itself (e.g. Merge). */
     val showsInputList: Boolean get() = true
 
+    /**
+     * Opt-in: true to replace the whole options step (scaffold top bar, file row, «Change selection», error
+     * text and run button) with [FullScreenOptions]. Default false: the scaffold draws the step as always.
+     */
+    val fullScreenOptions: Boolean get() = false
+
+    /** The options step drawn by the session itself when [fullScreenOptions]; run and leave through [scope]. */
+    @Composable
+    fun FullScreenOptions(scope: FullScreenToolScope) {}
+
     /** Optional summary shown on the result step (sizes saved, skipped items…). Read after [run]. */
     val resultNote: String? get() = null
 
@@ -142,6 +152,19 @@ interface ToolSession {
     /** Called when the flow is discarded for good (not on configuration changes): delete cache copies. */
     fun release() {}
 }
+
+/** What the scaffold hands a [ToolSession.fullScreenOptions] session that draws its own options screen. */
+class FullScreenToolScope(
+    val inputs: List<PickedFile>,
+    /** The validation or run error the scaffold would show under the options; null when none. */
+    val error: String?,
+    /** The scaffold's primary action: validates, then runs the tool and shows progress and the result. */
+    val run: () -> Unit,
+    /** Leaves the tool (the scaffold's back arrow). */
+    val leave: () -> Unit,
+    /** Clears [error]. */
+    val dismissError: () -> Unit
+)
 
 /** Helpers passed to [ToolSession.run]. */
 class ToolRunContext(val context: Context, private val onProgress: (Float?) -> Unit) {
@@ -227,6 +250,13 @@ object ToolRegistry {
 }
 
 internal enum class Step { PICK, OPTIONS, RUNNING, RESULT }
+
+/**
+ * True when the session draws the whole screen itself (its own top bar and run action) instead of the
+ * scaffold's top bar, file row, «Change selection» and run button: only on the options step of a session
+ * with [ToolSession.fullScreenOptions]. Picker, progress and result keep the scaffold for every tool.
+ */
+internal fun usesSessionChrome(step: Step, fullScreenOptions: Boolean): Boolean = fullScreenOptions && step == Step.OPTIONS
 
 /**
  * Everything of one tool flow that must survive a configuration change (theme, locale…). Lives in
@@ -346,12 +376,19 @@ fun ToolFlowScreen(
         }
     }
 
-    BackHandler {
+    val sessionChrome = usesSessionChrome(step, session.fullScreenOptions)
+    // A full-screen session handles Back itself (see FullScreenToolScope.leave).
+    BackHandler(enabled = !sessionChrome) {
         when (step) {
             Step.RUNNING -> Unit
             Step.OPTIONS -> if (backFromOptionsCloses) onBack() else step = Step.PICK
             else -> onBack()
         }
+    }
+
+    if (sessionChrome) {
+        session.FullScreenOptions(FullScreenToolScope(inputs, error, ::run, onBack) { error = null })
+        return
     }
 
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {

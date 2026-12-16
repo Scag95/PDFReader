@@ -700,4 +700,12 @@
         <item quantity="one">%1$s paragraph edited</item>
         <item quantity="other">%1$s paragraphs edited</item>
     </plurals>
+    <string name="edit_text_zoom_hint">Pinch to zoom · %1$s×</string>
+    <string name="edit_text_leave_title">Leave without saving?</string>
+    <string name="edit_text_leave_body">Your edits to the text will be lost.</string>
+    <string name="edit_text_leave_discard">Discard</string>
+    <plurals name="edit_text_changes">
+        <item quantity="one">%1$s · %2$s change</item>
+        <item quantity="other">%1$s · %2$s changes</item>
+    </plurals>
 </resources>

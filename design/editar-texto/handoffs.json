@@ -1,11 +1,19 @@
 {
   "version": 1,
-  "chosen": "02-flotante-junto-parrafo.html",
+  "chosen": "04-documento-completo.html",
   "handoffs": {
     "02-flotante-junto-parrafo.html": {
       "status": "sent",
       "queued": false,
       "sentAt": "2026-12-16T20:05:17.611Z",
+      "startedAt": null,
+      "implementedAt": null,
+      "feature": "odd/tasks/edit-text.md"
+    },
+    "04-documento-completo.html": {
+      "status": "sent",
+      "queued": false,
+      "sentAt": "2026-12-16T20:44:13.776Z",
       "startedAt": null,
       "implementedAt": null,
       "feature": "odd/tasks/edit-text.md"
