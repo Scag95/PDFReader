@@ -8,9 +8,10 @@
       "excerpt": "Aa + 10,5 − B I U ✓",
       "comment": "Que se pueda minimizar para que no estorbe",
       "createdAt": "2026-12-16T20:05:04.741Z",
-      "status": "open",
+      "status": "resolved",
       "sentAt": null,
-      "resolvedAt": null
+      "resolvedAt": "2026-12-16T21:29:44.033Z",
+      "resolution": "La barra flotante se minimiza a un botón redondo «Aa» y se restaura al tocarlo (commits 53641f5, 9b67479). Verificado en el emulador."
     }
   ]
 }

@@ -11,12 +11,13 @@
       "feature": "odd/tasks/edit-text.md"
     },
     "04-documento-completo.html": {
-      "status": "sent",
+      "status": "implemented",
       "queued": false,
       "sentAt": "2026-12-16T20:44:13.776Z",
       "startedAt": null,
-      "implementedAt": null,
-      "feature": "odd/tasks/edit-text.md"
+      "implementedAt": "2026-12-16T21:29:44.065Z",
+      "feature": "odd/tasks/edit-text.md",
+      "note": "Full-screen editor implemented (9b67479 + fix 0896d4b); E2E on emulator passes S8-S11. Pinch zoom needs a manual check on a device."
     }
   }
 }
