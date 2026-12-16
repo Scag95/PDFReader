@@ -636,4 +636,23 @@
         <item quantity="one">%1$s annotation added</item>
         <item quantity="other">%1$s annotations added</item>
     </plurals>
+    <string name="tool_edit_text_name">Edit text</string>
+    <string name="tool_edit_text_desc">Change the text of the PDF’s paragraphs</string>
+    <string name="edit_text_tap_hint">Tap a paragraph to edit its text</string>
+    <string name="edit_text_no_paragraphs">This page has no editable text. If it is a scan, it will need OCR (coming soon).</string>
+    <string name="edit_text_invisible_note">Dashed boxes are invisible text (from a scan)</string>
+    <string name="edit_text_dialog_title">Edit paragraph</string>
+    <string name="edit_text_field_label">Paragraph text</string>
+    <string name="edit_text_apply">Apply</string>
+    <string name="edit_text_overflow">The text no longer fits in the original box: it will take up more space</string>
+    <string name="edit_text_substitute_font">Some characters don’t exist in the document’s font; they were written with %1$s</string>
+    <string name="err_edit_text_first">Edit at least one paragraph before saving</string>
+    <string name="err_text_edit_failed">Could not edit the text of this paragraph</string>
+    <string name="bridge_text_blank">Type the text of the paragraph</string>
+    <string name="bridge_paragraph_missing">Paragraph %1$s doesn’t exist on page %2$s</string>
+    <string name="edit_text_wait">Wait for the change to finish applying</string>
+    <plurals name="edit_text_edited">
+        <item quantity="one">%1$s paragraph edited</item>
+        <item quantity="other">%1$s paragraphs edited</item>
+    </plurals>
 </resources>

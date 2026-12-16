@@ -8,7 +8,10 @@ import org.junit.Test
 class BridgeCoverageTest {
     private val bridgeMessages = listOf(
         "Los metadatos no son válidos",
-        "No se pudo leer las zonas a censurar"
+        "No se pudo leer las zonas a censurar",
+        "Escribe el texto del párrafo",
+        "El párrafo 3 no existe en la página 2",
+        "La página 4 no existe"
     )
 
     @Test fun bridgeMessagesAreTranslatedOutsideSpanish() {

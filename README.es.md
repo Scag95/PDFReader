@@ -43,16 +43,17 @@
 - Abre PDF directamente desde Archivos, WhatsApp, el correo o cualquier app; compártelos o ábrelos con otra app.
 - PDF protegidos con contraseña.
 
-### 22 herramientas PDF
+### 23 herramientas PDF
 | Organizar | Convertir | Editar | Seguridad |
 |---|---|---|---|
-| Unir PDF | Comprimir | Marca de agua | Proteger con contraseña |
-| Dividir | Imagen a PDF | Numerar páginas | Desbloquear |
-| Rotar páginas | PDF a imagen (JPG/PNG) | Recortar | Censurar (borrado permanente) |
-| Eliminar páginas | Extraer imágenes | Redimensionar | Editar metadatos |
-| Reordenar páginas | Escala de grises | Aplanar | |
-| Extraer páginas | | Firmar | |
-| Organizar páginas | | Anotar | |
+| Unir PDF | Comprimir | Editar texto | Proteger con contraseña |
+| Dividir | Imagen a PDF | Marca de agua | Desbloquear |
+| Rotar páginas | PDF a imagen (JPG/PNG) | Numerar páginas | Censurar (borrado permanente) |
+| Eliminar páginas | Extraer imágenes | Recortar | Editar metadatos |
+| Reordenar páginas | Escala de grises | Redimensionar | |
+| Extraer páginas | | Aplanar | |
+| Organizar páginas | | Firmar | |
+| | | Anotar | |
 
 Abre cualquier herramienta desde el lector con el botón **Editar** y el documento actual ya viene cargado. Los resultados se guardan en `Download/PDFReader`.
 

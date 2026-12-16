@@ -27,6 +27,9 @@ private val RULES: List<Pair<(String) -> Boolean, Int>> = listOf(
     // "No se pudo censurar:" is the bridge's prefix for an engine refusal (security.rs); the engine detail
     // is logged, the user sees the fail-closed explanation.
     { m: String -> m.startsWith("No se pudo censurar:") || m.startsWith("Failed to redact", true) } to R.string.err_redact_failed,
+    // "No se pudo editar el texto:" wraps an engine refusal of «Editar texto» (text_edit.rs); the English
+    // detail is logged, the user sees a translated failure.
+    { m: String -> m.startsWith("No se pudo editar el texto:") } to R.string.err_text_edit_failed,
     { m: String -> m.contains("Failed to protect", true) || m.contains("Failed to encrypt", true) } to R.string.err_protect_failed,
     { m: String -> m.contains("Failed to unlock", true) || m.contains("Failed to decrypt", true) } to R.string.err_unlock_failed,
     { m: String -> m.startsWith("Failed to set metadata", true) || m.startsWith("Failed to read metadata", true) } to R.string.err_metadata_failed,
@@ -65,6 +68,10 @@ private val BRIDGE_RULES: List<BridgeRule> = listOf(
         val count = m.groupValues[2].toIntOrNull() ?: 0
         s.plural(R.plurals.err_page_missing, count, m.groupValues[1], count)
     },
+    BridgeRule(Regex("^La página (\\d+) no existe$")) { m, s -> s.get(R.string.err_page_n_missing, m.groupValues[1]) },
+    BridgeRule(Regex("^El párrafo (\\d+) no existe en la página (\\d+)")) { m, s ->
+        s.get(R.string.bridge_paragraph_missing, m.groupValues[1], m.groupValues[2])
+    },
     BridgeRule(Regex("^La página (\\d+) ya tiene marcas de censura")) { m, s -> s.get(R.string.bridge_redact_existing, m.groupValues[1]) },
     BridgeRule(Regex("^El carácter «(.*?)» no se puede dibujar en la marca de agua")) { m, s -> s.get(R.string.bridge_watermark_char, m.groupValues[1]) },
     BridgeRule(Regex("^El carácter «(.*?)» no se puede dibujar en el número de página")) { m, s -> s.get(R.string.bridge_pagenum_char, m.groupValues[1]) },
@@ -74,6 +81,7 @@ private val BRIDGE_RULES: List<BridgeRule> = listOf(
     BridgeRule(Regex("^La zona (\\d+) no es válida")) { m, s -> s.get(R.string.bridge_zone_invalid, m.groupValues[1]) },
     BridgeRule(Regex("^No se pudo leer la geometría de la página (\\d+)")) { m, s -> s.get(R.string.bridge_geometry, m.groupValues[1]) },
     simple("No hay páginas seleccionadas", R.string.bridge_no_pages),
+    simple("Escribe el texto del párrafo", R.string.bridge_text_blank),
     simple("Los márgenes deben ser cero o más", R.string.bridge_margins_negative),
     simple("La posición de la firma no es válida", R.string.bridge_sign_position),
     simple("No se pudo leer la imagen de la firma", R.string.bridge_sign_image),

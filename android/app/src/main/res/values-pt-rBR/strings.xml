@@ -648,4 +648,24 @@
         <item quantity="many">%1$s anotações adicionadas</item>
         <item quantity="other">%1$s anotações adicionadas</item>
     </plurals>
+    <string name="tool_edit_text_name">Editar texto</string>
+    <string name="tool_edit_text_desc">Altere o texto dos parágrafos do PDF</string>
+    <string name="edit_text_tap_hint">Toque em um parágrafo para editar o texto</string>
+    <string name="edit_text_no_paragraphs">Esta página não tem texto editável. Se for uma digitalização, precisará de OCR (em breve).</string>
+    <string name="edit_text_invisible_note">Os quadros tracejados são texto invisível (de uma digitalização)</string>
+    <string name="edit_text_dialog_title">Editar parágrafo</string>
+    <string name="edit_text_field_label">Texto do parágrafo</string>
+    <string name="edit_text_apply">Aplicar</string>
+    <string name="edit_text_overflow">O texto não cabe mais no quadro original: ocupará mais espaço</string>
+    <string name="edit_text_substitute_font">Alguns caracteres não existem na fonte do documento; foram escritos com %1$s</string>
+    <string name="err_edit_text_first">Edite pelo menos um parágrafo antes de salvar</string>
+    <string name="err_text_edit_failed">Não foi possível editar o texto deste parágrafo</string>
+    <string name="bridge_text_blank">Digite o texto do parágrafo</string>
+    <string name="bridge_paragraph_missing">O parágrafo %1$s não existe na página %2$s</string>
+    <string name="edit_text_wait">Aguarde até a alteração terminar de ser aplicada</string>
+    <plurals name="edit_text_edited">
+        <item quantity="one">%1$s parágrafo editado</item>
+        <item quantity="many">%1$s parágrafos editados</item>
+        <item quantity="other">%1$s parágrafos editados</item>
+    </plurals>
 </resources>

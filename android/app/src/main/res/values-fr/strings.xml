@@ -648,4 +648,24 @@
         <item quantity="many">%1$s annotations ajoutées</item>
         <item quantity="other">%1$s annotations ajoutées</item>
     </plurals>
+    <string name="tool_edit_text_name">Modifier le texte</string>
+    <string name="tool_edit_text_desc">Modifiez le texte des paragraphes du PDF</string>
+    <string name="edit_text_tap_hint">Touchez un paragraphe pour modifier son texte</string>
+    <string name="edit_text_no_paragraphs">Cette page n’a pas de texte modifiable. S’il s’agit d’un scan, il faudra l’OCR (bientôt disponible).</string>
+    <string name="edit_text_invisible_note">Les cadres en pointillés sont du texte invisible (issu d’un scan)</string>
+    <string name="edit_text_dialog_title">Modifier le paragraphe</string>
+    <string name="edit_text_field_label">Texte du paragraphe</string>
+    <string name="edit_text_apply">Appliquer</string>
+    <string name="edit_text_overflow">Le texte ne tient plus dans le cadre d’origine : il occupera plus d’espace</string>
+    <string name="edit_text_substitute_font">Certains caractères n’existent pas dans la police du document ; ils ont été écrits avec %1$s</string>
+    <string name="err_edit_text_first">Modifiez au moins un paragraphe avant d’enregistrer</string>
+    <string name="err_text_edit_failed">Impossible de modifier le texte de ce paragraphe</string>
+    <string name="bridge_text_blank">Saisissez le texte du paragraphe</string>
+    <string name="bridge_paragraph_missing">Le paragraphe %1$s n’existe pas à la page %2$s</string>
+    <string name="edit_text_wait">Attendez la fin de l’application de la modification</string>
+    <plurals name="edit_text_edited">
+        <item quantity="one">%1$s paragraphe modifié</item>
+        <item quantity="many">%1$s paragraphes modifiés</item>
+        <item quantity="other">%1$s paragraphes modifiés</item>
+    </plurals>
 </resources>

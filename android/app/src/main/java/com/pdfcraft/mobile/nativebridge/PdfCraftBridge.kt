@@ -2,6 +2,8 @@ package com.pdfcraft.mobile.nativebridge
 
 import android.graphics.Bitmap
 import com.pdfcraft.mobile.R
+import com.pdfcraft.mobile.ui.tools.TextParagraph
+import com.pdfcraft.mobile.ui.tools.parseTextParagraphs
 import com.pdfcraft.mobile.util.AppText
 import com.pdfcraft.mobile.util.userError
 import java.nio.ByteBuffer
@@ -76,6 +78,11 @@ object PdfCraftBridge {
     private external fun nativeUnlock(path: String, password: String, outputPath: String): Int
     private external fun nativeRedact(
         path: String, password: String?, pages: IntArray, rects: FloatArray, outputPath: String
+    ): String?
+    private external fun nativeTextParagraphs(path: String, password: String?, page: Int): String?
+    private external fun nativeTextFits(path: String, password: String?, page: Int, block: Int, text: String): Int
+    private external fun nativeEditText(
+        path: String, password: String?, page: Int, block: Int, text: String, outPath: String
     ): String?
     private external fun nativeGetMetadata(path: String, password: String?): String?
     private external fun nativeSetMetadata(
@@ -219,6 +226,24 @@ object PdfCraftBridge {
      */
     fun redact(path: String, password: String?, pages: IntArray, rects: FloatArray, outputPath: String): String =
         nativeRedact(path, password, pages, rects, outputPath) ?: userError(AppText.get(R.string.br_redact))
+
+    /** Paragraphs of [page] (0-based) with their boxes as fractions of the displayed page (see `parseTextParagraphs`). */
+    fun textParagraphs(path: String, password: String?, page: Int): List<TextParagraph> =
+        parseTextParagraphs(nativeTextParagraphs(path, password, page) ?: userError(AppText.get(R.string.err_text_edit_failed)))
+
+    /** True when [text] fits in paragraph [block]'s box; false when it would grow past it (it can still be applied). */
+    fun textFits(path: String, password: String?, page: Int, block: Int, text: String): Boolean {
+        val r = nativeTextFits(path, password, page, block, text)
+        if (r < 0) userError(AppText.get(R.string.err_text_edit_failed))
+        return r == 1
+    }
+
+    /**
+     * Rewrites paragraph [block] of [page] with [text] into [outPath] (encrypted with the same password if the
+     * input was). Returns the substitute font used for characters the paragraph's font lacks, "" when none.
+     */
+    fun editText(path: String, password: String?, page: Int, block: Int, text: String, outPath: String): String =
+        nativeEditText(path, password, page, block, text, outPath) ?: userError(AppText.get(R.string.err_text_edit_failed))
 
     /** "Key\tValue" lines (Title, Author, Subject, Keywords, Creator, Producer, CreationDate, ModDate). */
     fun getMetadata(path: String, password: String?): String =

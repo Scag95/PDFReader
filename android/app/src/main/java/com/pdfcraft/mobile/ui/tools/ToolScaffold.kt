@@ -210,6 +210,7 @@ object ToolRegistry {
         register(PdfToImageRunner)
         register(ExtractImagesRunner)
         register(GrayscaleRunner)
+        register(EditTextRunner)
         register(WatermarkRunner)
         register(PageNumbersRunner)
         register(CropRunner)
