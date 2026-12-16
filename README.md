@@ -52,7 +52,7 @@
 | Delete pages | Extract images | Crop | Edit metadata |
 | Reorder pages | Grayscale | Resize | |
 | Extract pages | | Flatten | |
-| Organize pages | | Sign | |
+| Organize pages | | Sign (draw or upload an image) | |
 | | | Annotate | |
 
 Open any tool from the reader with the **Edit** button and the current document is already loaded. Results are saved in `Download/PDFReader`.

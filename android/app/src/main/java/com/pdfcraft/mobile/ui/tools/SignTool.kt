@@ -1,6 +1,11 @@
 package com.pdfcraft.mobile.ui.tools
 
+import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Paint
 import android.graphics.Path as AndroidPath
@@ -23,6 +28,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,6 +37,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,10 +49,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -56,11 +65,50 @@ import com.pdfcraft.mobile.util.AppText
 import com.pdfcraft.mobile.util.OutputEntry
 import com.pdfcraft.mobile.util.userError
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 /** Pen width in pad pixels, shared by the pad and the exported PNG. */
 private const val PEN_PX = 9f
+
+/** Longest side, in pixels, of an uploaded signature image. */
+private const val SIGN_IMAGE_MAX_SIDE = 1200
+
+/** Decodes a picked PNG/JPG downscaled to [SIGN_IMAGE_MAX_SIDE] as a mutable ARGB_8888 bitmap; null when it cannot be read. */
+private fun decodeSignatureImage(context: Context, uri: Uri): Bitmap? = try {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+        null
+    } else {
+        val opts = BitmapFactory.Options().apply {
+            inSampleSize = decodeSampleSize(bounds.outWidth, bounds.outHeight, SIGN_IMAGE_MAX_SIDE)
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        val decoded = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+        decoded?.let { d ->
+            val (w, h) = downscaledSize(d.width, d.height, SIGN_IMAGE_MAX_SIDE)
+            val scaled = if (w != d.width || h != d.height) Bitmap.createScaledBitmap(d, w, h, true) else d
+            if (scaled.config == Bitmap.Config.ARGB_8888 && scaled.isMutable) scaled
+            else scaled.copy(Bitmap.Config.ARGB_8888, true)
+        }
+    }
+} catch (_: Throwable) {
+    null
+}
+
+/** The uploaded image as stamped: near-white pixels made transparent when [removeWhite]. */
+private fun processSignatureImage(src: Bitmap, removeWhite: Boolean): Bitmap {
+    if (!removeWhite) return src
+    val w = src.width
+    val h = src.height
+    val pixels = IntArray(w * h)
+    src.getPixels(pixels, 0, w, 0, 0, w, h)
+    val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    out.setPixels(removeWhiteBackground(pixels), 0, w, 0, 0, w, h)
+    return out
+}
 
 object SignRunner : ToolRunner {
     override val toolId = "sign"
@@ -99,11 +147,32 @@ private class SignSession : PdfPageToolSession() {
     private var page by mutableIntStateOf(0)
     private var rect by mutableStateOf<SignRect?>(null)
 
+    /** Uploaded image as decoded (downscaled) and as used for the signature; null when drawing. */
+    private var sourceImage by mutableStateOf<Bitmap?>(null)
+    private var image by mutableStateOf<Bitmap?>(null)
+    private var removeWhite by mutableStateOf(true)
+    private var imageError by mutableStateOf<String?>(null)
+    private var imageBusy by mutableStateOf(false)
+
+    /** Bumped on every image change so a late decode/processing result never overwrites a newer state. */
+    private var imageGeneration = 0
+
     /** Signature bitmap for the placement preview; re-rendered only when a stroke ends, the ink changes or the pad is cleared. */
     private var sigBitmap by mutableStateOf<Bitmap?>(null)
 
     private fun refreshSignature() {
-        sigBitmap = renderSignature(strokes.toList(), ink.argb)
+        sigBitmap = image ?: renderSignature(strokes.toList(), ink.argb)
+    }
+
+    private fun clearAll() {
+        imageGeneration++
+        strokes.clear()
+        sourceImage = null
+        image = null
+        imageError = null
+        imageBusy = false
+        rect = null
+        refreshSignature()
     }
 
     override fun onNewDocument(pageCount: Int) {
@@ -116,9 +185,12 @@ private class SignSession : PdfPageToolSession() {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.sign_step1), style = MaterialTheme.typography.titleSmall)
             SignaturePad()
+            ImageControls()
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                ChoiceChips(InkColor.entries.map { it to stringResource(it.labelRes) }, ink) { ink = it; refreshSignature() }
-                OutlinedButton(onClick = { strokes.clear(); rect = null; refreshSignature() }, enabled = strokes.isNotEmpty()) { Text(stringResource(R.string.action_erase)) }
+                if (sourceImage == null) {
+                    ChoiceChips(InkColor.entries.map { it to stringResource(it.labelRes) }, ink) { ink = it; refreshSignature() }
+                }
+                OutlinedButton(onClick = { clearAll() }, enabled = strokes.isNotEmpty() || sourceImage != null) { Text(stringResource(R.string.action_erase)) }
             }
             Text(stringResource(R.string.sign_step2), style = MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -131,10 +203,89 @@ private class SignSession : PdfPageToolSession() {
         }
     }
 
+    /** «Subir imagen» and, once an image is loaded, «Quitar fondo blanco». */
+    @Composable
+    private fun ImageControls() {
+        val context = LocalContext.current.applicationContext
+        val scope = rememberCoroutineScope()
+        val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            val gen = ++imageGeneration
+            val removeBg = removeWhite
+            imageBusy = true
+            imageError = null
+            scope.launch {
+                val loaded = withContext(Dispatchers.IO) {
+                    decodeSignatureImage(context, uri)?.let { it to processSignatureImage(it, removeBg) }
+                }
+                if (gen != imageGeneration) return@launch
+                imageBusy = false
+                if (loaded == null) {
+                    imageError = AppText.get(R.string.err_sign_image_read)
+                } else {
+                    strokes.clear()
+                    sourceImage = loaded.first
+                    image = loaded.second
+                    rect = null
+                    refreshSignature()
+                }
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = { pick.launch(arrayOf("image/png", "image/jpeg")) }, enabled = !imageBusy) {
+                    Text(stringResource(R.string.sign_upload_image))
+                }
+                if (imageBusy) CircularProgressIndicator(Modifier.size(24.dp))
+            }
+            val src = sourceImage
+            if (src != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.sign_remove_white), style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.sign_remove_white_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(checked = removeWhite, enabled = !imageBusy, onCheckedChange = { on ->
+                        removeWhite = on
+                        val gen = ++imageGeneration
+                        imageBusy = true
+                        scope.launch {
+                            val processed = withContext(Dispatchers.Default) { processSignatureImage(src, on) }
+                            if (gen != imageGeneration) return@launch
+                            imageBusy = false
+                            image = processed
+                            refreshSignature()
+                        }
+                    })
+                }
+            }
+            imageError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+        }
+    }
+
     @Composable
     private fun SignaturePad() {
         val shape = MaterialTheme.shapes.medium
-        val color = Color(ink.argb)
+        val shown = image
+        if (shown != null) {
+            // The uploaded image is shown on white, like the paper it will be stamped on.
+            Box(
+                Modifier.fillMaxWidth().height(180.dp)
+                    .background(Color.White, shape)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, shape),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    shown.asImageBitmap(), contentDescription = stringResource(R.string.signature_cd),
+                    contentScale = ContentScale.Fit, filterQuality = FilterQuality.Medium,
+                    modifier = Modifier.fillMaxWidth().height(172.dp)
+                )
+            }
+            return
+        }
+        // Black ink is drawn white on a dark pad (the stamped signature keeps the real colour).
+        val darkPad = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+        val color = Color(padInkArgb(ink.argb, darkPad))
         Box(
             Modifier.fillMaxWidth().height(180.dp)
                 .background(MaterialTheme.colorScheme.surface, shape)
@@ -236,11 +387,11 @@ private class SignSession : PdfPageToolSession() {
     }
 
     override fun validatePages(): String? =
-        if (strokes.none { it.isNotEmpty() }) AppText.get(R.string.err_sign_first) else null
+        if (image == null && strokes.none { it.isNotEmpty() }) AppText.get(R.string.err_sign_first) else null
 
     override fun process(ctx: ToolRunContext, handle: Long, pageCount: Int, baseName: String): List<OutputEntry> {
         val src = inputFile ?: userError(AppText.get(R.string.err_read_file))
-        val sig = renderSignature(strokes.toList(), ink.argb) ?: userError(AppText.get(R.string.err_sign_first))
+        val sig = image ?: renderSignature(strokes.toList(), ink.argb) ?: userError(AppText.get(R.string.err_sign_first))
         val size = PdfCraftBridge.pageSizes(handle).getOrNull(page) ?: userError(AppText.get(R.string.err_page_n_missing, page + 1))
         val aspect = sig.width.toFloat() / sig.height
         val base = rect ?: defaultSignRect(aspect, size.widthPt, size.heightPt)

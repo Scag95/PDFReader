@@ -52,7 +52,7 @@
 | Eliminar páginas | Extraer imágenes | Recortar | Editar metadatos |
 | Reordenar páginas | Escala de grises | Redimensionar | |
 | Extraer páginas | | Aplanar | |
-| Organizar páginas | | Firmar | |
+| Organizar páginas | | Firmar (dibujar o subir una imagen) | |
 | | | Anotar | |
 
 Abre cualquier herramienta desde el lector con el botón **Editar** y el documento actual ya viene cargado. Los resultados se guardan en `Download/PDFReader`.
