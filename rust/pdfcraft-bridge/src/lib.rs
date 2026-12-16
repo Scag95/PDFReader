@@ -9,6 +9,7 @@ mod merge;
 mod outline;
 mod resize;
 mod security;
+mod text_edit;
 mod tools_jni;
 #[cfg(test)]
 mod testutil;
