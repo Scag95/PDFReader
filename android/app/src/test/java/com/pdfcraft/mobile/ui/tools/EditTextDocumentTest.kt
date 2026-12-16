@@ -103,3 +103,68 @@ class DocLayoutTest {
         assertEquals(-50f, zoomTranslation(-50f, 100f, 1f), 1e-4f)
     }
 }
+
+/** E2E regressions: drawn rect, hit test and bar spot must come from one mapping (page 1 clipped, taps ~460 px off, bar misplaced). */
+class DocScreenMappingTest {
+    // informe_complejo-like: A4 page 1 and a shorter page 2, 1000 px wide viewport, 8 px margins, 12 px gaps.
+    private val margin = 8f
+    private val layout = docLayout(listOf(595f to 842f, 595f to 700f, 300f to 500f), 1000f - 2 * margin, 12f)
+    private val paragraphs = listOf(
+        TextParagraph(0, 0.1f, 0.05f, 0.9f, 0.10f, false, "Título"),
+        TextParagraph(1, 0.1f, 0.30f, 0.9f, 0.45f, false, "Durante"),
+        TextParagraph(2, 0.1f, 0.80f, 0.9f, 0.85f, false, "Línea corta")
+    )
+
+    private fun centre(p: TextParagraph) = (p.left + p.right) / 2 to (p.top + p.bottom) / 2
+
+    @Test fun everyPageHeightIsWidthTimesItsAspectAndFirstPageStartsAtTheTop() {
+        val sizes = listOf(595f to 842f, 595f to 700f, 300f to 500f)
+        for (i in sizes.indices) assertEquals(layout.width * sizes[i].second / sizes[i].first, layout.heights[i], 1e-3f)
+        assertEquals(12f, layout.tops[0], 0f)
+        // Scroll offset 0: page 1's top is at gap px on screen, not shifted by the content/viewport difference.
+        assertEquals(12f, pageToScreen(layout, margin, 0f, 0f, 1f, 0, 0f, 0f).second, 0f)
+        assertEquals(margin, pageToScreen(layout, margin, 0f, 0f, 1f, 0, 0f, 0f).first, 0f)
+    }
+
+    private fun assertTapResolves(page: Int, p: TextParagraph, panX: Float, panY: Float, zoom: Float) {
+        val (fx, fy) = centre(p)
+        val (x, y) = pageToScreen(layout, margin, panX, panY, zoom, page, fx, fy)
+        val hit = screenToPage(layout, margin, panX, panY, zoom, x, y)!!
+        assertEquals(page, hit.page)
+        assertEquals(p.index, paragraphAt(paragraphs, hit.fx, hit.fy)!!.index)
+    }
+
+    @Test fun tapAtTheDrawnCentreOfAParagraphResolvesToItOnEveryPage() {
+        for (page in 0..2) for (p in paragraphs) assertTapResolves(page, p, 0f, 0f, 1f)
+    }
+
+    @Test fun tapStillResolvesAfterScrollingAndZooming() {
+        for (page in 0..2) for (p in paragraphs) {
+            assertTapResolves(page, p, 0f, -900f, 1f)
+            assertTapResolves(page, p, -250f, -1300f, 2f)
+            assertTapResolves(page, p, -1000f, -2500f, 3f)
+        }
+    }
+
+    @Test fun screenAndPageMappingsAreInverse() {
+        val (x, y) = pageToScreen(layout, margin, -40f, -700f, 1.5f, 1, 0.25f, 0.75f)
+        val hit = screenToPage(layout, margin, -40f, -700f, 1.5f, x, y)!!
+        assertEquals(1, hit.page)
+        assertEquals(0.25f, hit.fx, 1e-4f)
+        assertEquals(0.75f, hit.fy, 1e-4f)
+    }
+
+    @Test fun barStaysAboveTheBottomPanelSoItsApplyButtonIsNotCovered() {
+        val viewportH = 2400f
+        val reserved = 260f
+        val barH = 1100f
+        val area = barAreaHeight(viewportH, reserved)
+        assertEquals(2140f, area, 0f)
+        // Paragraph near the bottom of the screen: the bar's bottom edge stays above the panel.
+        val low = floatingBarSpot(1000f, area, 100f, 600f, 2300f, 150f, barH, 10f)
+        assertTrue(low.y + barH <= viewportH - reserved)
+        val high = floatingBarSpot(1000f, area, 100f, 600f, 300f, 150f, barH, 10f)
+        assertTrue(high.y >= 0f && high.y + barH <= viewportH - reserved)
+        assertEquals(0f, barAreaHeight(100f, 500f), 0f)
+    }
+}

@@ -169,3 +169,17 @@ internal fun clampTranslation(t: Float, viewport: Float, contentSize: Float, zoo
 
 /** Translation after zooming by [ratio] around [focal] (px in the viewport): the content under it stays put. */
 internal fun zoomTranslation(t: Float, focal: Float, ratio: Float): Float = focal - (focal - t) * ratio
+
+/**
+ * The one mapping between the screen and the page column, used to draw, hit-test and place the bar: a page point
+ * ([fx], [fy] fractions of page [page]) is at `pan + zoom * (margin + x, top + y)` px of the viewport.
+ */
+internal fun pageToScreen(layout: DocLayout, margin: Float, panX: Float, panY: Float, zoom: Float, page: Int, fx: Float, fy: Float): Pair<Float, Float> =
+    Pair(panX + (margin + fx * layout.width) * zoom, panY + (layout.tops[page] + fy * layout.heights[page]) * zoom)
+
+/** The page and page fractions under the viewport point ([x], [y]); null between pages. Inverse of [pageToScreen]. */
+internal fun screenToPage(layout: DocLayout, margin: Float, panX: Float, panY: Float, zoom: Float, x: Float, y: Float): PageHit? =
+    pageHitAt(layout, (x - panX) / zoom - margin, (y - panY) / zoom)
+
+/** Height of the viewport the floating bar may use: what is left above the bottom message panel of [reserved] px. */
+internal fun barAreaHeight(viewportHeight: Float, reserved: Float): Float = maxOf(0f, viewportHeight - reserved)

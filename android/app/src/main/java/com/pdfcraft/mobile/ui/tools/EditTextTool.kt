@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -541,6 +542,7 @@ private class EditTextSession : PdfPageToolSession() {
         val density = LocalDensity.current
         var viewport by remember { mutableStateOf(IntSize.Zero) }
         var barSize by remember { mutableStateOf(IntSize.Zero) }
+        var bottomPanel by remember { mutableStateOf(IntSize.Zero) }
         val margin = with(density) { 8.dp.toPx() }
         val gap = with(density) { 12.dp.toPx() }
         val layout = remember(sizes, viewport.width) {
@@ -613,7 +615,7 @@ private class EditTextSession : PdfPageToolSession() {
                 .pointerInput(layout, busy) {
                     detectTapGestures { pos ->
                         if (busy) return@detectTapGestures
-                        val hit = pageHitAt(layout, (pos.x - panX) / zoom - margin, (pos.y - panY) / zoom)
+                        val hit = screenToPage(layout, margin, panX, panY, zoom, pos.x, pos.y)
                         val cur = active
                         if (cur != null) {
                             val r = cur.paragraph
@@ -633,7 +635,10 @@ private class EditTextSession : PdfPageToolSession() {
         ) {
             if (viewport.width > 0) {
                 Box(
-                    Modifier.requiredSize(with(density) { viewport.width.toDp() }, with(density) { contentHeight.toDp() })
+                    // Unbounded + TopStart: a plain requiredSize taller than the viewport is centred in it, which shifted the
+                    // drawn pages up by (content - viewport) / 2 while hit testing and the bar assumed the top-left origin.
+                    Modifier.wrapContentSize(Alignment.TopStart, unbounded = true)
+                        .requiredSize(with(density) { viewport.width.toDp() }, with(density) { contentHeight.toDp() })
                         .graphicsLayer {
                             transformOrigin = TransformOrigin(0f, 0f)
                             scaleX = zoom
@@ -646,7 +651,7 @@ private class EditTextSession : PdfPageToolSession() {
                 }
                 val activeLoaded = ed?.let { pageCache[pageKey(activePage)] }
                 if (ed != null && activeLoaded != null && layout.heights.getOrNull(activePage) != null) {
-                    FormatBar(ed, activeLoaded, viewport, layout, margin, barSize, { barSize = it }, coroutine)
+                    FormatBar(ed, activeLoaded, viewport, layout, margin, barSize, { barSize = it }, bottomPanel.height.toFloat(), coroutine)
                 }
             }
             if (busy && ed == null) LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter))
@@ -659,7 +664,7 @@ private class EditTextSession : PdfPageToolSession() {
                 }
             }
             Column(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp),
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { bottomPanel = it }.padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.End
             ) {
                 Surface(shape = RoundedCornerShape(10.dp), color = Color(0xBF1E1B18), contentColor = Color.White) {
@@ -919,6 +924,7 @@ private class EditTextSession : PdfPageToolSession() {
         margin: Float,
         barSize: IntSize,
         onBarSize: (IntSize) -> Unit,
+        reservedBottom: Float,
         scope: CoroutineScope
     ) {
         val density = LocalDensity.current
@@ -931,9 +937,8 @@ private class EditTextSession : PdfPageToolSession() {
         fun spotNow(bw: Float, bh: Float): BarSpot {
             val page = activePage
             val fr = fieldRect(para, layout.width, layout.heights[page], minWidth)
-            val left = (margin + fr.left) * zoom + panX
-            val top = (layout.tops[page] + fr.top) * zoom + panY
-            return floatingBarSpot(viewport.width.toFloat(), viewport.height.toFloat(), left, left + fr.width * zoom, top, bw, bh, gap)
+            val (left, top) = pageToScreen(layout, margin, panX, panY, zoom, page, fr.left / layout.width, fr.top / layout.heights[page])
+            return floatingBarSpot(viewport.width.toFloat(), barAreaHeight(viewport.height.toFloat(), reservedBottom), left, left + fr.width * zoom, top, bw, bh, gap)
         }
         if (barCollapsed) {
             val side = with(density) { 48.dp.toPx() }
