@@ -655,6 +655,135 @@ pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nati
     })
 }
 
+/// A text result as a Java string, or null after throwing `Err`'s Spanish message.
+fn text_result(env: &mut JNIEnv, r: Result<String, String>) -> jstring {
+    match r {
+        Ok(s) => match env.new_string(s) {
+            Ok(s) => s.into_raw(),
+            Err(_) => std::ptr::null_mut(),
+        },
+        Err(e) => {
+            throw(env, &e);
+            std::ptr::null_mut()
+        }
+    }
+}
+
+/// The paragraphs on `page` with their runs, in `text_edit::paragraphs_styled_text`'s `P`/`R` format.
+#[no_mangle]
+pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nativeTextParagraphsStyled(
+    mut env: JNIEnv,
+    _class: JClass,
+    path: JString,
+    password: JString,
+    page: jint,
+) -> jstring {
+    guarded!(env, std::ptr::null_mut(), {
+        let Some(bytes) = read_input(&mut env, &path) else { return std::ptr::null_mut() };
+        let pwd = jstr(&mut env, &password);
+        let r = text_edit::paragraphs(bytes, pwd.as_deref(), page.max(0) as usize).map(|l| text_edit::paragraphs_styled_text(&l));
+        text_result(&mut env, r)
+    })
+}
+
+/// The page's font inventory in `text_edit::fonts_text`'s format, or null after throwing.
+#[no_mangle]
+pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nativeTextFonts(
+    mut env: JNIEnv,
+    _class: JClass,
+    path: JString,
+    password: JString,
+    page: jint,
+) -> jstring {
+    guarded!(env, std::ptr::null_mut(), {
+        let Some(bytes) = read_input(&mut env, &path) else { return std::ptr::null_mut() };
+        let pwd = jstr(&mut env, &password);
+        let r = text_edit::fonts(bytes, pwd.as_deref(), page.max(0) as usize).map(|l| text_edit::fonts_text(&l));
+        text_result(&mut env, r)
+    })
+}
+
+/// The page's distinct text colours, one `RRGGBB` per line, or null after throwing.
+#[no_mangle]
+pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nativeTextColors(
+    mut env: JNIEnv,
+    _class: JClass,
+    path: JString,
+    password: JString,
+    page: jint,
+) -> jstring {
+    guarded!(env, std::ptr::null_mut(), {
+        let Some(bytes) = read_input(&mut env, &path) else { return std::ptr::null_mut() };
+        let pwd = jstr(&mut env, &password);
+        let r = text_edit::colors(bytes, pwd.as_deref(), page.max(0) as usize).map(|l| l.iter().map(|c| format!("{c}\n")).collect());
+        text_result(&mut env, r)
+    })
+}
+
+/// 1 when `text` styled by `spec` (`text_edit` module doc) fits in paragraph `block`'s box, 0 when
+/// it grows past it, -1 after throwing.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nativeTextFitsStyled(
+    mut env: JNIEnv,
+    _class: JClass,
+    path: JString,
+    password: JString,
+    page: jint,
+    block: jint,
+    text: JString,
+    spec: JString,
+) -> jint {
+    guarded!(env, -1, {
+        let Some(bytes) = read_input(&mut env, &path) else { return -1 };
+        let pwd = jstr(&mut env, &password);
+        let text = jstr(&mut env, &text).unwrap_or_default();
+        let spec = jstr(&mut env, &spec).unwrap_or_default();
+        match text_edit::fits_styled(bytes, pwd.as_deref(), page.max(0) as usize, block.max(0) as usize, &text, &spec) {
+            Ok(f) => f as jint,
+            Err(e) => {
+                throw(&mut env, &e);
+                -1
+            }
+        }
+    })
+}
+
+/// Rewrites paragraph `block` on `page` with `text` styled by `spec` (`text_edit` module doc) into
+/// `out_path`. Returns the substitute font the engine used ("" when none), or null after throwing.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub extern "system" fn Java_com_pdfcraft_mobile_nativebridge_PdfCraftBridge_nativeEditTextStyled(
+    mut env: JNIEnv,
+    _class: JClass,
+    path: JString,
+    password: JString,
+    page: jint,
+    block: jint,
+    text: JString,
+    spec: JString,
+    out_path: JString,
+) -> jstring {
+    guarded!(env, std::ptr::null_mut(), {
+        let Some(bytes) = read_input(&mut env, &path) else { return std::ptr::null_mut() };
+        let pwd = jstr(&mut env, &password);
+        let text = jstr(&mut env, &text).unwrap_or_default();
+        let spec = jstr(&mut env, &spec).unwrap_or_default();
+        match text_edit::apply_styled(bytes, pwd.as_deref(), page.max(0) as usize, block.max(0) as usize, &text, &spec) {
+            Ok((out, substituted)) => {
+                if !write_output(&mut env, &out_path, &out) {
+                    return std::ptr::null_mut();
+                }
+                text_result(&mut env, Ok(substituted.unwrap_or_default()))
+            }
+            Err(e) => {
+                throw(&mut env, &e);
+                std::ptr::null_mut()
+            }
+        }
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::checked_pages;

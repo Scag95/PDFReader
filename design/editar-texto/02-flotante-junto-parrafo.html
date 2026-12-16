@@ -1,0 +1,90 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>B · Barra flotante junto al párrafo</title><style>
+:root{--bg:#f8f6f3;--s1:#eeeae4;--s2:#e2dcd3;--pr:#5b5046;--onpr:#fff;--pc:#e7ddd0;--tc:#dde5e0;--tx:#1e1b18;--mu:#645d56;--ol:#cfc6bb;--sel:#c9dcf5;--focus:#1a5fb4}
+*{box-sizing:border-box}body{margin:0;background:#d9d3ca;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tx)}
+main{display:flex;gap:48px;padding:32px 40px;align-items:flex-start;justify-content:center}
+.col{display:flex;flex-direction:column;gap:12px;align-items:center}
+.cap{font-size:14px;color:#3b342e;max-width:360px;text-align:center;line-height:1.4}
+.cap b{display:block;font-size:15px;margin-bottom:2px}
+header.top{max-width:1100px;margin:24px auto 0;padding:0 40px}
+header.top h1{margin:0 0 4px;font-size:22px}header.top p{margin:0;color:#4a433c;font-size:14px;max-width:900px;line-height:1.45}
+.phone{width:360px;height:760px;border-radius:34px;background:var(--bg);box-shadow:0 0 0 10px #1e1b18,0 20px 40px rgba(0,0,0,.25);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.status{height:24px;font-size:11px;display:flex;justify-content:space-between;padding:4px 18px 0;color:var(--mu)}
+.appbar{display:flex;align-items:center;gap:4px;padding:4px 6px 6px;background:var(--bg)}
+.appbar .t{flex:1;min-width:0}.appbar .t strong{display:block;font-size:15px}.appbar .t span{font-size:11px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.ib{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;font-size:18px}
+.save{background:var(--pr);color:var(--onpr);border-radius:20px;height:36px;padding:0 14px;font-size:13px;font-weight:600}
+.canvas{flex:1;background:#8f877e;position:relative;overflow:hidden}
+.page{position:absolute;left:14px;top:12px;width:332px;height:470px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3);padding:18px 18px;font-family:"Noto Sans",system-ui,sans-serif;color:#1e1b18}
+.page h2{font-family:Georgia,"Noto Serif",serif;font-size:15px;margin:0 0 2px;color:#5b5046}
+.page .sub{font-size:7.5px;font-style:italic;color:#645d56;margin-bottom:8px}
+.page h3{font-size:9px;margin:8px 0 3px;border-bottom:1px solid #ddd}
+.page p{font-size:7.6px;line-height:1.45;margin:0;text-align:justify}
+.box{position:relative;outline:1px dashed rgba(91,80,70,.55);outline-offset:2px;border-radius:2px}
+.box.active{outline:2px solid var(--focus);outline-offset:3px;background:rgba(26,95,180,.04)}
+.sel{background:var(--sel)}.caret{display:inline-block;width:1.5px;height:9px;background:var(--focus);vertical-align:-1px;margin:0 -1px}
+.handle{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--focus)}
+.cols{display:flex;gap:10px}.cols p{flex:1}
+table{width:100%;border-collapse:collapse;font-size:6.5px;margin-top:4px}td,th{border:1px solid #ccc;padding:2px 3px;text-align:left}th{background:#e2dcd3}
+.hint{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(30,27,24,.88);color:#fff;border-radius:12px;padding:8px 12px;font-size:12px;line-height:1.35}
+.hint b{color:#e7ddd0}
+.bar{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--s1);box-shadow:0 4px 14px rgba(0,0,0,.25);padding:6px 4px}
+.bar .tb{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:15px;color:var(--tx);position:relative}
+.bar .tb[aria-pressed=true]{background:var(--pr);color:var(--onpr)}
+.bar .tb.open{background:var(--pc)}
+.bar .sep{width:28px;height:1px;background:var(--ol);margin:3px 0}
+.bar .size{font-size:13px;font-weight:600;height:30px}
+.bar .sm{height:28px;font-size:16px}
+.dot{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--ol)}
+.ok{background:var(--pr)!important;color:#fff!important}
+.lbl{font-size:9px;color:var(--mu);margin-top:-4px}
+.panel{background:var(--bg);box-shadow:0 6px 18px rgba(0,0,0,.28);border-radius:16px;padding:8px 0;font-size:14px}
+.panel h4{margin:6px 16px 4px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--mu)}
+.panel .opt{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 16px;text-align:left}
+.panel .opt[aria-checked=true]{background:var(--pc)}
+.panel .opt .chk{margin-left:auto;font-size:14px}
+.panel .add{color:var(--pr);font-weight:600;border-top:1px solid var(--s2);margin-top:4px}
+.panel .note{font-size:11px;color:var(--mu);padding:2px 16px 6px}
+.sw{display:grid;grid-template-columns:repeat(6,36px);gap:8px;padding:6px 16px}
+.sw span{width:36px;height:36px;border-radius:50%;display:block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+@media (prefers-reduced-motion:no-preference){.bar,.panel{transition:transform .15s}}
+</style></head><body>
+<header class="top"><h1>B · Barra flotante junto al párrafo</h1><p>La barra aparece flotando al lado del párrafo que editas y lo sigue si te mueves por la página. Ocupa poco, pero puede tapar algo de texto en el margen; se puede arrastrar al otro lado.</p></header><main>
+<section class="col" aria-label="Estado 1"><div aria-hidden="false"><div class="phone"><div class="status"><span>9:41</span><span>▮▮ 82%</span></div><div class="appbar"><button class="ib" aria-label="Volver">←</button><div class="t"><strong>Editar texto</strong><span>informe_complejo.pdf · 2 cambios</span></div><button class="ib" aria-label="Deshacer">↶</button><button class="save">Guardar</button></div><div class="canvas"><div class="page" role="img" aria-label="Página 1 del PDF con los párrafos marcados">
+<h2 class="box">Informe trimestral de ventas</h2><div class="sub box">Tercer trimestre de 2026 · Departamento Comercial</div>
+<h3 class="box">1. Resumen ejecutivo</h3>
+<p class="box active">Durante el tercer trimestre, la facturación creció un <b class="sel">12,4 %</b> respecto al mismo periodo del año anterior, impulsada por la región <i>Norte</i> y por el lanzamiento del nuevo catálogo. La rentabilidad bruta se mantuvo estable<span class="caret"></span>, aunque los costes logísticos aumentaron.</p>
+<h3 class="box">2. Análisis por regiones</h3>
+<div class="cols"><p class="box">La región Norte lideró el crecimiento gracias a tres grandes contratos con cadenas de distribución.</p><p class="box">En el Sur, la demanda fue más débil de lo previsto. El equipo propone revisar los descuentos.</p></div>
+<h3 class="box">3. Datos principales</h3>
+<table><tr><th>Región</th><th>Ventas (€)</th><th>Variación</th></tr><tr><td class="box">Norte</td><td>1.245.300</td><td>+18,2 %</td></tr><tr><td>Centro</td><td>987.150</td><td>+6,9 %</td></tr><tr><td>Sur</td><td>642.800</td><td>−2,1 %</td></tr></table>
+</div><div style="position:absolute;left:8px;top:120px;border-radius:24px;overflow:hidden"><div class="bar" role="toolbar" aria-orientation="vertical" aria-label="Formato del texto">
+<button class="tb" aria-label="Fuente: Noto Sans" aria-haspopup="true" aria-expanded="false" style="font-family:Georgia,serif;font-size:18px">Aa</button>
+<button class="tb sm" aria-label="Aumentar tamaño">+</button><button class="tb size" aria-label="Tamaño: 10,5 pt">10,5</button><button class="tb sm" aria-label="Reducir tamaño">−</button>
+<button class="tb" aria-label="Color: negro" aria-haspopup="true" aria-expanded="false"><span class="dot" style="background:#1e1b18"></span></button>
+<span class="sep"></span>
+<button class="tb" aria-pressed="true" aria-label="Negrita" style="font-weight:800">B</button>
+<button class="tb" aria-pressed="false" aria-label="Cursiva" style="font-style:italic;font-family:Georgia,serif">I</button>
+<button class="tb" aria-pressed="false" aria-label="Subrayado" style="text-decoration:underline">U</button>
+<span class="sep"></span>
+<button class="tb ok" aria-label="Aplicar cambios al párrafo">✓</button></div></div><div class="hint" role="status">Lo que elijas se aplica a la <b>selección</b> y a lo que <b>escribas</b> a continuación.</div></div></div></div><p class="cap"><b>Barra al lado del párrafo activo</b>Aparece solo al tocar un recuadro; desaparece con ✓ o tocando fuera.</p></section>
+<section class="col" aria-label="Estado 2"><div><div class="phone"><div class="status"><span>9:41</span><span>▮▮ 82%</span></div><div class="appbar"><button class="ib" aria-label="Volver">←</button><div class="t"><strong>Editar texto</strong><span>informe_complejo.pdf · 2 cambios</span></div><button class="ib" aria-label="Deshacer">↶</button><button class="save">Guardar</button></div><div class="canvas"><div class="page" role="img" aria-label="Página 1 del PDF con los párrafos marcados">
+<h2 class="box">Informe trimestral de ventas</h2><div class="sub box">Tercer trimestre de 2026 · Departamento Comercial</div>
+<h3 class="box">1. Resumen ejecutivo</h3>
+<p class="box active">Durante el tercer trimestre, la facturación creció un <b class="sel">12,4 %</b> respecto al mismo periodo del año anterior, impulsada por la región <i>Norte</i> y por el lanzamiento del nuevo catálogo. La rentabilidad bruta se mantuvo estable<span class="caret"></span>, aunque los costes logísticos aumentaron.</p>
+<h3 class="box">2. Análisis por regiones</h3>
+<div class="cols"><p class="box">La región Norte lideró el crecimiento gracias a tres grandes contratos con cadenas de distribución.</p><p class="box">En el Sur, la demanda fue más débil de lo previsto. El equipo propone revisar los descuentos.</p></div>
+<h3 class="box">3. Datos principales</h3>
+<table><tr><th>Región</th><th>Ventas (€)</th><th>Variación</th></tr><tr><td class="box">Norte</td><td>1.245.300</td><td>+18,2 %</td></tr><tr><td>Centro</td><td>987.150</td><td>+6,9 %</td></tr><tr><td>Sur</td><td>642.800</td><td>−2,1 %</td></tr></table>
+</div><div style="position:absolute;left:8px;top:120px;border-radius:24px;overflow:hidden"><div class="bar" role="toolbar" aria-orientation="vertical" aria-label="Formato del texto">
+<button class="tb" aria-label="Fuente: Noto Sans" aria-haspopup="true" aria-expanded="false" style="font-family:Georgia,serif;font-size:18px">Aa</button>
+<button class="tb sm" aria-label="Aumentar tamaño">+</button><button class="tb size" aria-label="Tamaño: 10,5 pt">10,5</button><button class="tb sm" aria-label="Reducir tamaño">−</button>
+<button class="tb open" aria-label="Color: negro" aria-haspopup="true" aria-expanded="true"><span class="dot" style="background:#1e1b18"></span></button>
+<span class="sep"></span>
+<button class="tb" aria-pressed="true" aria-label="Negrita" style="font-weight:800">B</button>
+<button class="tb" aria-pressed="false" aria-label="Cursiva" style="font-style:italic;font-family:Georgia,serif">I</button>
+<button class="tb" aria-pressed="false" aria-label="Subrayado" style="text-decoration:underline">U</button>
+<span class="sep"></span>
+<button class="tb ok" aria-label="Aplicar cambios al párrafo">✓</button></div></div><div class="panel" role="dialog" aria-label="Color" style="position:absolute;left:66px;top:230px;width:280px"><h4>Color del texto</h4><div class="sw" role="radiogroup" aria-label="Colores"><span role="radio" aria-checked="true" aria-label="Negro" style="background:#1e1b18;box-shadow:0 0 0 3px #fff,0 0 0 5px #1a5fb4"></span><span role="radio" aria-checked="false" aria-label="Gris" style="background:#645d56;"></span><span role="radio" aria-checked="false" aria-label="Marrón" style="background:#5b5046;"></span><span role="radio" aria-checked="false" aria-label="Rojo" style="background:#b3261e;"></span><span role="radio" aria-checked="false" aria-label="Azul" style="background:#1a3fa0;"></span><span role="radio" aria-checked="false" aria-label="Verde" style="background:#2e6b3f;"></span></div><p class="note">Del documento: <span class="dot" style="display:inline-block;vertical-align:middle;background:#5b5046"></span> título · <span class="dot" style="display:inline-block;vertical-align:middle;background:#b3261e"></span> aviso</p><button class="opt add">＋ Otro color…</button></div></div></div></div><p class="cap"><b>Color abierto</b>Seis colores sobrios, los colores que ya usa el documento y «Otro color…».</p></section>
+</main></body></html>
