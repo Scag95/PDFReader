@@ -43,16 +43,17 @@
 - Open PDFs straight from Files, WhatsApp, email or any app; share or open with another app.
 - Password-protected PDFs.
 
-### 22 PDF tools
+### 23 PDF tools
 | Organize | Convert | Edit | Security |
 |---|---|---|---|
-| Merge PDF | Compress | Watermark | Protect with password |
-| Split | Image to PDF | Page numbers | Unlock |
-| Rotate pages | PDF to image (JPG/PNG) | Crop | Redact (permanent removal) |
-| Delete pages | Extract images | Resize | Edit metadata |
-| Reorder pages | Grayscale | Flatten | |
-| Extract pages | | Sign | |
-| Organize pages | | Annotate | |
+| Merge PDF | Compress | Edit text | Protect with password |
+| Split | Image to PDF | Watermark | Unlock |
+| Rotate pages | PDF to image (JPG/PNG) | Page numbers | Redact (permanent removal) |
+| Delete pages | Extract images | Crop | Edit metadata |
+| Reorder pages | Grayscale | Resize | |
+| Extract pages | | Flatten | |
+| Organize pages | | Sign (draw or upload an image) | |
+| | | Annotate | |
 
 Open any tool from the reader with the **Edit** button and the current document is already loaded. Results are saved in `Download/PDFReader`.
 

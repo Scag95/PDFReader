@@ -68,9 +68,9 @@ internal fun tryOpenPdf(path: String, password: String?): OpenResult = try {
 
 /** Inline password prompt used in the options step of protected PDFs. */
 @Composable
-internal fun PasswordPrompt(label: String, wrong: Boolean, onSubmit: (String) -> Unit) {
+internal fun PasswordPrompt(label: String, wrong: Boolean, modifier: Modifier = Modifier, onSubmit: (String) -> Unit) {
     var pwd by remember { mutableStateOf("") }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.pdf_protected), style = MaterialTheme.typography.titleSmall)
         OutlinedTextField(
             value = pwd,
@@ -187,6 +187,19 @@ internal abstract class PdfPageToolSession : ToolSession {
 
     @Composable
     override fun Options(inputs: List<PickedFile>) {
+        DocumentLoader(inputs) { h, s, n -> PageOptions(h, s, n) }
+    }
+
+    /**
+     * Copies and opens the picked PDF, then shows the password prompt, the load error, a spinner, or [content]
+     * once it is open. [statusModifier] places those three states (e.g. padding in a full-screen session).
+     */
+    @Composable
+    protected fun DocumentLoader(
+        inputs: List<PickedFile>,
+        statusModifier: Modifier = Modifier,
+        content: @Composable (handle: Long, sizes: List<PdfPageSize>, pageCount: Int) -> Unit
+    ) {
         val context = LocalContext.current
         val file = inputs.firstOrNull() ?: return
         LaunchedEffect(file.uri, password) {
@@ -232,10 +245,10 @@ internal abstract class PdfPageToolSession : ToolSession {
         DisposableEffect(Unit) { onDispose { closeHandle() } }
 
         when {
-            needsPassword -> PasswordPrompt(stringResource(R.string.password_for, file.name), passwordWrong) { password = it }
-            loadError != null -> Text(loadError!!, color = MaterialTheme.colorScheme.error)
-            handle == 0L -> CircularProgressIndicator()
-            else -> PageOptions(handle, sizes, pageCount)
+            needsPassword -> PasswordPrompt(stringResource(R.string.password_for, file.name), passwordWrong, statusModifier) { password = it }
+            loadError != null -> Text(loadError!!, color = MaterialTheme.colorScheme.error, modifier = statusModifier)
+            handle == 0L -> CircularProgressIndicator(statusModifier)
+            else -> content(handle, sizes, pageCount)
         }
     }
 

@@ -1,0 +1,35 @@
+{
+  "title": "Editar texto — edición en la página con barra de formato",
+  "brief": "Edición de texto directamente sobre el PDF (recuadros en la página, escribir en el sitio) con una barra flotante vertical para fuente, color, tamaño, negrita, cursiva y subrayado; el estilo se aplica a la selección y a lo que se escriba después.",
+  "feature": "odd/tasks/edit-text.md",
+  "artboards": [
+    {
+      "file": "01-riel-fijo.html",
+      "title": "A · Riel fijo al borde",
+      "tradeoff": "Nunca tapa el texto y siempre está en el mismo sitio; resta ~56 px de ancho a la página",
+      "width": 1100,
+      "height": 980
+    },
+    {
+      "file": "02-flotante-junto-parrafo.html",
+      "title": "B · Barra flotante junto al párrafo",
+      "tradeoff": "Cerca de lo que editas y ocupa poco; puede tapar parte del margen y se mueve con el párrafo",
+      "width": 1100,
+      "height": 980
+    },
+    {
+      "file": "03-flotante-hoja-inferior.html",
+      "title": "C · Barra flotante + hoja inferior",
+      "tradeoff": "Controles grandes y cómodos a una mano; cambiar fuente o color cuesta un toque más",
+      "width": 1100,
+      "height": 980
+    },
+    {
+      "file": "04-documento-completo.html",
+      "title": "D · Documento completo a pantalla completa (sobre B)",
+      "tradeoff": "La página se ve en grande y se recorre todo el documento; la barra flotante tapa algo más de texto al no haber margen extra",
+      "width": 1100,
+      "height": 980
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /*
  * Pure helpers of "Firmar": the signature's box on the page preview and the crop of the drawn
@@ -78,6 +79,40 @@ fun strokeBounds(strokes: List<List<Pair<Float, Float>>>, strokeWidth: Float, pa
         max(ceil(pts.maxOf { it.second } + m).toInt(), floor(pts.minOf { it.second } - m).toInt() + 1)
     )
 }
+
+/**
+ * Copy of [pixels] (ARGB) where every pixel whose red, green and blue are all >= [threshold] is fully
+ * transparent, so the paper around a photographed or JPG signature does not cover the page.
+ */
+fun removeWhiteBackground(pixels: IntArray, threshold: Int = 235): IntArray = IntArray(pixels.size) { i ->
+    val p = pixels[i]
+    val r = (p shr 16) and 0xFF
+    val g = (p shr 8) and 0xFF
+    val b = p and 0xFF
+    if (r >= threshold && g >= threshold && b >= threshold) p and 0x00FFFFFF else p
+}
+
+/** Size that fits [w] x [h] in [maxSide] keeping the aspect ratio; never upscales, each side at least 1. */
+fun downscaledSize(w: Int, h: Int, maxSide: Int): Pair<Int, Int> {
+    val longest = max(w, h)
+    if (longest <= maxSide) return max(w, 1) to max(h, 1)
+    val s = maxSide.toDouble() / longest
+    return max((w * s).roundToInt(), 1) to max((h * s).roundToInt(), 1)
+}
+
+/** Power-of-two `inSampleSize` that keeps the longest side of the decoded image at least [maxSide]. */
+fun decodeSampleSize(w: Int, h: Int, maxSide: Int): Int {
+    val longest = max(w, h)
+    var sample = 1
+    while (longest / (sample * 2) >= maxSide) sample *= 2
+    return sample
+}
+
+private const val ARGB_BLACK = 0xFF000000.toInt()
+private const val ARGB_WHITE = 0xFFFFFFFF.toInt()
+
+/** Ink colour shown on the signature pad: black is drawn white on a dark pad so it stays visible. */
+fun padInkArgb(inkArgb: Int, darkPad: Boolean): Int = if (darkPad && inkArgb == ARGB_BLACK) ARGB_WHITE else inkArgb
 
 enum class InkColor(@StringRes val labelRes: Int, val argb: Int) {
     NEGRO(R.string.color_black, 0xFF000000.toInt()),

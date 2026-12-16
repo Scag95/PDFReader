@@ -27,6 +27,9 @@ private val RULES: List<Pair<(String) -> Boolean, Int>> = listOf(
     // "No se pudo censurar:" is the bridge's prefix for an engine refusal (security.rs); the engine detail
     // is logged, the user sees the fail-closed explanation.
     { m: String -> m.startsWith("No se pudo censurar:") || m.startsWith("Failed to redact", true) } to R.string.err_redact_failed,
+    // "No se pudo editar el texto:" wraps an engine refusal of «Editar texto» (text_edit.rs); the English
+    // detail is logged, the user sees a translated failure.
+    { m: String -> m.startsWith("No se pudo editar el texto:") } to R.string.err_text_edit_failed,
     { m: String -> m.contains("Failed to protect", true) || m.contains("Failed to encrypt", true) } to R.string.err_protect_failed,
     { m: String -> m.contains("Failed to unlock", true) || m.contains("Failed to decrypt", true) } to R.string.err_unlock_failed,
     { m: String -> m.startsWith("Failed to set metadata", true) || m.startsWith("Failed to read metadata", true) } to R.string.err_metadata_failed,
@@ -65,6 +68,10 @@ private val BRIDGE_RULES: List<BridgeRule> = listOf(
         val count = m.groupValues[2].toIntOrNull() ?: 0
         s.plural(R.plurals.err_page_missing, count, m.groupValues[1], count)
     },
+    BridgeRule(Regex("^La página (\\d+) no existe$")) { m, s -> s.get(R.string.err_page_n_missing, m.groupValues[1]) },
+    BridgeRule(Regex("^El párrafo (\\d+) no existe en la página (\\d+)")) { m, s ->
+        s.get(R.string.bridge_paragraph_missing, m.groupValues[1], m.groupValues[2])
+    },
     BridgeRule(Regex("^La página (\\d+) ya tiene marcas de censura")) { m, s -> s.get(R.string.bridge_redact_existing, m.groupValues[1]) },
     BridgeRule(Regex("^El carácter «(.*?)» no se puede dibujar en la marca de agua")) { m, s -> s.get(R.string.bridge_watermark_char, m.groupValues[1]) },
     BridgeRule(Regex("^El carácter «(.*?)» no se puede dibujar en el número de página")) { m, s -> s.get(R.string.bridge_pagenum_char, m.groupValues[1]) },
@@ -73,7 +80,29 @@ private val BRIDGE_RULES: List<BridgeRule> = listOf(
     BridgeRule(Regex("^No se pudo añadir la anotación (\\d+)")) { m, s -> s.get(R.string.bridge_annot_add, m.groupValues[1]) },
     BridgeRule(Regex("^La zona (\\d+) no es válida")) { m, s -> s.get(R.string.bridge_zone_invalid, m.groupValues[1]) },
     BridgeRule(Regex("^No se pudo leer la geometría de la página (\\d+)")) { m, s -> s.get(R.string.bridge_geometry, m.groupValues[1]) },
+    // «Editar texto» styled edits (text_edit.rs, S9/S10).
+    BridgeRule(Regex("^El formato de estilo no es válido \\(línea (\\d+)\\)")) { m, s -> s.get(R.string.bridge_style_format, m.groupValues[1]) },
+    BridgeRule(Regex("^El tramo (\\d+)-(\\d+) no está dentro del texto")) { m, s ->
+        s.get(R.string.bridge_style_range, m.groupValues[1], m.groupValues[2])
+    },
+    BridgeRule(Regex("^El estilo «(.*?)» no es válido")) { m, s -> s.get(R.string.bridge_style_pair, m.groupValues[1]) },
+    BridgeRule(Regex("^El estilo «(.*?)» no existe")) { m, s -> s.get(R.string.bridge_style_key, m.groupValues[1]) },
+    BridgeRule(Regex("^El valor «(.*?)» de «(.*?)» no es válido")) { m, s ->
+        s.get(R.string.bridge_style_value, m.groupValues[1], m.groupValues[2])
+    },
+    BridgeRule(Regex("^El color «(.*?)» no es válido")) { m, s -> s.get(R.string.bridge_style_color, m.groupValues[1]) },
+    BridgeRule(Regex("^La fuente «(.*?)» no está en esta página")) { m, s -> s.get(R.string.bridge_font_missing, m.groupValues[1]) },
+    BridgeRule(Regex("^La fuente «(.*?)» no tiene negrita ni cursiva")) { m, s -> s.get(R.string.bridge_font_no_variants, m.groupValues[1]) },
+    BridgeRule(Regex("^La fuente elegida no puede mostrar el carácter (\\S+?):")) { m, s -> s.get(R.string.bridge_font_char, m.groupValues[1]) },
+    simple("Los tramos de estilo se solapan", R.string.bridge_style_overlap),
+    simple("El tamaño de letra debe estar entre 1 y 1000 pt", R.string.bridge_style_size),
+    simple("No se pudo leer el archivo de fuente", R.string.bridge_font_read),
+    simple("El archivo no es una fuente TrueType u OpenType válida", R.string.bridge_font_invalid),
+    simple("La fuente no declara una licencia libre", R.string.bridge_font_license),
+    simple("Esta familia de fuentes no se puede incrustar", R.string.bridge_font_excluded),
+    simple("No se pudo leer el estilo del párrafo", R.string.bridge_style_read),
     simple("No hay páginas seleccionadas", R.string.bridge_no_pages),
+    simple("Escribe el texto del párrafo", R.string.bridge_text_blank),
     simple("Los márgenes deben ser cero o más", R.string.bridge_margins_negative),
     simple("La posición de la firma no es válida", R.string.bridge_sign_position),
     simple("No se pudo leer la imagen de la firma", R.string.bridge_sign_image),
@@ -113,7 +142,7 @@ private fun translateBridge(m: String, s: Strings): String? {
     return null
 }
 
-private val SPANISH_HINT = Regex("[áéíóúñ¿¡]|^(No |Se |El |La |Selecciona|Elige|Introduce|Espera|Revisa|Usa|Escribe|Dibuja|Indica|Activa|Añade|Anotación|Ha |Error al|Error abriendo)")
+private val SPANISH_HINT = Regex("[áéíóúñ¿¡]|^(No |Se |El |La |Los |Las |Esta |Este |Selecciona|Elige|Introduce|Espera|Revisa|Usa|Escribe|Dibuja|Indica|Activa|Añade|Anotación|Ha |Error al|Error abriendo)")
 
 /** User-facing text for an engine/English [message]; our own messages pass through; unknown English -> generic. */
 fun friendlyMessage(message: String?, strings: Strings = AppText): String {

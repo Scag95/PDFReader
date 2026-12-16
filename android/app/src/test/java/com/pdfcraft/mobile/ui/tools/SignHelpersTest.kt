@@ -70,4 +70,66 @@ class SignHelpersTest {
         assertNull(strokeBounds(emptyList(), 6f))
         assertNull(strokeBounds(listOf(emptyList()), 6f))
     }
+
+    private fun argb(a: Int, r: Int, g: Int, b: Int) = (a shl 24) or (r shl 16) or (g shl 8) or b
+
+    @Test fun whiteAndNearWhitePixelsBecomeTransparent() {
+        val src = intArrayOf(argb(255, 255, 255, 255), argb(255, 240, 238, 250))
+        val out = removeWhiteBackground(src)
+        assertEquals(0, out[0] ushr 24)
+        assertEquals(0, out[1] ushr 24)
+    }
+
+    @Test fun colouredAndDarkPixelsAreUnchanged() {
+        val ink = argb(255, 10, 20, 30)
+        val blue = argb(255, 26, 63, 160)
+        val reddishWhite = argb(255, 255, 255, 200) // blue channel below the threshold
+        val src = intArrayOf(ink, blue, reddishWhite)
+        assertTrue(src.contentEquals(removeWhiteBackground(src)))
+    }
+
+    @Test fun alreadyTransparentPixelsStayTransparentAndInputIsNotModified() {
+        val src = intArrayOf(0, argb(0, 10, 10, 10), argb(255, 255, 255, 255))
+        val copy = src.copyOf()
+        val out = removeWhiteBackground(src)
+        assertEquals(0, out[0] ushr 24)
+        assertEquals(0, out[1] ushr 24)
+        assertEquals(0, out[2] ushr 24)
+        assertTrue(copy.contentEquals(src))
+    }
+
+    @Test fun thresholdBoundaryIsInclusive() {
+        val at = argb(255, 235, 235, 235)
+        val below = argb(255, 235, 234, 235)
+        val out = removeWhiteBackground(intArrayOf(at, below))
+        assertEquals(0, out[0] ushr 24)
+        assertEquals(below, out[1])
+        val custom = removeWhiteBackground(intArrayOf(argb(255, 200, 200, 200)), threshold = 200)
+        assertEquals(0, custom[0] ushr 24)
+    }
+
+    @Test fun downscaledSizeKeepsAspectAndLimitsTheLongestSide() {
+        assertEquals(1200 to 900, downscaledSize(4000, 3000, 1200))
+        assertEquals(900 to 1200, downscaledSize(3000, 4000, 1200))
+        assertEquals(300 to 200, downscaledSize(300, 200, 1200))
+        assertEquals(1200 to 1200, downscaledSize(1200, 1200, 1200))
+        assertEquals(1200 to 1, downscaledSize(12000, 2, 1200))
+        assertEquals(1 to 1, downscaledSize(0, 0, 1200))
+    }
+
+    @Test fun sampleSizeIsAPowerOfTwoThatKeepsTheImageAtLeastMaxSide() {
+        assertEquals(1, decodeSampleSize(1000, 800, 1200))
+        assertEquals(2, decodeSampleSize(2400, 1800, 1200))
+        assertEquals(2, decodeSampleSize(4000, 3000, 1200))
+        assertEquals(4, decodeSampleSize(4800, 3600, 1200))
+    }
+
+    @Test fun padInkIsWhiteOnlyForBlackOnADarkPad() {
+        val black = InkColor.NEGRO.argb
+        val blue = InkColor.AZUL.argb
+        assertEquals(0xFFFFFFFF.toInt(), padInkArgb(black, darkPad = true))
+        assertEquals(black, padInkArgb(black, darkPad = false))
+        assertEquals(blue, padInkArgb(blue, darkPad = true))
+        assertEquals(blue, padInkArgb(blue, darkPad = false))
+    }
 }

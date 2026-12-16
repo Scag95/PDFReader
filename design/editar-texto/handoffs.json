@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "chosen": "04-documento-completo.html",
+  "handoffs": {
+    "02-flotante-junto-parrafo.html": {
+      "status": "sent",
+      "queued": false,
+      "sentAt": "2026-12-16T20:05:17.611Z",
+      "startedAt": null,
+      "implementedAt": null,
+      "feature": "odd/tasks/edit-text.md"
+    },
+    "04-documento-completo.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-16T20:44:13.776Z",
+      "startedAt": null,
+      "implementedAt": "2026-12-16T21:29:44.065Z",
+      "feature": "odd/tasks/edit-text.md",
+      "note": "Full-screen editor implemented (9b67479 + fix 0896d4b); E2E on emulator passes S8-S11. Pinch zoom needs a manual check on a device."
+    }
+  }
+}

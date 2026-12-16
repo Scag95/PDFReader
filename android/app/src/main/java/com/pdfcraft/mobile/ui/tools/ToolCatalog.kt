@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.FilterBAndW
+import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Layers
@@ -54,7 +55,7 @@ data class ToolDef(
     val implemented: Boolean = false
 )
 
-/** The 22 tools (odd/tasks/pdfcraft-libre.md S5). */
+/** The 23 tools (odd/tasks/pdfcraft-libre.md S5, plus «Editar texto» from odd/tasks/edit-text.md S4). */
 object ToolCatalog {
     val all: List<ToolDef> = listOf(
         // Organizar
@@ -71,6 +72,7 @@ object ToolCatalog {
         ToolDef("grayscale", R.string.tool_grayscale_name, R.string.tool_grayscale_desc, Icons.Filled.FilterBAndW, ToolCategory.CONVERT, implemented = true),
         ToolDef("compress", R.string.tool_compress_name, R.string.tool_compress_desc, Icons.Filled.Compress, ToolCategory.CONVERT, implemented = true),
         // Editar
+        ToolDef("edit_text", R.string.tool_edit_text_name, R.string.tool_edit_text_desc, Icons.Filled.TextFields, ToolCategory.EDIT, implemented = true),
         ToolDef("watermark", R.string.tool_watermark_name, R.string.tool_watermark_desc, Icons.Filled.WaterDrop, ToolCategory.EDIT, implemented = true),
         ToolDef("page_numbers", R.string.tool_page_numbers_name, R.string.tool_page_numbers_desc, Icons.Filled.Numbers, ToolCategory.EDIT, implemented = true),
         ToolDef("sign", R.string.tool_sign_name, R.string.tool_sign_desc, Icons.Filled.Draw, ToolCategory.EDIT, implemented = true),
