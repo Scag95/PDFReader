@@ -30,7 +30,18 @@ Edit the existing text of a PDF by paragraph, on the phone, with the pdfcraft en
 - [x] T8 (S8-S10) Build 3 ABIs, unit tests, E2E on emulator-5556 (launched with emulator -avd, not the internal panel), commit, resolve comment, handoff implemented — inline
 
 - [ ] T10 (S11, artboard 04-documento-completo.html) Full-screen continuous-document editor: no tool header; own top app bar with Guardar → run; all pages scroll; zoom — worker (resumed after an interrupted first worker) — 250 JVM tests pass (13 new; RED not observed); ToolScaffold opt-in fullScreenOptions, other tools keep their header (ToolChromeTest); device behaviour (gestures, IME, memory, rotated pages) deferred to T8 E2E
-- [ ] T9 Release 1.0.4: versionName 1.0.4 / next versionCode, push, PR, merge, signed AAB for Play Console internal/closed testing — inline, after T8
+- [x] T9 Release 1.0.4: versionName 1.0.4 / next versionCode, push, PR, merge, signed AAB for Play Console internal/closed testing — inline, after T8 — PR #9 merged (cda1977), CI run 49909786331 success; signed AAB 1.0.4 (11) sha256 b0d492f4…
+
+## Next steps (for a new session)
+Status: 1.0.4 (11) merged to main (PR #9, cda1977) and uploaded by the user to Play Console, closed track «Prueba cerrada - Alpha» (L17). Signed artefacts are local only: android/app/build/outputs/bundle/release/app-release.aab (sha256 b0d492f4569f718aa65a048033613e45dd602078860a263a32f06fb076460007) and apk/release/app-release.apk (sha256 a3470f53a7c4cd8f3d027a5c3d8863fd6e8b27423becdeb31a5878dda658a8f3); a rebuild changes them.
+- [ ] N1 Wait for the Google review; confirm «Actualización: Versión 1.0.4» in Prueba cerrada - Alpha.
+- [ ] N2 Manual checks on a real phone (not verifiable with adb): pinch zoom in Editar texto; password-protected PDF in Editar texto; «Añadir fuente del móvil (.ttf, .otf)» picker.
+- [x] N3 GitHub release v1.0.4 published (Latest), tag on cda1977, assets identical to the Play upload (sha256 match), APK cert 6C:5C:…:4A — https://github.com/Scag95/PDFReader/releases/tag/v1.0.4
+- [ ] N4 Fix: reader «Editar» sheet scrolled to its end puts «Editar texto» under the status bar; taps there close the sheet (L16, 4/4).
+- [ ] N5 UX decision: a font chosen in Aa before selecting text applies only to typed text (S9 as specified); ask the user whether it should also apply to a later selection.
+- [ ] N6 Older follow-ups: Firmar does not crop transparent margins of an uploaded image (T4); Home recents showed an edited file twice (L7, unchecked); 1.0.3 review notes: ndkPath instead of ndkVersion, warn when no NDK is found.
+- [ ] N7 Deferred feature: OCR (S3; models ~12 MB downloaded on first use with an internet confirmation; ocrs reads only unaccented Latin).
+- [ ] N8 Housekeeping: delete merged branch feat/edit-text (local and origin) when the user agrees; design/pdfcraft-libre/{comments,layout}.json are untracked and unrelated.
 
 ## Log
 - L1: "se puede implementar la función de editar pdf, para editar el texto de los documentos como hace pdfcraft?"
@@ -49,3 +60,4 @@ Edit the existing text of a PDF by paragraph, on the phone, with the pdfcraft en
 - L15: T8 E2E (gentle-ai-verify, 9b67479, en-US, evidence /tmp/odd-t8-xAeV): pass 1 chrome, 5 save (Download/PDFReader/informe_complejo_editado.pdf, only the edited text differs), 6 leave dialog, 7 reader entry, 8 other tools keep header; partial 3 (boxes, bar controls, minimise OK; defects B, C), 4 size+undo OK (B/I disabled on NotoSans, untested); fail 2 (defect A; pinch not verifiable by adb). Unverified: pinch, B/I/U on selection, Aa/colour panels, password PDF, rotated pages, memory. → T11.
 - L16: T8 E2E re-run after T11 (gentle-ai-verify, evidence /tmp/odd-t8b-7cUl): A, B (11/11 taps), C fixed; S8, S9, S10, S11 met; Helvetica B/I/U + Red saved (pdffonts Helvetica-BoldOblique). Not verifiable by adb: pinch zoom (manual check on device). Not re-tested: password PDF, «Add a font» picker. Advisory follow-ups: reader «Editar» sheet scrolled to its end puts «Editar texto» under the status bar and taps there close the sheet (4/4); a font chosen before selecting applies only to typed text (S9 as specified).
 - L14: Handoff: implement design/editar-texto/04-documento-completo.html (chosen artboard for S11; 02 stays the reference for the bar, 01 and 03 are alternatives) — tracked as T10 (worker steered with the artboard).
+- L17: "Listo. quedo ya subido. guarda los siguientes pasos para otra sesión." → 1.0.4 (11) uploaded to Play Console closed testing (Alpha); next steps N1-N8.
