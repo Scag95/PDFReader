@@ -22,8 +22,8 @@ Edit the existing text of a PDF by paragraph, on the phone, with the pdfcraft en
 - [x] T5 (S6) Accessibility: label the «Quitar fondo blanco» switch (E2E finding 4) — inline — 207 unit tests pass, release build OK (label not re-checked on device)
 - [x] T3 (S1-S7) Build, unit tests, E2E on emulator; commit — inline — note: rebuild armeabi-v7a .so too (scripts/build-local.sh armeabi-v7a; arm64 + x86_64 rebuilt with nativeEditText) — E2E S1-S7 pass (L7); release APK arm64-v8a + armeabi-v7a + x86_64 with nativeEditText; 207 unit tests, 88 Rust tests
 
-- [x] T6 (S9, S10) Rust bridge: styled paragraph rewrite (per-range font family/resource, bold, italic, size, colour, underline via BlockStyle/RangeStyle), page font inventory (text_editor_fonts) and document colours, register a font file; Rust tests — worker — 101 Rust tests pass (13 new; RED not observed, 4 mutation checks instead); clippy NOT run: component not installed (also not run for T1, earlier claim corrected)
-- [ ] T7 (S8, S9, S10) Android in-place editor per artboard 02 + comment mg9q97kx (minimisable bar); replaces the dialog UI of T2; strings ×4 — worker, after T6
+- [x] T6 (S9, S10) Rust bridge: styled paragraph rewrite (per-range font family/resource, bold, italic, size, colour, underline via BlockStyle/RangeStyle), page font inventory (text_editor_fonts) and document colours, register a font file; Rust tests — worker — 101 Rust tests pass (13 new; RED not observed, 4 mutation checks instead); clippy NOT run: component not installed (also not run for T1, earlier claim corrected) — commit 128c32d
+- [x] T7 (S8, S9, S10) Android in-place editor per artboard 02 + comment mg9q97kx (minimisable bar); replaces the dialog UI of T2; strings ×4 — worker — 27+1+2 new JVM tests, 237 pass
 - [ ] T8 (S8-S10) Build 3 ABIs, unit tests, E2E on emulator-5556 (launched with emulator -avd, not the internal panel), commit, resolve comment, handoff implemented — inline
 
 ## Log

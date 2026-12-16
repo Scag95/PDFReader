@@ -2,7 +2,12 @@ package com.pdfcraft.mobile.nativebridge
 
 import android.graphics.Bitmap
 import com.pdfcraft.mobile.R
+import com.pdfcraft.mobile.ui.tools.StyledParagraph
+import com.pdfcraft.mobile.ui.tools.TextFont
 import com.pdfcraft.mobile.ui.tools.TextParagraph
+import com.pdfcraft.mobile.ui.tools.parseStyledParagraphs
+import com.pdfcraft.mobile.ui.tools.parseTextColors
+import com.pdfcraft.mobile.ui.tools.parseTextFonts
 import com.pdfcraft.mobile.ui.tools.parseTextParagraphs
 import com.pdfcraft.mobile.util.AppText
 import com.pdfcraft.mobile.util.userError
@@ -83,6 +88,13 @@ object PdfCraftBridge {
     private external fun nativeTextFits(path: String, password: String?, page: Int, block: Int, text: String): Int
     private external fun nativeEditText(
         path: String, password: String?, page: Int, block: Int, text: String, outPath: String
+    ): String?
+    private external fun nativeTextParagraphsStyled(path: String, password: String?, page: Int): String?
+    private external fun nativeTextFonts(path: String, password: String?, page: Int): String?
+    private external fun nativeTextColors(path: String, password: String?, page: Int): String?
+    private external fun nativeTextFitsStyled(path: String, password: String?, page: Int, block: Int, text: String, spec: String): Int
+    private external fun nativeEditTextStyled(
+        path: String, password: String?, page: Int, block: Int, text: String, spec: String, outPath: String
     ): String?
     private external fun nativeGetMetadata(path: String, password: String?): String?
     private external fun nativeSetMetadata(
@@ -244,6 +256,29 @@ object PdfCraftBridge {
      */
     fun editText(path: String, password: String?, page: Int, block: Int, text: String, outPath: String): String =
         nativeEditText(path, password, page, block, text, outPath) ?: userError(AppText.get(R.string.err_text_edit_failed))
+
+    /** Paragraphs of [page] (0-based) with their style runs (see `parseStyledParagraphs`). */
+    fun textParagraphsStyled(path: String, password: String?, page: Int): List<StyledParagraph> =
+        parseStyledParagraphs(nativeTextParagraphsStyled(path, password, page) ?: userError(AppText.get(R.string.err_text_edit_failed)))
+
+    /** The fonts a paragraph of [page] can be set in (document, registered, standard; see `parseTextFonts`). */
+    fun textFonts(path: String, password: String?, page: Int): List<TextFont> =
+        parseTextFonts(nativeTextFonts(path, password, page) ?: userError(AppText.get(R.string.err_text_edit_failed)))
+
+    /** The distinct text colours of [page] as 0xRRGGBB, in order of appearance. */
+    fun textColors(path: String, password: String?, page: Int): List<Int> =
+        parseTextColors(nativeTextColors(path, password, page) ?: userError(AppText.get(R.string.err_text_edit_failed)))
+
+    /** [textFits] with a style [spec] over [text] (`StyleSpans.spec`). */
+    fun textFitsStyled(path: String, password: String?, page: Int, block: Int, text: String, spec: String): Boolean {
+        val r = nativeTextFitsStyled(path, password, page, block, text, spec)
+        if (r < 0) userError(AppText.get(R.string.err_text_edit_failed))
+        return r == 1
+    }
+
+    /** [editText] with a style [spec] over [text] (`StyleSpans.spec`). Returns the substitute font, "" when none. */
+    fun editTextStyled(path: String, password: String?, page: Int, block: Int, text: String, spec: String, outPath: String): String =
+        nativeEditTextStyled(path, password, page, block, text, spec, outPath) ?: userError(AppText.get(R.string.err_text_edit_failed))
 
     /** "Key\tValue" lines (Title, Author, Subject, Keywords, Creator, Producer, CreationDate, ModDate). */
     fun getMetadata(path: String, password: String?): String =

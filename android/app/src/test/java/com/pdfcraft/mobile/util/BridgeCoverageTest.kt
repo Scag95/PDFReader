@@ -11,7 +11,23 @@ class BridgeCoverageTest {
         "No se pudo leer las zonas a censurar",
         "Escribe el texto del párrafo",
         "El párrafo 3 no existe en la página 2",
-        "La página 4 no existe"
+        "La página 4 no existe",
+        "El formato de estilo no es válido (línea 2)",
+        "El tramo 3-9 no está dentro del texto",
+        "Los tramos de estilo se solapan",
+        "El estilo «negrita» no es válido",
+        "El valor «2» de «bold» no es válido",
+        "El tamaño de letra debe estar entre 1 y 1000 pt",
+        "El color «zz» no es válido",
+        "El estilo «peso» no existe",
+        "La fuente «F7» no está en esta página",
+        "La fuente «Garamond» no tiene negrita ni cursiva: elige Helvetica, Times o Courier",
+        "La fuente elegida no puede mostrar el carácter U+00E9: elige otra fuente",
+        "No se pudo leer el archivo de fuente",
+        "El archivo no es una fuente TrueType u OpenType válida",
+        "La fuente no declara una licencia libre (OFL, Apache, Ubuntu, Bitstream Vera o MIT) y no se puede incrustar",
+        "Esta familia de fuentes no se puede incrustar",
+        "No se pudo leer el estilo del párrafo"
     )
 
     @Test fun bridgeMessagesAreTranslatedOutsideSpanish() {

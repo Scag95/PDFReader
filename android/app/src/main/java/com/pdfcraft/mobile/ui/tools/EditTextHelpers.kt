@@ -69,5 +69,18 @@ internal fun paragraphAt(list: List<TextParagraph>, x: Float, y: Float, pad: Flo
     list.filter { x >= it.left - pad && x <= it.right + pad && y >= it.top - pad && y <= it.bottom + pad }
         .minByOrNull { it.area }
 
-/** Apply is offered only for a non-blank draft that differs from the paragraph's text. */
-internal fun canApplyEdit(original: String, draft: String): Boolean = draft.isNotBlank() && draft != original
+
+/** Where the floating format bar goes, in px of the page preview. */
+data class BarSpot(val x: Float, val y: Float)
+
+/**
+ * The floating bar beside the active paragraph (`[boxLeft, boxRight]`, top [boxTop]) in a preview of
+ * [width] x [height]: on the side with more room ([gap] away; the right on a tie), aligned with the paragraph's
+ * top, and always inside the preview (over the paragraph when neither side has room).
+ */
+internal fun floatingBarSpot(
+    width: Float, height: Float, boxLeft: Float, boxRight: Float, boxTop: Float, barWidth: Float, barHeight: Float, gap: Float
+): BarSpot {
+    val x = if (width - boxRight >= boxLeft) boxRight + gap else boxLeft - gap - barWidth
+    return BarSpot(x.coerceIn(0f, maxOf(0f, width - barWidth)), boxTop.coerceIn(0f, maxOf(0f, height - barHeight)))
+}

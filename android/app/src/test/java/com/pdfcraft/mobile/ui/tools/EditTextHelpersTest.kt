@@ -82,4 +82,18 @@ class EditTextHelpersTest {
         assertFalse(canApplyEdit("Hola", ""))
         assertTrue(canApplyEdit("Hola", "Hola amigos"))
     }
+
+    @Test fun barGoesToTheRoomierSideAndStaysInside() {
+        // Paragraph near the left edge: more room on the right.
+        assertEquals(BarSpot(310f, 100f), floatingBarSpot(400f, 600f, 20f, 300f, 100f, 50f, 300f, 10f))
+        // Near the right edge: more room on the left.
+        assertEquals(BarSpot(40f, 100f), floatingBarSpot(400f, 600f, 100f, 380f, 100f, 50f, 300f, 10f))
+        // Full width: clamped inside, over the paragraph.
+        assertEquals(BarSpot(0f, 100f), floatingBarSpot(400f, 600f, 30f, 395f, 100f, 50f, 300f, 10f))
+        assertEquals(BarSpot(350f, 100f), floatingBarSpot(400f, 600f, 2f, 380f, 100f, 50f, 300f, 10f))
+        // Low paragraph: the bar is lifted so it ends at the bottom.
+        assertEquals(BarSpot(310f, 300f), floatingBarSpot(400f, 600f, 20f, 300f, 500f, 50f, 300f, 10f))
+        // Container shorter than the bar: top.
+        assertEquals(BarSpot(310f, 0f), floatingBarSpot(400f, 200f, 20f, 300f, 150f, 50f, 300f, 10f))
+    }
 }
