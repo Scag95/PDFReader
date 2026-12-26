@@ -51,16 +51,20 @@ object PdfFileHelper {
         } ?: userError(AppText.get(R.string.err_write_dest))
     }
 
-    fun createTempOutputFile(context: Context, baseName: String, suffix: String): File {
-        val dir = File(context.cacheDir, "exports").apply { mkdirs() }
+    fun createTempOutputFile(context: Context, baseName: String, suffix: String): File =
+        exportFile(File(context.cacheDir, "exports"), baseName, suffix, System.currentTimeMillis())
+            .also { it.parentFile?.mkdirs() }
+
+    /** The timestamp goes in the folder, not the name: exports stay unique and the user sees a clean name. */
+    internal fun exportFile(exportsDir: File, baseName: String, suffix: String, timestamp: Long): File {
         val cleanBase = baseName.removeSuffix(".pdf").replace(Regex("[^a-zA-Z0-9._-]"), "_")
-        return File(dir, "${cleanBase}_${suffix}_${System.currentTimeMillis()}.pdf")
+        return File(File(exportsDir, timestamp.toString()), "${cleanBase}_$suffix.pdf")
     }
 
     fun saveCoverThumbnail(context: Context, pdfFile: File, bitmap: Bitmap): String? {
         return try {
             val dir = File(context.filesDir, "thumbs").apply { mkdirs() }
-            val thumbFile = File(dir, "${pdfFile.name.hashCode()}.png")
+            val thumbFile = File(dir, "${pdfFile.absolutePath.hashCode()}.png")
             FileOutputStream(thumbFile).use { out ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, 90, out)
             }
@@ -70,8 +74,20 @@ object PdfFileHelper {
         }
     }
 
-    fun sharePdf(context: Context, file: File, title: String = AppText.get(R.string.chooser_share_pdf)) {
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    /**
+     * Content URI for one of our internal copies that reports [displayName] to the receiving app:
+     * the file on disk is called `<timestamp>_<sanitized name>`, which must not leak out.
+     */
+    fun uriFor(context: Context, file: File, displayName: String): Uri =
+        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file, displayName)
+
+    fun sharePdf(
+        context: Context,
+        file: File,
+        displayName: String,
+        title: String = AppText.get(R.string.chooser_share_pdf)
+    ) {
+        val uri = uriFor(context, file, displayName)
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "application/pdf"
             putExtra(Intent.EXTRA_STREAM, uri)
@@ -80,8 +96,8 @@ object PdfFileHelper {
         context.startActivity(Intent.createChooser(intent, title))
     }
 
-    fun openPdfWith(context: Context, file: File) {
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    fun openPdfWith(context: Context, file: File, displayName: String) {
+        val uri = uriFor(context, file, displayName)
         UriActions.openWith(context, uri, "application/pdf")
     }
 

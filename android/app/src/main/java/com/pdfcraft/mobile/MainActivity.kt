@@ -210,8 +210,8 @@ class MainActivity : ComponentActivity() {
                                     pendingSaveAsFile = doc.file
                                     saveAsLauncher.launch(doc.displayName)
                                 },
-                                onShare = { PdfFileHelper.sharePdf(this@MainActivity, doc.file) },
-                                onOpenWith = { PdfFileHelper.openPdfWith(this@MainActivity, doc.file) },
+                                onShare = { PdfFileHelper.sharePdf(this@MainActivity, doc.file, doc.displayName) },
+                                onOpenWith = { PdfFileHelper.openPdfWith(this@MainActivity, doc.file, doc.displayName) },
                                 onOpenOrganize = { screen = AppScreen.ORGANIZE },
                                 onOpenTool = { t ->
                                     ToolRegistry.runnerFor(t)?.let { r ->
@@ -276,7 +276,7 @@ class MainActivity : ComponentActivity() {
                             dismissButton = {
                                 TextButton(onClick = {
                                     exportedFilePrompt = null
-                                    PdfFileHelper.sharePdf(this@MainActivity, file, label)
+                                    PdfFileHelper.sharePdf(this@MainActivity, file, file.name, label)
                                 }) {
                                     Text(stringResource(R.string.action_share))
                                 }
