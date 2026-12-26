@@ -51,16 +51,20 @@ object PdfFileHelper {
         } ?: userError(AppText.get(R.string.err_write_dest))
     }
 
-    fun createTempOutputFile(context: Context, baseName: String, suffix: String): File {
-        val dir = File(context.cacheDir, "exports").apply { mkdirs() }
+    fun createTempOutputFile(context: Context, baseName: String, suffix: String): File =
+        exportFile(File(context.cacheDir, "exports"), baseName, suffix, System.currentTimeMillis())
+            .also { it.parentFile?.mkdirs() }
+
+    /** The timestamp goes in the folder, not the name: exports stay unique and the user sees a clean name. */
+    internal fun exportFile(exportsDir: File, baseName: String, suffix: String, timestamp: Long): File {
         val cleanBase = baseName.removeSuffix(".pdf").replace(Regex("[^a-zA-Z0-9._-]"), "_")
-        return File(dir, "${cleanBase}_${suffix}_${System.currentTimeMillis()}.pdf")
+        return File(File(exportsDir, timestamp.toString()), "${cleanBase}_$suffix.pdf")
     }
 
     fun saveCoverThumbnail(context: Context, pdfFile: File, bitmap: Bitmap): String? {
         return try {
             val dir = File(context.filesDir, "thumbs").apply { mkdirs() }
-            val thumbFile = File(dir, "${pdfFile.name.hashCode()}.png")
+            val thumbFile = File(dir, "${pdfFile.absolutePath.hashCode()}.png")
             FileOutputStream(thumbFile).use { out ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, 90, out)
             }
