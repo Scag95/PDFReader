@@ -48,7 +48,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import com.pdfcraft.mobile.R
 import com.pdfcraft.mobile.model.RecentPdfEntry
 import com.pdfcraft.mobile.ui.tools.TonalIcon
@@ -127,9 +126,7 @@ fun FilesScreen(
         }
     }
 
-    fun uriOf(item: FileItem) = item.output?.uri ?: FileProvider.getUriForFile(
-        context, "${context.packageName}.fileprovider", File(item.recent!!.filePath)
-    )
+    fun uriOf(item: FileItem) = item.output?.uri ?: PdfFileHelper.uriFor(context, File(item.recent!!.filePath), item.name)
 
     Column(Modifier.fillMaxSize()) {
         Row(

@@ -70,8 +70,20 @@ object PdfFileHelper {
         }
     }
 
-    fun sharePdf(context: Context, file: File, title: String = AppText.get(R.string.chooser_share_pdf)) {
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    /**
+     * Content URI for one of our internal copies that reports [displayName] to the receiving app:
+     * the file on disk is called `<timestamp>_<sanitized name>`, which must not leak out.
+     */
+    fun uriFor(context: Context, file: File, displayName: String): Uri =
+        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file, displayName)
+
+    fun sharePdf(
+        context: Context,
+        file: File,
+        displayName: String,
+        title: String = AppText.get(R.string.chooser_share_pdf)
+    ) {
+        val uri = uriFor(context, file, displayName)
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "application/pdf"
             putExtra(Intent.EXTRA_STREAM, uri)
@@ -80,8 +92,8 @@ object PdfFileHelper {
         context.startActivity(Intent.createChooser(intent, title))
     }
 
-    fun openPdfWith(context: Context, file: File) {
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    fun openPdfWith(context: Context, file: File, displayName: String) {
+        val uri = uriFor(context, file, displayName)
         UriActions.openWith(context, uri, "application/pdf")
     }
 
