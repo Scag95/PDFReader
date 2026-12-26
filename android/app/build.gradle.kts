@@ -24,8 +24,8 @@ android {
         applicationId = "io.github.scag95.pdfreader"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.0.4"
+        versionCode = 12
+        versionName = "1.0.5"
 
         ndk {
             // Phones use arm64-v8a (CI default). Local emulator builds pass
