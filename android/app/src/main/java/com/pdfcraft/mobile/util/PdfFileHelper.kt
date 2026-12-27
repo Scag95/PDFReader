@@ -1,5 +1,6 @@
 package com.pdfcraft.mobile.util
 
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -32,9 +33,8 @@ object PdfFileHelper {
     }
 
     fun copyUriToLocalFile(context: Context, uri: Uri, displayName: String): File {
-        val dir = File(context.filesDir, "opened_pdfs").apply { mkdirs() }
-        val safeName = displayName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
-        val target = File(dir, "${System.currentTimeMillis()}_$safeName")
+        val target = openedCopyFile(File(context.filesDir, "opened_pdfs"), displayName, System.currentTimeMillis())
+        target.parentFile?.mkdirs()
         context.contentResolver.openInputStream(uri)?.use { input ->
             FileOutputStream(target).use { output ->
                 input.copyTo(output)
@@ -49,6 +49,15 @@ object PdfFileHelper {
                 input.copyTo(output)
             }
         } ?: userError(AppText.get(R.string.err_write_dest))
+    }
+
+    /**
+     * Internal copy of an opened PDF: the timestamp goes in the folder so the file keeps the original
+     * name, which is what share targets that read the URI path (and the share sheet) show.
+     */
+    internal fun openedCopyFile(openedDir: File, displayName: String, timestamp: Long): File {
+        val safeName = displayName.trim().replace(Regex("[/\\\\\\x00-\\x1F]"), "_").ifBlank { "document.pdf" }
+        return File(File(openedDir, timestamp.toString()), safeName)
     }
 
     fun createTempOutputFile(context: Context, baseName: String, suffix: String): File =
@@ -76,7 +85,7 @@ object PdfFileHelper {
 
     /**
      * Content URI for one of our internal copies that reports [displayName] to the receiving app:
-     * the file on disk is called `<timestamp>_<sanitized name>`, which must not leak out.
+     * copies made before 1.0.6 are called `<timestamp>_<sanitized name>`, which must not leak out.
      */
     fun uriFor(context: Context, file: File, displayName: String): Uri =
         FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file, displayName)
@@ -91,6 +100,8 @@ object PdfFileHelper {
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "application/pdf"
             putExtra(Intent.EXTRA_STREAM, uri)
+            // ClipData lets the share sheet read the display name instead of falling back to the path.
+            clipData = ClipData.newRawUri(displayName, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(Intent.createChooser(intent, title))

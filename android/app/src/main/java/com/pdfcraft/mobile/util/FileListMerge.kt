@@ -6,7 +6,7 @@ import com.pdfcraft.mobile.model.RecentPdfEntry
 data class OutputSummary(val name: String, val sizeBytes: Long)
 
 /**
- * Opening a PDF copies it into app storage (`opened_pdfs/<ts>_<name>`) and registers that copy as a
+ * Opening a PDF copies it into app storage (`opened_pdfs/<ts>/<name>`) and registers that copy as a
  * recent, so a copy of an output (or of any file opened twice) has a different path but the same
  * display name and size. Identity is therefore name + size:
  * - a recent matching an output is a copy of it → dropped (the output is the real file);
